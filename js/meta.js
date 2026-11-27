@@ -137,6 +137,17 @@ const ACHIEVEMENTS = [
   { id: 'president', name: 'Boss', desc: 'Kaufe einen Verein.', test: () => !!(S.owner || S.ownerDone) },
   { id: 'rare', name: 'Glückspilz', desc: 'Erlebe einen seltenen Moment.', test: () => (S.rareSeen || 0) >= 1 },
   { id: 'goals5', name: 'Musterschüler', desc: 'Erfülle 10 Saisonziele.', test: () => (S.goalsDone || 0) >= 10 },
+  // Abzeichen für besondere Momente
+  { id: 'finalHattrick', name: 'Hattrick im Finale', desc: 'Schieße in einem Finale drei Tore.', test: () => (S.finalHattricks || 0) >= 1 },
+  { id: 'tenYears', name: 'Zehn Jahre Treue', desc: 'Spiele 10 Saisons beim selben Verein.', test: () => clubStats().some(c => c.seasons >= 10) },
+  { id: 'derby1', name: 'Derbysieger', desc: 'Gewinne dein erstes Derby.', test: () => S.derbyStats && S.derbyStats.w >= 1 },
+  { id: 'derby10', name: 'Derbykönig', desc: 'Gewinne 10 Derbys in einer Karriere.', test: () => S.derbyStats && S.derbyStats.w >= 10 },
+  { id: 'traitor', name: 'Verräter', desc: 'Wechsle zum Erzrivalen deines alten Vereins.', test: () => !!S.traitor },
+  { id: 'assists100', name: 'Spielmacher', desc: 'Gib 100 Karrierevorlagen.', test: () => totals().assists >= 100 },
+  { id: 'clean100', name: 'Zu-null-König', desc: 'Spiele als Torwart 100-mal zu null.', test: () => S.history.reduce((n, h) => n + (h.youth ? 0 : h.cleanSheets || 0), 0) >= 100 },
+  { id: 'young90', name: 'Jahrhunderttalent', desc: 'Erreiche mit 21 Jahren oder jünger eine Stärke von 90.', test: () => S.history.some(h => h.age <= 21 && h.rating >= 90) },
+  { id: 'cl3', name: 'Henkelpott-Sammler', desc: 'Gewinne 3-mal die Champions League.', test: () => S.titles.filter(isCLTitle).length >= 3 },
+  { id: 'nat50', name: 'Torjäger der Nation', desc: 'Schieße 50 Länderspieltore.', test: () => (S.player.intGoals || 0) >= 50 },
 ];
 function unlockedAchievements() { try { return JSON.parse(localStorage.getItem(ACH_KEY) || '[]'); } catch (e) { return []; } }
 function checkAchievements() {

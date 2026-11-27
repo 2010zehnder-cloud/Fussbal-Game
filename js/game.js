@@ -1108,6 +1108,7 @@ function acceptOffer(o) {
   if (o && medicalCheck(o)) return;
   recordDecision(o);
   if (o && !o.loan && o.club !== S.clubId) chantTransfer(S.clubId, o.club);
+  if (o && !o.loan && o.club !== S.clubId) derbyTraitor(S.clubId, o.club);
   if (o && !o.loan && o.club !== S.clubId && S.offers && !S.offers.released) S.ruleMoves = (S.ruleMoves || 0) + 1;
   if (o) {
     if (o.loan) S.loan = { parent: S.clubId };

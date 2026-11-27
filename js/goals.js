@@ -133,7 +133,10 @@ function prestigeLevel() {
   const d = doneChallenges();
   let lv = -1;
   for (let i = 0; i < PRESTIGE.length; i++) { if (PRESTIGE[i].test(d)) lv = i; else break; }
-  return lv;
+  // Einmal erreicht, bleibt die Stufe – auch wenn später neue Herausforderungen dazukommen
+  let seen = -1;
+  try { seen = parseInt(localStorage.getItem(PRESTIGE_KEY) || '-1', 10); } catch (e) { /* ignorieren */ }
+  return Math.max(lv, isNaN(seen) ? -1 : Math.min(seen, PRESTIGE.length - 1));
 }
 function checkPrestige() {
   const lv = prestigeLevel();

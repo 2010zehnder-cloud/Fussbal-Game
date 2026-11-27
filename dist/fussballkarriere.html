@@ -2499,6 +2499,7 @@ function acceptOffer(o) {
   if (o && medicalCheck(o)) return;
   recordDecision(o);
   if (o && !o.loan && o.club !== S.clubId) chantTransfer(S.clubId, o.club);
+  if (o && !o.loan && o.club !== S.clubId) derbyTraitor(S.clubId, o.club);
   if (o && !o.loan && o.club !== S.clubId && S.offers && !S.offers.released) S.ruleMoves = (S.ruleMoves || 0) + 1;
   if (o) {
     if (o.loan) S.loan = { parent: S.clubId };
@@ -4753,6 +4754,7 @@ function saveHallOfFame() {
     coachList: S.coachDone ? S.coachDone.titles.slice() : [], ...coachClubData(S), stations: playerStations(), cards: (S.cardAlbum || []).slice(), ownerList: S.ownerDone ? S.ownerDone.titles.slice() : [], card: cardData(),
     titles: S.titles.length, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length, money: S.money, title,
     gen: S.gen || 1, score: legacyScore(), coachTitles: S.coachDone ? S.coachDone.titles.length : 0, doping: S.dopeCaught || 0,
+    derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0,
   };
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
@@ -5286,6 +5288,17 @@ const ACHIEVEMENTS = [
   { id: 'president', name: 'Boss', desc: 'Kaufe einen Verein.', test: () => !!(S.owner || S.ownerDone) },
   { id: 'rare', name: 'Glückspilz', desc: 'Erlebe einen seltenen Moment.', test: () => (S.rareSeen || 0) >= 1 },
   { id: 'goals5', name: 'Musterschüler', desc: 'Erfülle 10 Saisonziele.', test: () => (S.goalsDone || 0) >= 10 },
+  // Abzeichen für besondere Momente
+  { id: 'finalHattrick', name: 'Hattrick im Finale', desc: 'Schieße in einem Finale drei Tore.', test: () => (S.finalHattricks || 0) >= 1 },
+  { id: 'tenYears', name: 'Zehn Jahre Treue', desc: 'Spiele 10 Saisons beim selben Verein.', test: () => clubStats().some(c => c.seasons >= 10) },
+  { id: 'derby1', name: 'Derbysieger', desc: 'Gewinne dein erstes Derby.', test: () => S.derbyStats && S.derbyStats.w >= 1 },
+  { id: 'derby10', name: 'Derbykönig', desc: 'Gewinne 10 Derbys in einer Karriere.', test: () => S.derbyStats && S.derbyStats.w >= 10 },
+  { id: 'traitor', name: 'Verräter', desc: 'Wechsle zum Erzrivalen deines alten Vereins.', test: () => !!S.traitor },
+  { id: 'assists100', name: 'Spielmacher', desc: 'Gib 100 Karrierevorlagen.', test: () => totals().assists >= 100 },
+  { id: 'clean100', name: 'Zu-null-König', desc: 'Spiele als Torwart 100-mal zu null.', test: () => S.history.reduce((n, h) => n + (h.youth ? 0 : h.cleanSheets || 0), 0) >= 100 },
+  { id: 'young90', name: 'Jahrhunderttalent', desc: 'Erreiche mit 21 Jahren oder jünger eine Stärke von 90.', test: () => S.history.some(h => h.age <= 21 && h.rating >= 90) },
+  { id: 'cl3', name: 'Henkelpott-Sammler', desc: 'Gewinne 3-mal die Champions League.', test: () => S.titles.filter(isCLTitle).length >= 3 },
+  { id: 'nat50', name: 'Torjäger der Nation', desc: 'Schieße 50 Länderspieltore.', test: () => (S.player.intGoals || 0) >= 50 },
 ];
 function unlockedAchievements() { try { return JSON.parse(localStorage.getItem(ACH_KEY) || '[]'); } catch (e) { return []; } }
 function checkAchievements() {
@@ -5757,6 +5770,7 @@ function nextFinalScene() {
 
 // Tore und Vorlagen im Finale zählen nachträglich zur Saison bzw. zur Nationalmannschaft
 function finalStat(f, key) {
+  if (key === 'goals') f.mine = (f.mine || 0) + 1;
   if (f.kind === 'nation') { if (key === 'goals') S.player.intGoals++; return; }
   const res = S.seasonEnd, h = S.history[S.history.length - 1];
   res[key]++;
@@ -5805,6 +5819,7 @@ function continueFinal() {
   if (f.scene < FINAL_MINUTES.length) { nextFinalScene(); return; }
   simChunk(f, FINAL_MINUTES[FINAL_MINUTES.length - 1], 90);
   f.done = true;
+  if (!f.semi && (f.mine || 0) >= 3) { S.finalHattricks = (S.finalHattricks || 0) + 1; f.log.push('🎩 Hattrick im Finale!'); }
   const res = S.seasonEnd;
   if (f.semi) { semiDone(f); return; }
   if (f.kind === 'nation') bracketResult('Finale', f.us > f.them ? true : f.us < f.them ? false : null, f.us, f.them);
@@ -6069,47 +6084,77 @@ function autoSeason() {
 const REC_KEY = 'fussballkarriere-rekorde';
 const RECORDS = [
   ['goalsSeason', 'Meiste Tore in einer Saison', v => `${v} Tore`],
+  ['assistsSeason', 'Meiste Vorlagen in einer Saison', v => `${v} Vorlagen`],
+  ['cleanSheets', 'Meiste Spiele zu null in einer Saison', v => `${v}× zu null`],
   ['goalsCareer', 'Meiste Karrieretore', v => `${v} Tore`],
+  ['assistsCareer', 'Meiste Karrierevorlagen', v => `${v} Vorlagen`],
+  ['games', 'Meiste Pflichtspiele', v => `${v} Spiele`],
   ['titles', 'Meiste Titel', v => `${v} Titel`],
-  ['peak', 'Höchste Stärke', v => `${v}`],
-  ['caps', 'Meiste Länderspiele', v => `${v} Spiele`],
-  ['money', 'Größtes Vermögen', v => money(v)],
+  ['cl', 'Meiste Champions-League-Siege', v => `${v}×`],
   ['ballon', "Meiste Ballon d'Ors", v => `${v}×`],
   ['youngBallon', "Jüngster Ballon-d'Or-Sieger", v => `${v} Jahre`, true],
+  ['peak', 'Höchste Stärke', v => `${v}`],
+  ['caps', 'Meiste Länderspiele', v => `${v} Spiele`],
+  ['intGoals', 'Meiste Länderspieltore', v => `${v} Tore`],
+  ['derbyWins', 'Meiste Derbysiege', v => `${v} Siege`],
+  ['finalHattricks', 'Meiste Finale mit Hattrick', v => `${v}×`],
+  ['money', 'Größtes Vermögen', v => money(v)],
   ['followers', 'Meiste Follower', v => fmtFollowers(v)],
   ['seasons', 'Längste Karriere', v => `${v} Profisaisons`],
 ];
 function loadRecords() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
-function updateRecords(res) {
-  const rec = loadRecords();
-  const t = totals();
-  const who = `${S.player.name} (${seasonLabel(S.year)})`;
-  const vals = {
-    goalsSeason: res ? res.goals : 0, goalsCareer: t.goals, titles: S.titles.length, peak: S.peak, caps: S.player.caps,
-    money: S.money, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length,
-    followers: S.social ? S.social.followers : 0, seasons: t.seasons,
-  };
-  if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;
+function saveRecords(rec) { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) { /* ignorieren */ } }
+// Trägt Werte ein, die einen Rekord brechen. Gibt den Namen eines gebrochenen fremden Rekords zurück.
+function offerRecords(rec, vals, who) {
   let broken = null;
   for (const [k, label, , lower] of RECORDS) {
     const v = vals[k];
     if (v === undefined || !v) continue;
     const old = rec[k];
     if (!old || (lower ? v < old.v : v > old.v)) {
-      if (old && old.who.split(' (')[0] !== S.player.name) broken = label;
+      if (old && old.who.split(' (')[0] !== who.split(' (')[0]) broken = label;
       rec[k] = { v, who };
     }
   }
-  try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) { /* ignorieren */ }
+  return broken;
+}
+const clCount = titles => (titles || []).filter(isCLTitle).length;
+function updateRecords(res) {
+  const rec = loadRecords();
+  const t = totals();
+  const h = res ? S.history[S.history.length - 1] : null;
+  const vals = {
+    goalsSeason: res ? res.goals : 0, goalsCareer: t.goals, assistsCareer: t.assists, games: t.games, titles: S.titles.length, peak: S.peak, caps: S.player.caps,
+    intGoals: S.player.intGoals || 0, cl: clCount(S.titles), derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0,
+    money: S.money, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length,
+    followers: S.social ? S.social.followers : 0, seasons: t.seasons,
+  };
+  if (h && !h.youth) { vals.assistsSeason = h.assists; vals.cleanSheets = h.cleanSheets || 0; }
+  if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;
+  const broken = offerRecords(rec, vals, `${S.player.name} (${seasonLabel(S.year)})`);
+  saveRecords(rec);
   if (broken) toast(`📈 Neuer Rekord: ${broken}!`);
+}
+// Alte Karrieren aus der Ruhmeshalle nachtragen (die Rekordliste gibt es noch nicht so lange)
+function seedRecordsFromHof(rec) {
+  if (typeof loadHallOfFame !== 'function') return;
+  for (const e of loadHallOfFame()) {
+    offerRecords(rec, {
+      goalsCareer: e.goals, assistsCareer: e.assists, games: e.games, titles: e.titles, peak: e.peak, caps: e.caps, intGoals: e.intGoals,
+      cl: clCount(e.titleList), ballon: e.ballon, money: e.money, derbyWins: e.derbyWins, finalHattricks: e.finalHattricks,
+    }, e.name);
+  }
 }
 function renderRecords() {
   const rec = loadRecords();
+  seedRecordsFromHof(rec);
+  saveRecords(rec);
   const rows = RECORDS.filter(([k]) => rec[k]);
   if (!rows.length) return '';
   return `
   <section class="card">
-    <details><summary>Rekorde aller Karrieren</summary>
+    <details><summary>📖 Rekordbuch · ${rows.length} Rekorde</summary>
+      <p class="muted small">Deine Bestwerte über alle Karrieren. Wer knackt den Rekord?</p>
       <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;
@@ -7103,6 +7148,15 @@ const CHALLENGES = [
     test: () => { const sa = (S.titleLog || []).filter(t => S.clubs[t.club] && clubLeague(t.club).id === 'sa'); return sa.some(t => /^AFC[- ]Champions/.test(t.title)) && sa.some(t => t.title === 'Saudischer Meister'); } },
   { id: 'coach10', level: 'Schwer', name: 'Trainer-Legende', text: 'Gewinne als Trainer 10 Meisterschaften.', nation: 'Italien', pos: 'ZDM', club: null, age: 17, rating: 54,
     test: () => ((S.coach && S.coach.titles) || []).filter(t => /Meister \(\d{4}/.test(t)).length >= 10 },
+  { id: 'bielefeld', level: 'Mittel', name: 'Die Arminia lebt', text: 'Gewinne mit Arminia Bielefeld den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'Arminia Bielefeld', age: 19, rating: 62, test: () => titleAt('Arminia Bielefeld', 'DFB-Pokal-Sieger') },
+  { id: 'bvb', level: 'Mittel', name: 'Echte Liebe', text: 'Gewinne mit Borussia Dortmund die Champions League.', nation: 'Deutschland', pos: 'FL', club: 'Borussia Dortmund', age: 18, rating: 66, test: () => (S.titleLog || []).some(t => t.club === 'Borussia Dortmund' && isCLTitle(t.title)) },
+  { id: 'koenigsblau', level: 'Mittel', name: 'Königsblau', text: 'Steig mit Schalke 04 auf und gewinne 5 Revierderbys gegen Borussia Dortmund.', nation: 'Deutschland', pos: 'ST', club: 'FC Schalke 04', age: 19, rating: 63, test: () => derbyWins('FC Schalke 04', 'Borussia Dortmund') >= 5 },
+  { id: 'rapid', level: 'Einfach', name: 'Grün-Weiß in Hütteldorf', text: 'Werde mit Rapid Wien österreichischer Meister.', nation: 'Österreich', pos: 'ST', club: 'SK Rapid Wien', age: 19, rating: 64, test: () => titleAt('SK Rapid Wien', 'Österreichischer Meister') },
+  { id: 'basque', level: 'Mittel', name: 'Basken-Treue', text: 'Spiele 10 Saisons für Athletic Bilbao und gewinne mit ihnen die Copa del Rey.', nation: 'Spanien', pos: 'IV', club: 'Athletic Bilbao', age: 19, rating: 64,
+    test: () => clubStats().some(c => c.club === 'Athletic Bilbao' && c.seasons >= 10) && titleAt('Athletic Bilbao', 'Copa del Rey-Sieger') },
+  { id: 'wunderkind', level: 'Schwer', name: 'Das Wunderkind', text: "Gewinne den Ballon d'Or mit höchstens 21 Jahren.", nation: 'Belgien', pos: 'ZOM', club: null, age: 17, rating: 57,
+    test: () => S.history.some(h => !h.youth && h.age <= 21 && S.awards.includes(`Ballon d'Or (${seasonLabel(h.year)})`)) },
+  { id: 'finalhattrick', level: 'Schwer', name: 'Der Finalheld', text: 'Schieße in einem Finale einen Hattrick.', nation: 'England', pos: 'ST', club: null, age: 17, rating: 55, test: () => (S.finalHattricks || 0) >= 1 },
   { id: 'dynasty', level: 'Mittel', name: 'Die goldene Familie', text: 'Gewinne in drei Generationen hintereinander jeweils mindestens einen Titel.', nation: 'Niederlande', pos: 'ZM', club: null, age: 17, rating: 54, test: () => (S.gen || 1) >= 3 && S.titles.length > 0 && (S.dynasty || []).slice(-2).every(d => d.titles > 0) },
 ];
 // Triple und im Sommer danach WM oder Kontinentaltitel
@@ -7276,7 +7330,36 @@ const DERBIES = [
   ['Celtic Glasgow', 'Glasgow Rangers', 'Old Firm'], ['SK Rapid Wien', 'FK Austria Wien', 'Wiener Derby'], ['FC Basel', 'FC Zürich', 'Schweizer Klassiker'],
   ['Boca Juniors', 'River Plate', 'Superclásico'], ['Flamengo', 'Fluminense', 'Fla-Flu'], ['Al-Hilal', 'Al-Nassr', 'Riad-Derby'],
   ['LA Galaxy', 'Los Angeles FC', 'El Tráfico'], ['FC Brügge', 'RSC Anderlecht', 'Belgischer Klassiker'],
+  // Weitere Derbys, auch in der 2. Bundesliga
+  ['SV Werder Bremen', 'Hamburger SV', 'Nordderby'], ['1. FC Köln', 'Fortuna Düsseldorf', 'Rheinisches Derby'], ['Bayer 04 Leverkusen', '1. FC Köln', 'Rheinland-Derby'],
+  ['1. FC Nürnberg', 'SpVgg Greuther Fürth', 'Frankenderby'], ['Hannover 96', 'Eintracht Braunschweig', 'Niedersachsenderby'], ['Preußen Münster', 'Arminia Bielefeld', 'Westfalenderby'],
+  ['1. FC Kaiserslautern', 'Karlsruher SC', 'Südwestderby'], ['1. FC Magdeburg', 'Dynamo Dresden', 'Ost-Klassiker'], ['VfL Bochum', 'Borussia Dortmund', 'Kleines Revierderby'],
+  ['1. FC Kaiserslautern', '1. FSV Mainz 05', 'Rheinland-Pfalz-Derby'], ['SV Elversberg', '1. FC Kaiserslautern', 'Saar-Pfalz-Derby'],
+  ['Athletic Bilbao', 'Real Sociedad', 'Baskenderby'], ['FC Valencia', 'FC Villarreal', 'Derbi de la Comunitat'], ['FC Barcelona', 'Espanyol Barcelona', 'Derbi barceloní'],
+  ['Newcastle United', 'AFC Sunderland', 'Tyne-Wear-Derby'], ['FC Chelsea', 'Tottenham Hotspur', 'London-Derby'],
+  ['Juventus Turin', 'Inter Mailand', "Derby d'Italia"], ['SSC Neapel', 'AS Rom', 'Derby del Sole'],
+  ['RC Lens', 'OSC Lille', 'Derby du Nord'], ['Stade Rennes', 'FC Nantes', 'Bretagne-Derby'],
+  ['Fenerbahçe Istanbul', 'Beşiktaş Istanbul', 'Istanbul-Derby'], ['Galatasaray Istanbul', 'Beşiktaş Istanbul', 'Istanbul-Derby'],
+  ['FC Porto', 'Benfica Lissabon', 'O Clássico'], ['Ajax Amsterdam', 'PSV Eindhoven', 'De Topper'], ['Al-Ittihad', 'Al-Ahli', 'Dschidda-Derby'],
 ];
+// Derbybilanz pro Gegner: S.derbyLog["Verein|Gegner"] = { w, d, l }
+const derbyKey = (club, opp) => `${club}|${opp}`;
+function derbyWins(club, opp) { const d = (S.derbyLog || {})[derbyKey(club, opp)]; return d ? d.w : 0; }
+// Ist der neue Verein der Derby-Rivale eines Vereins, für den du lange gespielt hast?
+function derbyRivalOf(club) {
+  return DERBIES.filter(([a, b]) => a === club || b === club).map(([a, b, name]) => ({ ex: a === club ? b : a, name }))
+    .find(d => clubStats().some(c => c.club === d.ex && c.seasons >= 2));
+}
+// Wechsel zum Erzrivalen: Die alten Fans sind außer sich
+function derbyTraitor(oldClub, newClub) {
+  const d = derbyRivalOf(newClub);
+  if (!d) return;
+  S.traitor = { ex: d.ex, club: newClub, name: d.name };
+  S.player.popularity = clamp(S.player.popularity - 8, 0, 100);
+  setHeadline(`VERRAT! ${lastName()} WECHSELT ZUM ERZRIVALEN ${newClub.toUpperCase()}`);
+  sendMail(`Fans von ${d.ex}`, `Du gehst ausgerechnet zu ${newClub}? Nach allem, was wir zusammen erlebt haben? Beim nächsten ${d.name} wirst du dein blaues Wunder erleben.`);
+  toast(`😡 Die Fans von ${d.ex} nennen dich jetzt Verräter!`);
+}
 function derbyFor(club) {
   const list = DERBIES.filter(([a, b]) => (a === club || b === club))
     .map(([a, b, name]) => ({ opp: a === club ? b : a, name }))
@@ -7290,19 +7373,36 @@ function maybeDerby(c, L) {
   if (!d || !chance(0.45)) return;
   c.opp = d.opp;
   c.derby = d.name;
-  c.situation = `🔥 ${d.name}! Die ganze Stadt ist seit Tagen im Ausnahmezustand. ` + c.situation;
+  const st = (S.derbyLog || {})[derbyKey(S.clubId, d.opp)];
+  const bal = st ? ` Deine Bilanz in diesem Derby: ${st.w} Siege, ${st.d} Remis, ${st.l} Niederlagen.` : '';
+  const boo = S.traitor && S.traitor.ex === d.opp && S.traitor.club === S.clubId ? ' Die Fans deines Ex-Vereins pfeifen dich bei jeder Ballberührung gnadenlos aus. „Verräter!“' : '';
+  c.situation = `🔥 ${d.name} gegen ${d.opp}! Die ganze Stadt ist seit Tagen im Ausnahmezustand.${bal}${boo} ` + c.situation;
 }
 function derbyResult(c, us, them) {
   if (!c.derby) return '';
   S.derbyStats = S.derbyStats || { w: 0, d: 0, l: 0 };
+  S.derbyLog = S.derbyLog || {};
+  const st = S.derbyLog[derbyKey(S.clubId, c.opp)] = S.derbyLog[derbyKey(S.clubId, c.opp)] || { w: 0, d: 0, l: 0 };
+  const p = S.player;
+  // Derbys zählen mehr: Sieg bringt Form, Vertrauen und Beliebtheit, eine Niederlage kostet mehr als sonst
   if (us > them) {
-    S.derbyStats.w++;
-    S.player.popularity = clamp(S.player.popularity + 6, 0, 100);
-    setHeadline(`DERBYSIEG! ${lastName()} LÄSST ${S.clubId.toUpperCase()} JUBELN`);
-    return ` Derbysieg! Die Fans feiern dich die ganze Nacht.`;
+    S.derbyStats.w++; st.w++;
+    p.popularity = clamp(p.popularity + 6, 0, 100);
+    p.form = clamp(p.form + 2, -10, 10);
+    p.trust = clamp(p.trust + 3, 0, 100);
+    const revenge = S.traitor && S.traitor.ex === c.opp && S.traitor.club === S.clubId;
+    setHeadline(revenge ? `${lastName()} SCHLÄGT SEINEN EX-VEREIN – DIE NEUEN FANS LIEBEN IHN` : `DERBYSIEG! ${lastName()} LÄSST ${S.clubId.toUpperCase()} JUBELN`);
+    if (st.w === 5 || st.w === 10) { toast(`🔥 ${st.w} Siege im ${c.derby}!`); p.popularity = clamp(p.popularity + 4, 0, 100); }
+    return revenge ? ' Derbysieg gegen deinen Ex-Verein! Die eigenen Fans tragen dich auf Händen, die anderen kochen vor Wut.' : ' Derbysieg! Die Fans feiern dich die ganze Nacht.';
   }
-  if (us < them) { S.derbyStats.l++; S.player.popularity = clamp(S.player.popularity - 3, 0, 100); return ' Derby verloren – das tut doppelt weh.'; }
-  S.derbyStats.d++;
+  if (us < them) {
+    S.derbyStats.l++; st.l++;
+    p.popularity = clamp(p.popularity - 4, 0, 100);
+    p.form = clamp(p.form - 1, -10, 10);
+    p.trust = clamp(p.trust - 2, 0, 100);
+    return ' Derby verloren – das tut doppelt weh. Die Fans sind stinksauer.';
+  }
+  S.derbyStats.d++; st.d++;
   return ' Ein Remis im Derby. Keiner kann jubeln.';
 }
 
@@ -9144,7 +9244,10 @@ function prestigeLevel() {
   const d = doneChallenges();
   let lv = -1;
   for (let i = 0; i < PRESTIGE.length; i++) { if (PRESTIGE[i].test(d)) lv = i; else break; }
-  return lv;
+  // Einmal erreicht, bleibt die Stufe – auch wenn später neue Herausforderungen dazukommen
+  let seen = -1;
+  try { seen = parseInt(localStorage.getItem(PRESTIGE_KEY) || '-1', 10); } catch (e) { /* ignorieren */ }
+  return Math.max(lv, isNaN(seen) ? -1 : Math.min(seen, PRESTIGE.length - 1));
 }
 function checkPrestige() {
   const lv = prestigeLevel();

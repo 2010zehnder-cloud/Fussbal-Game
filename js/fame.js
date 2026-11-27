@@ -94,6 +94,7 @@ function saveHallOfFame() {
     coachList: S.coachDone ? S.coachDone.titles.slice() : [], ...coachClubData(S), stations: playerStations(), cards: (S.cardAlbum || []).slice(), ownerList: S.ownerDone ? S.ownerDone.titles.slice() : [], card: cardData(),
     titles: S.titles.length, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length, money: S.money, title,
     gen: S.gen || 1, score: legacyScore(), coachTitles: S.coachDone ? S.coachDone.titles.length : 0, doping: S.dopeCaught || 0,
+    derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0,
   };
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);

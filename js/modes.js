@@ -348,6 +348,15 @@ const CHALLENGES = [
     test: () => { const sa = (S.titleLog || []).filter(t => S.clubs[t.club] && clubLeague(t.club).id === 'sa'); return sa.some(t => /^AFC[- ]Champions/.test(t.title)) && sa.some(t => t.title === 'Saudischer Meister'); } },
   { id: 'coach10', level: 'Schwer', name: 'Trainer-Legende', text: 'Gewinne als Trainer 10 Meisterschaften.', nation: 'Italien', pos: 'ZDM', club: null, age: 17, rating: 54,
     test: () => ((S.coach && S.coach.titles) || []).filter(t => /Meister \(\d{4}/.test(t)).length >= 10 },
+  { id: 'bielefeld', level: 'Mittel', name: 'Die Arminia lebt', text: 'Gewinne mit Arminia Bielefeld den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'Arminia Bielefeld', age: 19, rating: 62, test: () => titleAt('Arminia Bielefeld', 'DFB-Pokal-Sieger') },
+  { id: 'bvb', level: 'Mittel', name: 'Echte Liebe', text: 'Gewinne mit Borussia Dortmund die Champions League.', nation: 'Deutschland', pos: 'FL', club: 'Borussia Dortmund', age: 18, rating: 66, test: () => (S.titleLog || []).some(t => t.club === 'Borussia Dortmund' && isCLTitle(t.title)) },
+  { id: 'koenigsblau', level: 'Mittel', name: 'Königsblau', text: 'Steig mit Schalke 04 auf und gewinne 5 Revierderbys gegen Borussia Dortmund.', nation: 'Deutschland', pos: 'ST', club: 'FC Schalke 04', age: 19, rating: 63, test: () => derbyWins('FC Schalke 04', 'Borussia Dortmund') >= 5 },
+  { id: 'rapid', level: 'Einfach', name: 'Grün-Weiß in Hütteldorf', text: 'Werde mit Rapid Wien österreichischer Meister.', nation: 'Österreich', pos: 'ST', club: 'SK Rapid Wien', age: 19, rating: 64, test: () => titleAt('SK Rapid Wien', 'Österreichischer Meister') },
+  { id: 'basque', level: 'Mittel', name: 'Basken-Treue', text: 'Spiele 10 Saisons für Athletic Bilbao und gewinne mit ihnen die Copa del Rey.', nation: 'Spanien', pos: 'IV', club: 'Athletic Bilbao', age: 19, rating: 64,
+    test: () => clubStats().some(c => c.club === 'Athletic Bilbao' && c.seasons >= 10) && titleAt('Athletic Bilbao', 'Copa del Rey-Sieger') },
+  { id: 'wunderkind', level: 'Schwer', name: 'Das Wunderkind', text: "Gewinne den Ballon d'Or mit höchstens 21 Jahren.", nation: 'Belgien', pos: 'ZOM', club: null, age: 17, rating: 57,
+    test: () => S.history.some(h => !h.youth && h.age <= 21 && S.awards.includes(`Ballon d'Or (${seasonLabel(h.year)})`)) },
+  { id: 'finalhattrick', level: 'Schwer', name: 'Der Finalheld', text: 'Schieße in einem Finale einen Hattrick.', nation: 'England', pos: 'ST', club: null, age: 17, rating: 55, test: () => (S.finalHattricks || 0) >= 1 },
   { id: 'dynasty', level: 'Mittel', name: 'Die goldene Familie', text: 'Gewinne in drei Generationen hintereinander jeweils mindestens einen Titel.', nation: 'Niederlande', pos: 'ZM', club: null, age: 17, rating: 54, test: () => (S.gen || 1) >= 3 && S.titles.length > 0 && (S.dynasty || []).slice(-2).every(d => d.titles > 0) },
 ];
 // Triple und im Sommer danach WM oder Kontinentaltitel

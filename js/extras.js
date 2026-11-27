@@ -47,6 +47,7 @@ function nextFinalScene() {
 
 // Tore und Vorlagen im Finale zählen nachträglich zur Saison bzw. zur Nationalmannschaft
 function finalStat(f, key) {
+  if (key === 'goals') f.mine = (f.mine || 0) + 1;
   if (f.kind === 'nation') { if (key === 'goals') S.player.intGoals++; return; }
   const res = S.seasonEnd, h = S.history[S.history.length - 1];
   res[key]++;
@@ -95,6 +96,7 @@ function continueFinal() {
   if (f.scene < FINAL_MINUTES.length) { nextFinalScene(); return; }
   simChunk(f, FINAL_MINUTES[FINAL_MINUTES.length - 1], 90);
   f.done = true;
+  if (!f.semi && (f.mine || 0) >= 3) { S.finalHattricks = (S.finalHattricks || 0) + 1; f.log.push('🎩 Hattrick im Finale!'); }
   const res = S.seasonEnd;
   if (f.semi) { semiDone(f); return; }
   if (f.kind === 'nation') bracketResult('Finale', f.us > f.them ? true : f.us < f.them ? false : null, f.us, f.them);
@@ -359,47 +361,77 @@ function autoSeason() {
 const REC_KEY = 'fussballkarriere-rekorde';
 const RECORDS = [
   ['goalsSeason', 'Meiste Tore in einer Saison', v => `${v} Tore`],
+  ['assistsSeason', 'Meiste Vorlagen in einer Saison', v => `${v} Vorlagen`],
+  ['cleanSheets', 'Meiste Spiele zu null in einer Saison', v => `${v}× zu null`],
   ['goalsCareer', 'Meiste Karrieretore', v => `${v} Tore`],
+  ['assistsCareer', 'Meiste Karrierevorlagen', v => `${v} Vorlagen`],
+  ['games', 'Meiste Pflichtspiele', v => `${v} Spiele`],
   ['titles', 'Meiste Titel', v => `${v} Titel`],
-  ['peak', 'Höchste Stärke', v => `${v}`],
-  ['caps', 'Meiste Länderspiele', v => `${v} Spiele`],
-  ['money', 'Größtes Vermögen', v => money(v)],
+  ['cl', 'Meiste Champions-League-Siege', v => `${v}×`],
   ['ballon', "Meiste Ballon d'Ors", v => `${v}×`],
   ['youngBallon', "Jüngster Ballon-d'Or-Sieger", v => `${v} Jahre`, true],
+  ['peak', 'Höchste Stärke', v => `${v}`],
+  ['caps', 'Meiste Länderspiele', v => `${v} Spiele`],
+  ['intGoals', 'Meiste Länderspieltore', v => `${v} Tore`],
+  ['derbyWins', 'Meiste Derbysiege', v => `${v} Siege`],
+  ['finalHattricks', 'Meiste Finale mit Hattrick', v => `${v}×`],
+  ['money', 'Größtes Vermögen', v => money(v)],
   ['followers', 'Meiste Follower', v => fmtFollowers(v)],
   ['seasons', 'Längste Karriere', v => `${v} Profisaisons`],
 ];
 function loadRecords() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
-function updateRecords(res) {
-  const rec = loadRecords();
-  const t = totals();
-  const who = `${S.player.name} (${seasonLabel(S.year)})`;
-  const vals = {
-    goalsSeason: res ? res.goals : 0, goalsCareer: t.goals, titles: S.titles.length, peak: S.peak, caps: S.player.caps,
-    money: S.money, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length,
-    followers: S.social ? S.social.followers : 0, seasons: t.seasons,
-  };
-  if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;
+function saveRecords(rec) { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) { /* ignorieren */ } }
+// Trägt Werte ein, die einen Rekord brechen. Gibt den Namen eines gebrochenen fremden Rekords zurück.
+function offerRecords(rec, vals, who) {
   let broken = null;
   for (const [k, label, , lower] of RECORDS) {
     const v = vals[k];
     if (v === undefined || !v) continue;
     const old = rec[k];
     if (!old || (lower ? v < old.v : v > old.v)) {
-      if (old && old.who.split(' (')[0] !== S.player.name) broken = label;
+      if (old && old.who.split(' (')[0] !== who.split(' (')[0]) broken = label;
       rec[k] = { v, who };
     }
   }
-  try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) { /* ignorieren */ }
+  return broken;
+}
+const clCount = titles => (titles || []).filter(isCLTitle).length;
+function updateRecords(res) {
+  const rec = loadRecords();
+  const t = totals();
+  const h = res ? S.history[S.history.length - 1] : null;
+  const vals = {
+    goalsSeason: res ? res.goals : 0, goalsCareer: t.goals, assistsCareer: t.assists, games: t.games, titles: S.titles.length, peak: S.peak, caps: S.player.caps,
+    intGoals: S.player.intGoals || 0, cl: clCount(S.titles), derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0,
+    money: S.money, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length,
+    followers: S.social ? S.social.followers : 0, seasons: t.seasons,
+  };
+  if (h && !h.youth) { vals.assistsSeason = h.assists; vals.cleanSheets = h.cleanSheets || 0; }
+  if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;
+  const broken = offerRecords(rec, vals, `${S.player.name} (${seasonLabel(S.year)})`);
+  saveRecords(rec);
   if (broken) toast(`📈 Neuer Rekord: ${broken}!`);
+}
+// Alte Karrieren aus der Ruhmeshalle nachtragen (die Rekordliste gibt es noch nicht so lange)
+function seedRecordsFromHof(rec) {
+  if (typeof loadHallOfFame !== 'function') return;
+  for (const e of loadHallOfFame()) {
+    offerRecords(rec, {
+      goalsCareer: e.goals, assistsCareer: e.assists, games: e.games, titles: e.titles, peak: e.peak, caps: e.caps, intGoals: e.intGoals,
+      cl: clCount(e.titleList), ballon: e.ballon, money: e.money, derbyWins: e.derbyWins, finalHattricks: e.finalHattricks,
+    }, e.name);
+  }
 }
 function renderRecords() {
   const rec = loadRecords();
+  seedRecordsFromHof(rec);
+  saveRecords(rec);
   const rows = RECORDS.filter(([k]) => rec[k]);
   if (!rows.length) return '';
   return `
   <section class="card">
-    <details><summary>Rekorde aller Karrieren</summary>
+    <details><summary>📖 Rekordbuch · ${rows.length} Rekorde</summary>
+      <p class="muted small">Deine Bestwerte über alle Karrieren. Wer knackt den Rekord?</p>
       <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;

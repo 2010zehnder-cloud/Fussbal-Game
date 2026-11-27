@@ -80,7 +80,36 @@ const DERBIES = [
   ['Celtic Glasgow', 'Glasgow Rangers', 'Old Firm'], ['SK Rapid Wien', 'FK Austria Wien', 'Wiener Derby'], ['FC Basel', 'FC Zürich', 'Schweizer Klassiker'],
   ['Boca Juniors', 'River Plate', 'Superclásico'], ['Flamengo', 'Fluminense', 'Fla-Flu'], ['Al-Hilal', 'Al-Nassr', 'Riad-Derby'],
   ['LA Galaxy', 'Los Angeles FC', 'El Tráfico'], ['FC Brügge', 'RSC Anderlecht', 'Belgischer Klassiker'],
+  // Weitere Derbys, auch in der 2. Bundesliga
+  ['SV Werder Bremen', 'Hamburger SV', 'Nordderby'], ['1. FC Köln', 'Fortuna Düsseldorf', 'Rheinisches Derby'], ['Bayer 04 Leverkusen', '1. FC Köln', 'Rheinland-Derby'],
+  ['1. FC Nürnberg', 'SpVgg Greuther Fürth', 'Frankenderby'], ['Hannover 96', 'Eintracht Braunschweig', 'Niedersachsenderby'], ['Preußen Münster', 'Arminia Bielefeld', 'Westfalenderby'],
+  ['1. FC Kaiserslautern', 'Karlsruher SC', 'Südwestderby'], ['1. FC Magdeburg', 'Dynamo Dresden', 'Ost-Klassiker'], ['VfL Bochum', 'Borussia Dortmund', 'Kleines Revierderby'],
+  ['1. FC Kaiserslautern', '1. FSV Mainz 05', 'Rheinland-Pfalz-Derby'], ['SV Elversberg', '1. FC Kaiserslautern', 'Saar-Pfalz-Derby'],
+  ['Athletic Bilbao', 'Real Sociedad', 'Baskenderby'], ['FC Valencia', 'FC Villarreal', 'Derbi de la Comunitat'], ['FC Barcelona', 'Espanyol Barcelona', 'Derbi barceloní'],
+  ['Newcastle United', 'AFC Sunderland', 'Tyne-Wear-Derby'], ['FC Chelsea', 'Tottenham Hotspur', 'London-Derby'],
+  ['Juventus Turin', 'Inter Mailand', "Derby d'Italia"], ['SSC Neapel', 'AS Rom', 'Derby del Sole'],
+  ['RC Lens', 'OSC Lille', 'Derby du Nord'], ['Stade Rennes', 'FC Nantes', 'Bretagne-Derby'],
+  ['Fenerbahçe Istanbul', 'Beşiktaş Istanbul', 'Istanbul-Derby'], ['Galatasaray Istanbul', 'Beşiktaş Istanbul', 'Istanbul-Derby'],
+  ['FC Porto', 'Benfica Lissabon', 'O Clássico'], ['Ajax Amsterdam', 'PSV Eindhoven', 'De Topper'], ['Al-Ittihad', 'Al-Ahli', 'Dschidda-Derby'],
 ];
+// Derbybilanz pro Gegner: S.derbyLog["Verein|Gegner"] = { w, d, l }
+const derbyKey = (club, opp) => `${club}|${opp}`;
+function derbyWins(club, opp) { const d = (S.derbyLog || {})[derbyKey(club, opp)]; return d ? d.w : 0; }
+// Ist der neue Verein der Derby-Rivale eines Vereins, für den du lange gespielt hast?
+function derbyRivalOf(club) {
+  return DERBIES.filter(([a, b]) => a === club || b === club).map(([a, b, name]) => ({ ex: a === club ? b : a, name }))
+    .find(d => clubStats().some(c => c.club === d.ex && c.seasons >= 2));
+}
+// Wechsel zum Erzrivalen: Die alten Fans sind außer sich
+function derbyTraitor(oldClub, newClub) {
+  const d = derbyRivalOf(newClub);
+  if (!d) return;
+  S.traitor = { ex: d.ex, club: newClub, name: d.name };
+  S.player.popularity = clamp(S.player.popularity - 8, 0, 100);
+  setHeadline(`VERRAT! ${lastName()} WECHSELT ZUM ERZRIVALEN ${newClub.toUpperCase()}`);
+  sendMail(`Fans von ${d.ex}`, `Du gehst ausgerechnet zu ${newClub}? Nach allem, was wir zusammen erlebt haben? Beim nächsten ${d.name} wirst du dein blaues Wunder erleben.`);
+  toast(`😡 Die Fans von ${d.ex} nennen dich jetzt Verräter!`);
+}
 function derbyFor(club) {
   const list = DERBIES.filter(([a, b]) => (a === club || b === club))
     .map(([a, b, name]) => ({ opp: a === club ? b : a, name }))
@@ -94,19 +123,36 @@ function maybeDerby(c, L) {
   if (!d || !chance(0.45)) return;
   c.opp = d.opp;
   c.derby = d.name;
-  c.situation = `🔥 ${d.name}! Die ganze Stadt ist seit Tagen im Ausnahmezustand. ` + c.situation;
+  const st = (S.derbyLog || {})[derbyKey(S.clubId, d.opp)];
+  const bal = st ? ` Deine Bilanz in diesem Derby: ${st.w} Siege, ${st.d} Remis, ${st.l} Niederlagen.` : '';
+  const boo = S.traitor && S.traitor.ex === d.opp && S.traitor.club === S.clubId ? ' Die Fans deines Ex-Vereins pfeifen dich bei jeder Ballberührung gnadenlos aus. „Verräter!“' : '';
+  c.situation = `🔥 ${d.name} gegen ${d.opp}! Die ganze Stadt ist seit Tagen im Ausnahmezustand.${bal}${boo} ` + c.situation;
 }
 function derbyResult(c, us, them) {
   if (!c.derby) return '';
   S.derbyStats = S.derbyStats || { w: 0, d: 0, l: 0 };
+  S.derbyLog = S.derbyLog || {};
+  const st = S.derbyLog[derbyKey(S.clubId, c.opp)] = S.derbyLog[derbyKey(S.clubId, c.opp)] || { w: 0, d: 0, l: 0 };
+  const p = S.player;
+  // Derbys zählen mehr: Sieg bringt Form, Vertrauen und Beliebtheit, eine Niederlage kostet mehr als sonst
   if (us > them) {
-    S.derbyStats.w++;
-    S.player.popularity = clamp(S.player.popularity + 6, 0, 100);
-    setHeadline(`DERBYSIEG! ${lastName()} LÄSST ${S.clubId.toUpperCase()} JUBELN`);
-    return ` Derbysieg! Die Fans feiern dich die ganze Nacht.`;
+    S.derbyStats.w++; st.w++;
+    p.popularity = clamp(p.popularity + 6, 0, 100);
+    p.form = clamp(p.form + 2, -10, 10);
+    p.trust = clamp(p.trust + 3, 0, 100);
+    const revenge = S.traitor && S.traitor.ex === c.opp && S.traitor.club === S.clubId;
+    setHeadline(revenge ? `${lastName()} SCHLÄGT SEINEN EX-VEREIN – DIE NEUEN FANS LIEBEN IHN` : `DERBYSIEG! ${lastName()} LÄSST ${S.clubId.toUpperCase()} JUBELN`);
+    if (st.w === 5 || st.w === 10) { toast(`🔥 ${st.w} Siege im ${c.derby}!`); p.popularity = clamp(p.popularity + 4, 0, 100); }
+    return revenge ? ' Derbysieg gegen deinen Ex-Verein! Die eigenen Fans tragen dich auf Händen, die anderen kochen vor Wut.' : ' Derbysieg! Die Fans feiern dich die ganze Nacht.';
   }
-  if (us < them) { S.derbyStats.l++; S.player.popularity = clamp(S.player.popularity - 3, 0, 100); return ' Derby verloren – das tut doppelt weh.'; }
-  S.derbyStats.d++;
+  if (us < them) {
+    S.derbyStats.l++; st.l++;
+    p.popularity = clamp(p.popularity - 4, 0, 100);
+    p.form = clamp(p.form - 1, -10, 10);
+    p.trust = clamp(p.trust - 2, 0, 100);
+    return ' Derby verloren – das tut doppelt weh. Die Fans sind stinksauer.';
+  }
+  S.derbyStats.d++; st.d++;
   return ' Ein Remis im Derby. Keiner kann jubeln.';
 }
 
