@@ -341,7 +341,7 @@ const CHALLENGES = [
   { id: 'globetrotter', level: 'Mittel', name: 'Weltenbummler', text: 'Spiele in einer Karriere in 5 verschiedenen Ländern.', nation: 'Kroatien', pos: 'FL', club: null, age: 17, rating: 55,
     test: () => new Set(S.history.filter(h => !h.youth && !h.banned && S.clubs[h.club]).map(h => clubLeague(h.club).country)).size >= 5 },
   { id: 'caps150', level: 'Mittel', name: 'Rekordnationalspieler', text: 'Bestreite 150 Länderspiele.', nation: 'Portugal', pos: 'ZM', club: null, age: 17, rating: 55, test: () => S.player.caps >= 150 },
-  { id: 'quadruple', level: 'Schwer', name: 'Das Quadruple', text: 'Gewinne in einer Saison Meisterschaft, Pokal und Champions League – und im Sommer danach die WM oder EM.', nation: 'Spanien', pos: 'ZOM', club: null, age: 17, rating: 54, test: () => hasQuadruple() },
+  { id: 'quadruple', level: 'Schwer', name: 'Das Quadruple', text: 'Gewinne in einer Saison Meisterschaft, Pokal und Champions League – und im Sommer davor oder danach die WM oder EM.', nation: 'Spanien', pos: 'ZOM', club: null, age: 17, rating: 54, potential: 95, test: () => hasQuadruple() },
   { id: 'gkgoals', level: 'Schwer', name: 'Der Torwart, der trifft', text: 'Schieße als Torwart in deiner Karriere 3 Tore – zum Beispiel per Kopfball bei der letzten Ecke.', nation: 'Uruguay', pos: 'TW', club: null, age: 17, rating: 55,
     test: () => S.player.pos === 'TW' && totals().goals >= 3 },
   { id: 'desert', level: 'Schwer', name: 'Wüstenkönig', text: 'Gewinne mit einem Verein aus Saudi-Arabien die asiatische Champions League und die saudische Meisterschaft.', nation: 'Saudi-Arabien', pos: 'ST', club: 'Al-Shabab', age: 19, rating: 64,
@@ -364,9 +364,10 @@ function hasQuadruple() {
   const champs = LEAGUES.map(L => L.champion), cups = LEAGUES.map(L => `${L.cup}-Sieger`);
   return S.history.some(h => {
     const lab = seasonLabel(h.year), list = S.titles.filter(t => t.endsWith(`(${lab})`)).map(t => t.replace(/ \([^()]+\)$/, ''));
-    const summer = h.year + 1;
+    // Turnier im Sommer vor oder nach der Triple-Saison
+    const summers = [h.year, h.year + 1];
     return list.some(t => champs.includes(t)) && list.some(t => cups.includes(t)) && list.some(isCLTitle)
-      && S.titles.some(t => t.endsWith(` ${summer}`) && /^(Weltmeister|Europameister|Copa-América-Sieger|Afrikameister|Asienmeister|Gold-Cup-Sieger) /.test(t));
+      && S.titles.some(t => summers.some(y => t.endsWith(` ${y}`)) && /^(Weltmeister|Europameister|Copa-América-Sieger|Afrikameister|Asienmeister|Gold-Cup-Sieger) /.test(t));
   });
 }
 // Meisterschaft, nationaler Pokal und Champions League in derselben Saison
