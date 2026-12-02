@@ -1308,7 +1308,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
-  <section class="card">${btn('📼 1990-Modus<small>Ligen, Vereine und Turniere von damals – mit eigener Ruhmeshalle, eigenen Herausforderungen und eigenem Rekordbuch</small>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
+  <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
   ${renderDailyCard()}

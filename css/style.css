@@ -882,10 +882,16 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 @media (prefers-reduced-motion: reduce) { #humpty .hd-egg { animation: none; } }
 
 /* 1990-Modus: Knopf im Hauptmenü und eigener Bildschirm im 90er-Stil */
-.btn.retro-btn { display: block; width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 0; color: #fff;
-  font: 700 22px/1.2 var(--font-display); letter-spacing: .5px;
-  background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); box-shadow: 0 4px 14px rgba(123,47,247,.35); }
-.btn.retro-btn small { display: block; font: 600 13px/1.4 var(--font-body, Barlow, sans-serif); opacity: .92; margin-top: 4px; letter-spacing: 0; }
+/* Knopf im Videotext-Stil auf einem 90er-Trikot */
+.btn.retro-btn { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; border: 3px solid #ffd23f; color: #fff;
+  font-family: "VT323", ui-monospace, monospace; font-weight: 400; letter-spacing: 0;
+  background: #1f2a6b; background-image: linear-gradient(115deg, transparent 76%, #ffd23f 76% 81%, transparent 81%),
+    linear-gradient(115deg, transparent 85%, #e63946 85% 92%, transparent 92%), repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+.btn.retro-btn > span { display: block; }
+.btn.retro-btn .tt-row { display: flex; gap: 18px; font-size: 18px; }
+.btn.retro-btn .tt-bar { display: inline-block; background: #0050ff; color: #ffff00; font-size: 32px; line-height: 1.1; padding: 0 10px; margin: 6px 0; box-shadow: 3px 3px 0 #e63946; white-space: nowrap; }
+.btn.retro-btn .tt-c { color: #00ffff; font-size: 19px; }
+.btn.retro-btn .tt-g { color: #00ff00; font-size: 19px; }
 .retro-hero { border-radius: 16px; padding: 22px 18px; color: #fff; text-align: center; margin-bottom: 14px;
   background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); }
 .retro-hero .vhs { font-size: 40px; }
