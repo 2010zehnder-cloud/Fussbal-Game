@@ -7117,7 +7117,7 @@ const CHALLENGES = [
   { id: 'fck', level: 'Schwer', name: 'Das Wunder vom Betzenberg', text: 'Gewinne mit dem 1. FC Kaiserslautern die Champions League.', nation: 'Deutschland', pos: 'ZOM', club: '1. FC Kaiserslautern', age: 18, rating: 62, test: () => titleAt('1. FC Kaiserslautern', 'Champions-League-Sieger') },
   { id: 'gk', level: 'Schwer', name: 'Der fliegende Torwart', text: "Gewinne als Torwart den Ballon d'Or.", nation: 'Österreich', pos: 'TW', club: null, age: 17, rating: 54, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'kosovo', level: 'Mittel', name: 'Vom Kosovo nach ganz oben', text: 'Werde als Spieler aus dem Kosovo Champions-League-Sieger.', nation: 'Kosovo', pos: 'FL', club: null, age: 17, rating: 52, test: () => S.titles.some(isCLTitle) },
-  { id: 'iv', level: 'Schwer', name: 'Torjäger in der Abwehr', text: 'Schieße als Innenverteidiger 60 Karrieretore.', nation: 'Spanien', pos: 'IV', club: null, age: 17, rating: 53, potential: 95, test: () => totals().goals >= 60 },
+  { id: 'iv', level: 'Schwer', name: 'Torjäger in der Abwehr', text: 'Schieße als Innenverteidiger 60 Karrieretore.', nation: 'Spanien', pos: 'IV', club: null, age: 17, rating: 53, test: () => totals().goals >= 60 },
   { id: 'loyal', level: 'Mittel', name: 'Ein Leben, ein Verein', text: 'Spiele die ganze Karriere beim FC St. Pauli und werde Vereinslegende.', nation: 'Deutschland', pos: 'ZM', club: 'FC St. Pauli', age: 17, rating: 55, academy: true, test: () => S.phase === 'retired' && S.clubsPlayed.length === 1 && S.clubsPlayed[0] === 'FC St. Pauli' && legends().length > 0 },
   { id: 'muenster', level: 'Schwer', name: 'Aus der 2. Liga zur Schale', text: 'Werde mit Preußen Münster Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'Preußen Münster', age: 19, rating: 60, test: () => titleAt('Preußen Münster', 'Deutscher Meister') },
   { id: 'triple', level: 'Schwer', name: 'Das Triple', text: 'Gewinne in einer Saison Meisterschaft, Pokal und Champions League.', nation: 'Italien', pos: 'ZM', club: null, age: 17, rating: 54, test: () => hasTriple() },
@@ -7133,7 +7133,7 @@ const CHALLENGES = [
   { id: 'fifty', level: 'Schwer', name: 'Die 50-Tore-Saison', text: 'Schieße in einer einzigen Saison mindestens 50 Tore.', nation: 'Norwegen', pos: 'ST', club: null, age: 17, rating: 53, test: () => S.history.some(h => !h.youth && h.goals >= 50) },
   { id: 'napoleon', level: 'Schwer', name: 'Napoleon', text: 'Erobere Europa: Gewinne in einer Karriere die Champions League, die Europa League und die Conference League.', nation: 'Frankreich', pos: null, club: null, age: 17, rating: 54,
     test: () => S.titles.some(isCLTitle) && S.titles.some(t => /^Europa[- ]League-Sieger/.test(t)) && S.titles.some(t => /^Conference[- ]League-Sieger/.test(t)) },
-  { id: 'defballon', level: 'Schwer', name: 'Die Mauer gewinnt Gold', text: "Gewinne als Innenverteidiger den Ballon d'Or.", nation: 'Italien', pos: 'IV', club: null, age: 17, rating: 54, potential: 95, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
+  { id: 'defballon', level: 'Schwer', name: 'Die Mauer gewinnt Gold', text: "Gewinne als Innenverteidiger den Ballon d'Or.", nation: 'Italien', pos: 'IV', club: null, age: 17, rating: 54, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'elversberg', level: 'Schwer', name: 'Das Dorf-Double', text: 'Gewinne mit der SV Elversberg in derselben Saison die Deutsche Meisterschaft und den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'SV Elversberg', age: 19, rating: 62,
     test: () => S.history.some(h => h.club === 'SV Elversberg' && S.titles.includes(`Deutscher Meister (${seasonLabel(h.year)})`) && S.titles.includes(`DFB-Pokal-Sieger (${seasonLabel(h.year)})`)) },
   { id: 'youngcap', level: 'Einfach', name: 'Der junge Wilde', text: 'Bestreite mit 18 Jahren dein erstes Länderspiel.', nation: 'Albanien', pos: 'ZOM', club: null, age: 17, rating: 57, test: () => !!S.firstCapAge && S.firstCapAge <= 18 },
@@ -7145,7 +7145,7 @@ const CHALLENGES = [
   { id: 'globetrotter', level: 'Mittel', name: 'Weltenbummler', text: 'Spiele in einer Karriere in 5 verschiedenen Ländern.', nation: 'Kroatien', pos: 'FL', club: null, age: 17, rating: 55,
     test: () => new Set(S.history.filter(h => !h.youth && !h.banned && S.clubs[h.club]).map(h => clubLeague(h.club).country)).size >= 5 },
   { id: 'caps150', level: 'Mittel', name: 'Rekordnationalspieler', text: 'Bestreite 150 Länderspiele.', nation: 'Portugal', pos: 'ZM', club: null, age: 17, rating: 55, test: () => S.player.caps >= 150 },
-  { id: 'quadruple', level: 'Schwer', name: 'Das Quadruple', text: 'Gewinne in einer Saison Meisterschaft, Pokal und Champions League – und im Sommer davor oder danach die WM oder EM.', nation: 'Spanien', pos: 'ZOM', club: null, age: 17, rating: 54, potential: 95, test: () => hasQuadruple() },
+  { id: 'quadruple', level: 'Schwer', name: 'Das Quadruple', text: 'Gewinne in einer Saison Meisterschaft, Pokal und Champions League – und im Sommer danach die WM oder EM.', nation: 'Spanien', pos: 'ZOM', club: null, age: 17, rating: 54, test: () => hasQuadruple() },
   { id: 'gkgoals', level: 'Schwer', name: 'Der Torwart, der trifft', text: 'Schieße als Torwart in deiner Karriere 3 Tore – zum Beispiel per Kopfball bei der letzten Ecke.', nation: 'Uruguay', pos: 'TW', club: null, age: 17, rating: 55,
     test: () => S.player.pos === 'TW' && totals().goals >= 3 },
   { id: 'desert', level: 'Schwer', name: 'Wüstenkönig', text: 'Gewinne mit einem Verein aus Saudi-Arabien die asiatische Champions League und die saudische Meisterschaft.', nation: 'Saudi-Arabien', pos: 'ST', club: 'Al-Shabab', age: 19, rating: 64,
@@ -7168,10 +7168,9 @@ function hasQuadruple() {
   const champs = LEAGUES.map(L => L.champion), cups = LEAGUES.map(L => `${L.cup}-Sieger`);
   return S.history.some(h => {
     const lab = seasonLabel(h.year), list = S.titles.filter(t => t.endsWith(`(${lab})`)).map(t => t.replace(/ \([^()]+\)$/, ''));
-    // Turnier im Sommer vor oder nach der Triple-Saison
-    const summers = [h.year, h.year + 1];
+    const summer = h.year + 1;
     return list.some(t => champs.includes(t)) && list.some(t => cups.includes(t)) && list.some(isCLTitle)
-      && S.titles.some(t => summers.some(y => t.endsWith(` ${y}`)) && /^(Weltmeister|Europameister|Copa-América-Sieger|Afrikameister|Asienmeister|Gold-Cup-Sieger) /.test(t));
+      && S.titles.some(t => t.endsWith(` ${summer}`) && /^(Weltmeister|Europameister|Copa-América-Sieger|Afrikameister|Asienmeister|Gold-Cup-Sieger) /.test(t));
   });
 }
 // Meisterschaft, nationaler Pokal und Champions League in derselben Saison
