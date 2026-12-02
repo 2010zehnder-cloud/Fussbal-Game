@@ -170,7 +170,7 @@ function applyEra(era) {
 
 // Jedes Jahr: Namen, Europapokal-Plätze, Länder und Vereine passend zur Geschichte
 function syncEra() {
-  if (!S || !S.player || S.phase === 'create') { applyEra(S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
+  if (!S || !S.player || S.phase === 'create') { applyEra(S && S.era ? S.era : S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
   applyEra(S.era === '1990' ? '1990' : 'now');
   if (!isRetro()) return;
   const y = S.year, summer = y + 1;
@@ -252,9 +252,42 @@ function eraRounds(rounds, wm, summer) {
   return rounds;
 }
 
-// Auswahl auf dem Startbildschirm
-function eraChange(v) {
-  applyEra(v);
-  const sel = document.getElementById('f-nation');
-  if (sel) sel.innerHTML = NATIONS.map(n => `<option${n.name === 'Deutschland' ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
+// ---------- Retro-Herausforderungen ----------
+const RCH_KEY = 'fussballkarriere-herausforderungen-1990';
+const titleIn = (club, test) => (S.titleLog || []).some(t => t.club === club && test(t.title));
+// Titel in einer bestimmten Saison mit einem bestimmten Verein (z. B. CL-Sieg mit Dortmund vor 2000)
+const titleWithBefore = (club, test, year) => S.history.some(h => h.club === club && !h.youth && h.year < year && S.titles.some(t => test(t) && t.endsWith(`(${seasonLabel(h.year)})`)));
+const RETRO_CHALLENGES = [
+  { id: 'r-fck', level: 'Einfach', name: 'Die Roten Teufel', text: 'Werde mit dem 1. FC Kaiserslautern Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: '1. FC Kaiserslautern', age: 19, rating: 66, test: () => titleAt('1. FC Kaiserslautern', 'Deutscher Meister') },
+  { id: 'r-kaiser', level: 'Einfach', name: 'Der Kaiser kehrt zurück', text: 'Werde mit Deutschland vor dem Jahr 2000 Weltmeister.', nation: 'Deutschland', pos: 'ZOM', club: null, age: 17, rating: 58, test: () => S.titles.some(t => /^Weltmeister (\d{4})$/.test(t) && +t.slice(-4) < 2000) },
+  { id: 'r-uerdingen', level: 'Mittel', name: 'Das Wunder von Uerdingen', text: 'Gewinne mit Bayer 05 Uerdingen den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'Bayer 05 Uerdingen', age: 19, rating: 63, test: () => titleAt('Bayer 05 Uerdingen', 'DFB-Pokal-Sieger') },
+  { id: 'r-schalke', level: 'Mittel', name: 'Königsblaue Eurofighter', text: 'Steig mit Schalke 04 aus der 2. Liga auf und gewinne den UEFA-Pokal.', nation: 'Deutschland', pos: 'IV', club: 'FC Schalke 04', age: 19, rating: 63, test: () => titleAt('FC Schalke 04', 'UEFA-Pokal-Sieger') },
+  { id: 'r-cwc', level: 'Mittel', name: 'Der letzte Pokalsieger', text: 'Gewinne den Europapokal der Pokalsieger – den gibt es nur bis 1999.', nation: 'Spanien', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Europapokalsieger der Pokalsieger')) },
+  { id: 'r-napoli', level: 'Mittel', name: 'Maradonas Erbe', text: 'Gewinne mit dem SSC Neapel den Landesmeister-Pokal oder die Champions League.', nation: 'Argentinien', pos: 'ZOM', club: 'SSC Neapel', age: 19, rating: 68, test: () => titleIn('SSC Neapel', isCLTitle) },
+  { id: 'r-bvb', level: 'Mittel', name: 'Dortmund 1997', text: 'Gewinne mit Borussia Dortmund vor dem Jahr 2000 die Champions League.', nation: 'Deutschland', pos: 'ST', club: 'Borussia Dortmund', age: 19, rating: 66, test: () => titleWithBefore('Borussia Dortmund', isCLTitle, 2000) },
+  { id: 'r-hansa', level: 'Schwer', name: 'Hansa an die Spitze', text: 'Werde mit Hansa Rostock Deutscher Meister. Du startest 1991, wenn Hansa in die Bundesliga kommt.', nation: 'Deutschland', pos: 'ST', club: 'FC Hansa Rostock', age: 19, rating: 64, year: 1991, test: () => titleAt('FC Hansa Rostock', 'Deutscher Meister') },
+  { id: 'r-wimbledon', level: 'Schwer', name: 'Die Crazy Gang', text: 'Werde mit dem FC Wimbledon englischer Meister.', nation: 'England', pos: 'ST', club: 'FC Wimbledon', age: 19, rating: 64, test: () => titleAt('FC Wimbledon', 'Englischer Meister') },
+  { id: 'r-sampdoria', level: 'Schwer', name: 'Wembley 1992', text: 'Gewinne mit Sampdoria Genua den Europapokal der Landesmeister – nur bis 1992 möglich, danach heißt er Champions League.', nation: 'Italien', pos: 'ST', club: 'Sampdoria Genua', age: 20, rating: 74, test: () => titleIn('Sampdoria Genua', t => t.startsWith('Europapokalsieger der Landesmeister')) },
+  { id: 'r-ussr', level: 'Schwer', name: 'Ein Land, das es nicht mehr gibt', text: 'Spiele für die Sowjetunion und werde später mit Russland Europameister.', nation: 'Sowjetunion', pos: 'ZM', club: null, age: 17, rating: 58, test: () => S.player.nation === 'Russland' && S.titles.some(t => /^Europameister \d{4}$/.test(t)) },
+];
+function doneRetroChallenges() { try { return JSON.parse(localStorage.getItem(RCH_KEY) || '[]').filter(id => RETRO_CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
+
+// ---------- Eigener Bildschirm für den 1990-Modus ----------
+let uiRetro = false;
+function startRetroCareer() {
+  let slot = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n)) { slot = n; break; }
+  if (!slot) { toast('Alle Spielstände sind belegt. Lösche im Hauptmenü zuerst einen.'); return; }
+  pendingSlot = slot;
+  S = { phase: 'create', era: '1990' };
+  render();
+}
+function renderRetroHome() {
+  return `
+  <section class="retro-hero"><div class="vhs">📼</div><h1>1990-MODUS</h1><p>Bundesliga, First Division, Serie A &amp; Co. wie damals.<br>Die Geschichte läuft mit.</p></section>
+  <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
+    <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
+  ${renderChallenges(true)}
+  ${renderHallOfFame('1990')}
+  ${renderRecords('1990')}`;
 }

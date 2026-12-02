@@ -99,7 +99,9 @@ function saveHallOfFame() {
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
-  try { localStorage.setItem(HOF_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) { /* ignorieren */ }
+  // Heutige Karrieren und 1990er-Karrieren haben je 50 Plätze
+  const keep = [...list.filter(e => !e.era).slice(0, 50), ...list.filter(e => e.era).slice(0, 50)].sort((a, b) => b.score - a.score);
+  try { localStorage.setItem(HOF_KEY, JSON.stringify(keep)); } catch (e) { /* ignorieren */ }
 }
 
 // Gleiche Titel zusammenfassen: „3× Deutscher Meister · 2040/41, 2041/42, 2042/43“
@@ -281,19 +283,20 @@ function renderBestKeeper(list) {
     </div>`;
 }
 
-function renderHallOfFame() {
-  const list = recoverHallOfFame();
-  if (!list.length) return '';
+function renderHallOfFame(era = null) {
+  // Die Ruhmeshalle des 1990-Modus ist getrennt
+  const list = recoverHallOfFame().filter(e => (e.era || null) === era);
+  if (!list.length) return era ? `<section class="card"><h2>🏛️ Ruhmeshalle 1990</h2><p class="muted">Noch keine beendete 1990er-Karriere.</p></section>` : '';
   return `
   <section class="card">
-    <h2>Ruhmeshalle</h2>
-    <p class="muted">Deine besten beendeten Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
+    <h2>${era ? '🏛️ Ruhmeshalle 1990' : 'Ruhmeshalle'}</h2>
+    <p class="muted">Deine besten beendeten ${era ? '1990er-' : ''}Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
     ${renderBestCoach(list)}
     ${renderBestKeeper(list)}
     <div class="scroll"><table class="hof">
       <thead><tr><th>#</th><th>Spieler</th><th>Status</th><th>Sp</th><th>T</th><th>V</th><th>Titel</th><th>Stä</th></tr></thead>
       <tbody>${list.slice(0, 10).map((e, i) => `<tr class="hof-row" data-hof="${i}"><td>${i + 1}</td>
-        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.era ? ' · 📼 1990' : ''}${e.doping ? ' · 💉' : ''}</small></td>
+        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.doping ? ' · 💉' : ''}</small></td>
         <td>${esc(e.title)}</td><td>${e.games}</td><td>${e.goals}</td><td>${e.assists ?? '–'}</td><td>${e.titles}${e.coachTitles ? ` +${e.coachTitles}` : ''}</td><td>${e.peak}</td></tr>
         <tr class="hof-detail" hidden><td colspan="8"><div class="hof-box">${hofDetail(e)}</div></td></tr>`).join('')}</tbody>
     </table></div>

@@ -880,3 +880,14 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 @keyframes hd-wobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
 @keyframes hd-fall { 0% { transform: rotate(0); } 30% { transform: rotate(-20deg) translateY(-3px); } 100% { transform: translate(-6px, 30px) rotate(-100deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #humpty .hd-egg { animation: none; } }
+
+/* 1990-Modus: Knopf im Hauptmenü und eigener Bildschirm im 90er-Stil */
+.btn.retro-btn { display: block; width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 0; color: #fff;
+  font: 700 22px/1.2 var(--font-display); letter-spacing: .5px;
+  background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); box-shadow: 0 4px 14px rgba(123,47,247,.35); }
+.btn.retro-btn small { display: block; font: 600 13px/1.4 var(--font-body, Barlow, sans-serif); opacity: .92; margin-top: 4px; letter-spacing: 0; }
+.retro-hero { border-radius: 16px; padding: 22px 18px; color: #fff; text-align: center; margin-bottom: 14px;
+  background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); }
+.retro-hero .vhs { font-size: 40px; }
+.retro-hero h1 { margin: 4px 0; font: 800 36px/1 var(--font-display); letter-spacing: 1px; text-shadow: 3px 3px 0 rgba(0,0,0,.25); color: #fff; }
+.retro-hero p { margin: 6px 0 0; opacity: .95; }

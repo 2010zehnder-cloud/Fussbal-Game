@@ -886,6 +886,17 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 @keyframes hd-fall { 0% { transform: rotate(0); } 30% { transform: rotate(-20deg) translateY(-3px); } 100% { transform: translate(-6px, 30px) rotate(-100deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #humpty .hd-egg { animation: none; } }
 
+/* 1990-Modus: Knopf im Hauptmenü und eigener Bildschirm im 90er-Stil */
+.btn.retro-btn { display: block; width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 0; color: #fff;
+  font: 700 22px/1.2 var(--font-display); letter-spacing: .5px;
+  background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); box-shadow: 0 4px 14px rgba(123,47,247,.35); }
+.btn.retro-btn small { display: block; font: 600 13px/1.4 var(--font-body, Barlow, sans-serif); opacity: .92; margin-top: 4px; letter-spacing: 0; }
+.retro-hero { border-radius: 16px; padding: 22px 18px; color: #fff; text-align: center; margin-bottom: 14px;
+  background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); }
+.retro-hero .vhs { font-size: 40px; }
+.retro-hero h1 { margin: 4px 0; font: 800 36px/1 var(--font-display); letter-spacing: 1px; text-shadow: 3px 3px 0 rgba(0,0,0,.25); color: #fff; }
+.retro-hero p { margin: 6px 0 0; opacity: .95; }
+
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
 <main id="app"></main>
@@ -1366,7 +1377,7 @@ function applyEra(era) {
 
 // Jedes Jahr: Namen, Europapokal-Plätze, Länder und Vereine passend zur Geschichte
 function syncEra() {
-  if (!S || !S.player || S.phase === 'create') { applyEra(S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
+  if (!S || !S.player || S.phase === 'create') { applyEra(S && S.era ? S.era : S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
   applyEra(S.era === '1990' ? '1990' : 'now');
   if (!isRetro()) return;
   const y = S.year, summer = y + 1;
@@ -1448,11 +1459,44 @@ function eraRounds(rounds, wm, summer) {
   return rounds;
 }
 
-// Auswahl auf dem Startbildschirm
-function eraChange(v) {
-  applyEra(v);
-  const sel = document.getElementById('f-nation');
-  if (sel) sel.innerHTML = NATIONS.map(n => `<option${n.name === 'Deutschland' ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
+// ---------- Retro-Herausforderungen ----------
+const RCH_KEY = 'fussballkarriere-herausforderungen-1990';
+const titleIn = (club, test) => (S.titleLog || []).some(t => t.club === club && test(t.title));
+// Titel in einer bestimmten Saison mit einem bestimmten Verein (z. B. CL-Sieg mit Dortmund vor 2000)
+const titleWithBefore = (club, test, year) => S.history.some(h => h.club === club && !h.youth && h.year < year && S.titles.some(t => test(t) && t.endsWith(`(${seasonLabel(h.year)})`)));
+const RETRO_CHALLENGES = [
+  { id: 'r-fck', level: 'Einfach', name: 'Die Roten Teufel', text: 'Werde mit dem 1. FC Kaiserslautern Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: '1. FC Kaiserslautern', age: 19, rating: 66, test: () => titleAt('1. FC Kaiserslautern', 'Deutscher Meister') },
+  { id: 'r-kaiser', level: 'Einfach', name: 'Der Kaiser kehrt zurück', text: 'Werde mit Deutschland vor dem Jahr 2000 Weltmeister.', nation: 'Deutschland', pos: 'ZOM', club: null, age: 17, rating: 58, test: () => S.titles.some(t => /^Weltmeister (\d{4})$/.test(t) && +t.slice(-4) < 2000) },
+  { id: 'r-uerdingen', level: 'Mittel', name: 'Das Wunder von Uerdingen', text: 'Gewinne mit Bayer 05 Uerdingen den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'Bayer 05 Uerdingen', age: 19, rating: 63, test: () => titleAt('Bayer 05 Uerdingen', 'DFB-Pokal-Sieger') },
+  { id: 'r-schalke', level: 'Mittel', name: 'Königsblaue Eurofighter', text: 'Steig mit Schalke 04 aus der 2. Liga auf und gewinne den UEFA-Pokal.', nation: 'Deutschland', pos: 'IV', club: 'FC Schalke 04', age: 19, rating: 63, test: () => titleAt('FC Schalke 04', 'UEFA-Pokal-Sieger') },
+  { id: 'r-cwc', level: 'Mittel', name: 'Der letzte Pokalsieger', text: 'Gewinne den Europapokal der Pokalsieger – den gibt es nur bis 1999.', nation: 'Spanien', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Europapokalsieger der Pokalsieger')) },
+  { id: 'r-napoli', level: 'Mittel', name: 'Maradonas Erbe', text: 'Gewinne mit dem SSC Neapel den Landesmeister-Pokal oder die Champions League.', nation: 'Argentinien', pos: 'ZOM', club: 'SSC Neapel', age: 19, rating: 68, test: () => titleIn('SSC Neapel', isCLTitle) },
+  { id: 'r-bvb', level: 'Mittel', name: 'Dortmund 1997', text: 'Gewinne mit Borussia Dortmund vor dem Jahr 2000 die Champions League.', nation: 'Deutschland', pos: 'ST', club: 'Borussia Dortmund', age: 19, rating: 66, test: () => titleWithBefore('Borussia Dortmund', isCLTitle, 2000) },
+  { id: 'r-hansa', level: 'Schwer', name: 'Hansa an die Spitze', text: 'Werde mit Hansa Rostock Deutscher Meister. Du startest 1991, wenn Hansa in die Bundesliga kommt.', nation: 'Deutschland', pos: 'ST', club: 'FC Hansa Rostock', age: 19, rating: 64, year: 1991, test: () => titleAt('FC Hansa Rostock', 'Deutscher Meister') },
+  { id: 'r-wimbledon', level: 'Schwer', name: 'Die Crazy Gang', text: 'Werde mit dem FC Wimbledon englischer Meister.', nation: 'England', pos: 'ST', club: 'FC Wimbledon', age: 19, rating: 64, test: () => titleAt('FC Wimbledon', 'Englischer Meister') },
+  { id: 'r-sampdoria', level: 'Schwer', name: 'Wembley 1992', text: 'Gewinne mit Sampdoria Genua den Europapokal der Landesmeister – nur bis 1992 möglich, danach heißt er Champions League.', nation: 'Italien', pos: 'ST', club: 'Sampdoria Genua', age: 20, rating: 74, test: () => titleIn('Sampdoria Genua', t => t.startsWith('Europapokalsieger der Landesmeister')) },
+  { id: 'r-ussr', level: 'Schwer', name: 'Ein Land, das es nicht mehr gibt', text: 'Spiele für die Sowjetunion und werde später mit Russland Europameister.', nation: 'Sowjetunion', pos: 'ZM', club: null, age: 17, rating: 58, test: () => S.player.nation === 'Russland' && S.titles.some(t => /^Europameister \d{4}$/.test(t)) },
+];
+function doneRetroChallenges() { try { return JSON.parse(localStorage.getItem(RCH_KEY) || '[]').filter(id => RETRO_CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
+
+// ---------- Eigener Bildschirm für den 1990-Modus ----------
+let uiRetro = false;
+function startRetroCareer() {
+  let slot = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n)) { slot = n; break; }
+  if (!slot) { toast('Alle Spielstände sind belegt. Lösche im Hauptmenü zuerst einen.'); return; }
+  pendingSlot = slot;
+  S = { phase: 'create', era: '1990' };
+  render();
+}
+function renderRetroHome() {
+  return `
+  <section class="retro-hero"><div class="vhs">📼</div><h1>1990-MODUS</h1><p>Bundesliga, First Division, Serie A &amp; Co. wie damals.<br>Die Geschichte läuft mit.</p></section>
+  <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
+    <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
+  ${renderChallenges(true)}
+  ${renderHallOfFame('1990')}
+  ${renderRecords('1990')}`;
 }
 
 'use strict';
@@ -2931,7 +2975,7 @@ function render(keepScroll = false) {
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
-  else if (!S) html = renderStart();
+  else if (!S) html = uiRetro ? renderRetroHome() : renderStart();
   else if (S.phase === 'create') html = renderCreate();
   else if (S.phase === 'academy') html = renderAcademy();
   else if (['coachOffers', 'coach', 'coachEnd'].includes(S.phase)) html = renderCoach();
@@ -2972,6 +3016,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
+  <section class="card">${btn('📼 1990-Modus<small>Ligen, Vereine und Turniere von damals – mit eigener Ruhmeshalle, eigenen Herausforderungen und eigenem Rekordbuch</small>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
   ${renderDailyCard()}
@@ -2994,21 +3039,21 @@ function renderStart() {
 
 function renderCreate() {
   const h = S.heir, dl0 = S.daily;
-  const chal = typeof S.challenge === 'string' ? CHALLENGES.find(c => c.id === S.challenge) : null;
+  const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
   const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
   const posOpts = Object.entries(POSITIONS).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>
-    ${dl ? `<p><b>Ziel: ${esc(dl.goal.text)}.</b> ${dl.pos ? 'Nationalität und Position sind vorgegeben' : 'Die Nationalität ist vorgegeben, die Position wählst du selbst'}, du startest in der Jugend von ${esc(dl.club)}.</p>` : ''}
+    ${dl ? `<p><b>Ziel: ${esc(dl.goal.text.replace(/\.$/, ""))}.</b> ${dl.pos ? 'Nationalität und Position sind vorgegeben' : 'Die Nationalität ist vorgegeben, die Position wählst du selbst'}, du startest in der Jugend von ${esc(dl.club)}.</p>` : ''}
     ${h ? `<p>Du spielst jetzt als Kind von ${esc(h.parentName)}. Es ist das Jahr ${h.year}, du bist 17 und hast das Talent geerbt${h.talent > 0 ? ' – die Scouts sind begeistert' : ''}. Dazu erbst du ${money(h.money)} und den berühmten Nachnamen.</p>` : ''}
     <label>Name<input id="f-name" maxlength="30" placeholder="z. B. Max Müller" value="${h ? esc(`${h.childName} ${h.surname}`) : ''}"></label>
     <label>Nationalität<select id="f-nation"${dl ? ' disabled' : ''}>${natOpts}</select></label>
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
     ${h || dl ? '' : `<label>Startszenario<select id="f-origin">${Object.entries(ORIGINS).map(([k, o]) => `<option value="${k}">${o.name} – ${o.desc}</option>`).join('')}</select></label>`}
-    ${h || dl ? '' : `<label>Zeit<select id="f-era" onchange="eraChange(this.value)"><option value="now">Heute – Start 2026</option><option value="1990">📼 1990 – Retro-Modus mit den Ligen, Vereinen und Turnieren von damals</option></select></label>`}
+    ${S.era === '1990' && !h ? '<p class="note">📼 1990-Modus: Du startest in der Saison 1990/91 mit den Ligen, Vereinen und Nationalmannschaften von damals.</p>' : ''}
     ${h ? '' : `<label>Schwierigkeit<select id="f-diff">${Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}"${k === 'normal' ? ' selected' : ''}>${d.name} – ${d.desc}</option>`).join('')}</select></label>`}
     ${rulesOn() && !dl ? '<p class="note">🃏 Verrückte Regeln sind an: Deine Karriere bekommt eine zufällige Regel.</p>' : ''}
     <p class="err" id="f-err"></p>
@@ -3022,8 +3067,7 @@ function renderCreate() {
         const daily = dl;
         const chalId = chal ? chal.id : null;
         const fo = document.getElementById('f-origin');
-        const fe = document.getElementById('f-era');
-        const era = h ? (h.era || 'now') : fe ? fe.value : 'now';
+        const era = h ? (h.era || 'now') : S.era || 'now';
         applyEra(era);
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
         if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }
@@ -5048,7 +5092,9 @@ function saveHallOfFame() {
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
-  try { localStorage.setItem(HOF_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) { /* ignorieren */ }
+  // Heutige Karrieren und 1990er-Karrieren haben je 50 Plätze
+  const keep = [...list.filter(e => !e.era).slice(0, 50), ...list.filter(e => e.era).slice(0, 50)].sort((a, b) => b.score - a.score);
+  try { localStorage.setItem(HOF_KEY, JSON.stringify(keep)); } catch (e) { /* ignorieren */ }
 }
 
 // Gleiche Titel zusammenfassen: „3× Deutscher Meister · 2040/41, 2041/42, 2042/43“
@@ -5230,19 +5276,20 @@ function renderBestKeeper(list) {
     </div>`;
 }
 
-function renderHallOfFame() {
-  const list = recoverHallOfFame();
-  if (!list.length) return '';
+function renderHallOfFame(era = null) {
+  // Die Ruhmeshalle des 1990-Modus ist getrennt
+  const list = recoverHallOfFame().filter(e => (e.era || null) === era);
+  if (!list.length) return era ? `<section class="card"><h2>🏛️ Ruhmeshalle 1990</h2><p class="muted">Noch keine beendete 1990er-Karriere.</p></section>` : '';
   return `
   <section class="card">
-    <h2>Ruhmeshalle</h2>
-    <p class="muted">Deine besten beendeten Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
+    <h2>${era ? '🏛️ Ruhmeshalle 1990' : 'Ruhmeshalle'}</h2>
+    <p class="muted">Deine besten beendeten ${era ? '1990er-' : ''}Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
     ${renderBestCoach(list)}
     ${renderBestKeeper(list)}
     <div class="scroll"><table class="hof">
       <thead><tr><th>#</th><th>Spieler</th><th>Status</th><th>Sp</th><th>T</th><th>V</th><th>Titel</th><th>Stä</th></tr></thead>
       <tbody>${list.slice(0, 10).map((e, i) => `<tr class="hof-row" data-hof="${i}"><td>${i + 1}</td>
-        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.era ? ' · 📼 1990' : ''}${e.doping ? ' · 💉' : ''}</small></td>
+        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.doping ? ' · 💉' : ''}</small></td>
         <td>${esc(e.title)}</td><td>${e.games}</td><td>${e.goals}</td><td>${e.assists ?? '–'}</td><td>${e.titles}${e.coachTitles ? ` +${e.coachTitles}` : ''}</td><td>${e.peak}</td></tr>
         <tr class="hof-detail" hidden><td colspan="8"><div class="hof-box">${hofDetail(e)}</div></td></tr>`).join('')}</tbody>
     </table></div>
@@ -6391,8 +6438,10 @@ const RECORDS = [
   ['followers', 'Meiste Follower', v => fmtFollowers(v)],
   ['seasons', 'Längste Karriere', v => `${v} Profisaisons`],
 ];
-function loadRecords() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
-function saveRecords(rec) { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) { /* ignorieren */ } }
+// Der 1990-Modus hat ein eigenes Rekordbuch
+const recKey = era => (era ? `${REC_KEY}-${era}` : REC_KEY);
+function loadRecords(era = null) { try { return JSON.parse(localStorage.getItem(recKey(era)) || '{}'); } catch (e) { return {}; } }
+function saveRecords(rec, era = null) { try { localStorage.setItem(recKey(era), JSON.stringify(rec)); } catch (e) { /* ignorieren */ } }
 // Trägt Werte ein, die einen Rekord brechen. Gibt den Namen eines gebrochenen fremden Rekords zurück.
 function offerRecords(rec, vals, who) {
   let broken = null;
@@ -6409,7 +6458,8 @@ function offerRecords(rec, vals, who) {
 }
 const clCount = titles => (titles || []).filter(isCLTitle).length;
 function updateRecords(res) {
-  const rec = loadRecords();
+  const era = S.era || null;
+  const rec = loadRecords(era);
   const t = totals();
   const h = res ? S.history[S.history.length - 1] : null;
   const vals = {
@@ -6421,29 +6471,29 @@ function updateRecords(res) {
   if (h && !h.youth) { vals.assistsSeason = h.assists; vals.cleanSheets = h.cleanSheets || 0; }
   if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;
   const broken = offerRecords(rec, vals, `${S.player.name} (${seasonLabel(S.year)})`);
-  saveRecords(rec);
+  saveRecords(rec, era);
   if (broken) toast(`📈 Neuer Rekord: ${broken}!`);
 }
 // Alte Karrieren aus der Ruhmeshalle nachtragen (die Rekordliste gibt es noch nicht so lange)
-function seedRecordsFromHof(rec) {
+function seedRecordsFromHof(rec, era = null) {
   if (typeof loadHallOfFame !== 'function') return;
-  for (const e of loadHallOfFame()) {
+  for (const e of loadHallOfFame().filter(x => (x.era || null) === era)) {
     offerRecords(rec, {
       goalsCareer: e.goals, assistsCareer: e.assists, games: e.games, titles: e.titles, peak: e.peak, caps: e.caps, intGoals: e.intGoals,
       cl: clCount(e.titleList), ballon: e.ballon, money: e.money, derbyWins: e.derbyWins, finalHattricks: e.finalHattricks,
     }, e.name);
   }
 }
-function renderRecords() {
-  const rec = loadRecords();
-  seedRecordsFromHof(rec);
-  saveRecords(rec);
+function renderRecords(era = null) {
+  const rec = loadRecords(era);
+  seedRecordsFromHof(rec, era);
+  saveRecords(rec, era);
   const rows = RECORDS.filter(([k]) => rec[k]);
-  if (!rows.length) return '';
+  if (!rows.length) return era ? `<section class="card"><details><summary>📖 Rekordbuch 1990 · noch keine Rekorde</summary></details></section>` : '';
   return `
   <section class="card">
-    <details><summary>📖 Rekordbuch · ${rows.length} Rekorde</summary>
-      <p class="muted small">Deine Bestwerte über alle Karrieren. Wer knackt den Rekord?</p>
+    <details><summary>📖 Rekordbuch${era ? ' 1990' : ''} · ${rows.length} Rekorde</summary>
+      <p class="muted small">Deine Bestwerte über alle ${era ? '1990er-' : ''}Karrieren. Wer knackt den Rekord?</p>
       <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;
@@ -7470,18 +7520,24 @@ function hasTriple() {
 }
 // Nur Herausforderungen zählen, die es noch gibt
 function doneChallenges() { try { return JSON.parse(localStorage.getItem(CH_KEY) || '[]').filter(id => CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
+// Im 1990-Modus gibt es eigene Herausforderungen
+const challengeList = () => (S && S.era === '1990' ? RETRO_CHALLENGES : CHALLENGES);
+const findChallenge = id => challengeList().find(c => c.id === id);
 function startChallenge(ch) {
   pendingSlot = SLOT_COUNT;
-  S = { phase: 'create', challenge: ch.id };
+  S = { phase: 'create', challenge: ch.id, ...(RETRO_CHALLENGES.includes(ch) ? { era: '1990' } : {}) };
 }
 function applyChallenge(id) {
-  const ch = CHALLENGES.find(c => c.id === id);
+  const ch = findChallenge(id);
   S.challenge = { id: ch.id, text: ch.text, done: false };
   if (ch.diff) S.diff = ch.diff;
   S.player.rating = ch.rating;
   S.peak = ch.rating;
   // Manche Herausforderungen brauchen ein sicheres Riesentalent
   if (ch.potential) { S.player.potential = Math.max(S.player.potential, ch.potential); S.scoutGuess = clamp(S.player.potential + randInt(-3, 3), 60, 99); }
+  // Retro-Herausforderung mit späterem Start (z. B. Hansa Rostock ab 1991)
+  if (ch.year) { S.year = ch.year; S.academyOffers = academyOffers(); }
+  if (isRetro()) eraEvents(S.year);
   if (ch.club && !ch.academy) {
     S.player.age = ch.age;
     S.clubId = ch.club;
@@ -7499,24 +7555,26 @@ function checkChallenge() {
     S.challenge = { id: ch.id, text: ch.text, done: false };
   }
   if (!S || !S.challenge || S.challenge.done) return;
-  const ch = CHALLENGES.find(c => c.id === S.challenge.id);
+  const ch = findChallenge(S.challenge.id);
   if (!ch || !ch.test()) return;
   S.challenge.done = true;
-  const d = doneChallenges();
-  if (!d.includes(ch.id)) try { localStorage.setItem(CH_KEY, JSON.stringify([...d, ch.id])); } catch (e) { /* ignorieren */ }
+  const retro = isRetro(), key = retro ? RCH_KEY : CH_KEY;
+  const d = retro ? doneRetroChallenges() : doneChallenges();
+  if (!d.includes(ch.id)) try { localStorage.setItem(key, JSON.stringify([...d, ch.id])); } catch (e) { /* ignorieren */ }
   toast(`🏅 Herausforderung geschafft: ${ch.name}!`);
   queueFx('fanfare', 'confetti');
 }
 // Reihenfolge und Farben der Schwierigkeitsstufen
 const CHALLENGE_LEVELS = [['Einfach', '🟢', 'good'], ['Mittel', '🟡', 'mid'], ['Schwer', '🔴', 'bad']];
-function renderChallenges() {
-  const done = doneChallenges();
+function renderChallenges(retro = false) {
+  const done = retro ? doneRetroChallenges() : doneChallenges();
+  const all = retro ? RETRO_CHALLENGES : CHALLENGES;
   return `
   <section class="card">
-    <details><summary>🎯 Herausforderungen · ${done.length} von ${CHALLENGES.length} geschafft</summary>
-      <p class="muted small">Fertige Szenarien mit festem Start. Sie nutzen Spielstand ${SLOT_COUNT}.</p>
+    <details${retro ? ' open' : ''}><summary>🎯 ${retro ? 'Retro-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
+      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen Spielstand ${SLOT_COUNT}.</p>
       ${CHALLENGE_LEVELS.map(([lv, icon, cls]) => {
-        const list = CHALLENGES.filter(ch => ch.level === lv);
+        const list = all.filter(ch => ch.level === lv);
         return `<h3 class="ch-level">${icon} ${lv} <span class="muted">· ${list.filter(ch => done.includes(ch.id)).length} von ${list.length}</span></h3>
         <div class="offers">${list.map(ch => `
         <div class="offer"><div class="offer-info"><strong>${done.includes(ch.id) ? '✅ ' : ''}${esc(ch.name)} <span class="tag ${cls}">${lv}</span></strong><small>${esc(ch.text)}</small>

@@ -1267,7 +1267,7 @@ function render(keepScroll = false) {
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
-  else if (!S) html = renderStart();
+  else if (!S) html = uiRetro ? renderRetroHome() : renderStart();
   else if (S.phase === 'create') html = renderCreate();
   else if (S.phase === 'academy') html = renderAcademy();
   else if (['coachOffers', 'coach', 'coachEnd'].includes(S.phase)) html = renderCoach();
@@ -1308,6 +1308,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
+  <section class="card">${btn('📼 1990-Modus<small>Ligen, Vereine und Turniere von damals – mit eigener Ruhmeshalle, eigenen Herausforderungen und eigenem Rekordbuch</small>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
   ${renderDailyCard()}
@@ -1330,21 +1331,21 @@ function renderStart() {
 
 function renderCreate() {
   const h = S.heir, dl0 = S.daily;
-  const chal = typeof S.challenge === 'string' ? CHALLENGES.find(c => c.id === S.challenge) : null;
+  const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
   const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
   const posOpts = Object.entries(POSITIONS).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>
-    ${dl ? `<p><b>Ziel: ${esc(dl.goal.text)}.</b> ${dl.pos ? 'Nationalität und Position sind vorgegeben' : 'Die Nationalität ist vorgegeben, die Position wählst du selbst'}, du startest in der Jugend von ${esc(dl.club)}.</p>` : ''}
+    ${dl ? `<p><b>Ziel: ${esc(dl.goal.text.replace(/\.$/, ""))}.</b> ${dl.pos ? 'Nationalität und Position sind vorgegeben' : 'Die Nationalität ist vorgegeben, die Position wählst du selbst'}, du startest in der Jugend von ${esc(dl.club)}.</p>` : ''}
     ${h ? `<p>Du spielst jetzt als Kind von ${esc(h.parentName)}. Es ist das Jahr ${h.year}, du bist 17 und hast das Talent geerbt${h.talent > 0 ? ' – die Scouts sind begeistert' : ''}. Dazu erbst du ${money(h.money)} und den berühmten Nachnamen.</p>` : ''}
     <label>Name<input id="f-name" maxlength="30" placeholder="z. B. Max Müller" value="${h ? esc(`${h.childName} ${h.surname}`) : ''}"></label>
     <label>Nationalität<select id="f-nation"${dl ? ' disabled' : ''}>${natOpts}</select></label>
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
     ${h || dl ? '' : `<label>Startszenario<select id="f-origin">${Object.entries(ORIGINS).map(([k, o]) => `<option value="${k}">${o.name} – ${o.desc}</option>`).join('')}</select></label>`}
-    ${h || dl ? '' : `<label>Zeit<select id="f-era" onchange="eraChange(this.value)"><option value="now">Heute – Start 2026</option><option value="1990">📼 1990 – Retro-Modus mit den Ligen, Vereinen und Turnieren von damals</option></select></label>`}
+    ${S.era === '1990' && !h ? '<p class="note">📼 1990-Modus: Du startest in der Saison 1990/91 mit den Ligen, Vereinen und Nationalmannschaften von damals.</p>' : ''}
     ${h ? '' : `<label>Schwierigkeit<select id="f-diff">${Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}"${k === 'normal' ? ' selected' : ''}>${d.name} – ${d.desc}</option>`).join('')}</select></label>`}
     ${rulesOn() && !dl ? '<p class="note">🃏 Verrückte Regeln sind an: Deine Karriere bekommt eine zufällige Regel.</p>' : ''}
     <p class="err" id="f-err"></p>
@@ -1358,8 +1359,7 @@ function renderCreate() {
         const daily = dl;
         const chalId = chal ? chal.id : null;
         const fo = document.getElementById('f-origin');
-        const fe = document.getElementById('f-era');
-        const era = h ? (h.era || 'now') : fe ? fe.value : 'now';
+        const era = h ? (h.era || 'now') : S.era || 'now';
         applyEra(era);
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
         if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }

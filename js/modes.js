@@ -381,18 +381,24 @@ function hasTriple() {
 }
 // Nur Herausforderungen zählen, die es noch gibt
 function doneChallenges() { try { return JSON.parse(localStorage.getItem(CH_KEY) || '[]').filter(id => CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
+// Im 1990-Modus gibt es eigene Herausforderungen
+const challengeList = () => (S && S.era === '1990' ? RETRO_CHALLENGES : CHALLENGES);
+const findChallenge = id => challengeList().find(c => c.id === id);
 function startChallenge(ch) {
   pendingSlot = SLOT_COUNT;
-  S = { phase: 'create', challenge: ch.id };
+  S = { phase: 'create', challenge: ch.id, ...(RETRO_CHALLENGES.includes(ch) ? { era: '1990' } : {}) };
 }
 function applyChallenge(id) {
-  const ch = CHALLENGES.find(c => c.id === id);
+  const ch = findChallenge(id);
   S.challenge = { id: ch.id, text: ch.text, done: false };
   if (ch.diff) S.diff = ch.diff;
   S.player.rating = ch.rating;
   S.peak = ch.rating;
   // Manche Herausforderungen brauchen ein sicheres Riesentalent
   if (ch.potential) { S.player.potential = Math.max(S.player.potential, ch.potential); S.scoutGuess = clamp(S.player.potential + randInt(-3, 3), 60, 99); }
+  // Retro-Herausforderung mit späterem Start (z. B. Hansa Rostock ab 1991)
+  if (ch.year) { S.year = ch.year; S.academyOffers = academyOffers(); }
+  if (isRetro()) eraEvents(S.year);
   if (ch.club && !ch.academy) {
     S.player.age = ch.age;
     S.clubId = ch.club;
@@ -410,24 +416,26 @@ function checkChallenge() {
     S.challenge = { id: ch.id, text: ch.text, done: false };
   }
   if (!S || !S.challenge || S.challenge.done) return;
-  const ch = CHALLENGES.find(c => c.id === S.challenge.id);
+  const ch = findChallenge(S.challenge.id);
   if (!ch || !ch.test()) return;
   S.challenge.done = true;
-  const d = doneChallenges();
-  if (!d.includes(ch.id)) try { localStorage.setItem(CH_KEY, JSON.stringify([...d, ch.id])); } catch (e) { /* ignorieren */ }
+  const retro = isRetro(), key = retro ? RCH_KEY : CH_KEY;
+  const d = retro ? doneRetroChallenges() : doneChallenges();
+  if (!d.includes(ch.id)) try { localStorage.setItem(key, JSON.stringify([...d, ch.id])); } catch (e) { /* ignorieren */ }
   toast(`🏅 Herausforderung geschafft: ${ch.name}!`);
   queueFx('fanfare', 'confetti');
 }
 // Reihenfolge und Farben der Schwierigkeitsstufen
 const CHALLENGE_LEVELS = [['Einfach', '🟢', 'good'], ['Mittel', '🟡', 'mid'], ['Schwer', '🔴', 'bad']];
-function renderChallenges() {
-  const done = doneChallenges();
+function renderChallenges(retro = false) {
+  const done = retro ? doneRetroChallenges() : doneChallenges();
+  const all = retro ? RETRO_CHALLENGES : CHALLENGES;
   return `
   <section class="card">
-    <details><summary>🎯 Herausforderungen · ${done.length} von ${CHALLENGES.length} geschafft</summary>
-      <p class="muted small">Fertige Szenarien mit festem Start. Sie nutzen Spielstand ${SLOT_COUNT}.</p>
+    <details${retro ? ' open' : ''}><summary>🎯 ${retro ? 'Retro-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
+      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen Spielstand ${SLOT_COUNT}.</p>
       ${CHALLENGE_LEVELS.map(([lv, icon, cls]) => {
-        const list = CHALLENGES.filter(ch => ch.level === lv);
+        const list = all.filter(ch => ch.level === lv);
         return `<h3 class="ch-level">${icon} ${lv} <span class="muted">· ${list.filter(ch => done.includes(ch.id)).length} von ${list.length}</span></h3>
         <div class="offers">${list.map(ch => `
         <div class="offer"><div class="offer-info"><strong>${done.includes(ch.id) ? '✅ ' : ''}${esc(ch.name)} <span class="tag ${cls}">${lv}</span></strong><small>${esc(ch.text)}</small>
