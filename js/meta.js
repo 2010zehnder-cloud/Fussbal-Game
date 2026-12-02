@@ -4,11 +4,13 @@
 
 // ---------- Mehrere Spielstände ----------
 const SLOT_COUNT = 3;
-const slotKey = n => `fussballkarriere-slot-${n}`;
+// Der 1990-Modus hat eigene Spielstände
+const slotKey = (n, era = null) => (era ? `fussballkarriere-slot-${era}-${n}` : `fussballkarriere-slot-${n}`);
 let pendingSlot = 1;
 let slotConfirm = null;
 
-function readSlot(n) {
+function readSlot(n, era = null) {
+  if (era) { try { const r = localStorage.getItem(slotKey(n, era)); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   try {
     // Alten Einzelspielstand einmalig in Slot 1 übernehmen
     if (n === 1 && !localStorage.getItem(slotKey(1))) {
@@ -19,13 +21,33 @@ function readSlot(n) {
     return r ? JSON.parse(r) : null;
   } catch (e) { return null; }
 }
-function writeSlot(n, data) { try { localStorage.setItem(slotKey(n), JSON.stringify(data)); } catch (e) { /* ignorieren */ } }
-function clearSlot(n) { try { localStorage.removeItem(slotKey(n)); } catch (e) { /* ignorieren */ } }
-
-function renderSlots() {
-  const rows = [];
+function writeSlot(n, data) { try { localStorage.setItem(slotKey(n, data && data.era), JSON.stringify(data)); } catch (e) { /* ignorieren */ } }
+function clearSlot(n, era = null) { try { localStorage.removeItem(slotKey(n, era)); } catch (e) { /* ignorieren */ } }
+// Alle Spielstände beider Modi (für Sammlung und Ruhmeshalle)
+function allSaves() {
+  const out = [];
+  for (const era of [null, '1990']) for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n, era); if (d) out.push(d); }
+  return out;
+}
+// Ältere 1990er-Spielstände lagen in den normalen Plätzen: einmalig in die 1990er-Plätze umziehen
+function migrateRetroSlots() {
   for (let n = 1; n <= SLOT_COUNT; n++) {
     const d = readSlot(n);
+    if (!d || d.era !== '1990') continue;
+    let to = readSlot(n, '1990') ? 0 : n;
+    if (!to) for (let k = 1; k <= SLOT_COUNT; k++) if (!readSlot(k, '1990')) { to = k; break; }
+    if (!to) continue;
+    d.slot = to;
+    writeSlot(to, d);
+    clearSlot(n);
+  }
+}
+
+function renderSlots(era = null) {
+  migrateRetroSlots();
+  const rows = [];
+  for (let n = 1; n <= SLOT_COUNT; n++) {
+    const d = readSlot(n, era);
     let info = '<span class="muted">Leer</span>';
     if (d && d.player) {
       const what = d.phase === 'retired' ? 'Karriere beendet' : d.phase && d.phase.startsWith('coach') ? 'Trainer' : d.phase === 'owner' ? 'Präsident' : (d.clubId || 'Akademie');
@@ -39,13 +61,13 @@ function renderSlots() {
         ${d && d.player && d.phase !== 'create' ? btn('Weiter', () => { S = d; S.slot = n; render(); }, 'primary small') : ''}
         ${btn(d ? 'Neu' : 'Neue Karriere', () => {
           if (d && !confirm) { slotConfirm = n; render(true); return; }
-          slotConfirm = null; clearSlot(n); pendingSlot = n; S = { phase: 'create' }; render();
+          slotConfirm = null; clearSlot(n, era); pendingSlot = n; S = era ? { phase: 'create', era } : { phase: 'create' }; render();
         }, confirm ? 'small danger' : d ? 'small' : 'primary small')}
       </div>
       ${confirm ? `<p class="slotwarn">Achtung: Der alte Spielstand wird gelöscht. Zum Bestätigen nochmal auf „Neu“ tippen.</p>` : ''}
     </div>`);
   }
-  return `<section class="card"><h2>Spielstände</h2><div class="slots">${rows.join('')}</div></section>`;
+  return `<section class="card"><h2>${era ? '📼 Spielstände 1990' : 'Spielstände'}</h2><div class="slots">${rows.join('')}</div></section>`;
 }
 
 // ---------- Schwierigkeitsgrad ----------

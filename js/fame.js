@@ -167,7 +167,7 @@ function recoverHallOfFame() {
   const missing = list.filter(e => !e.titleList || ((e.coachList || []).length && !e.coachClubs));
   if (!missing.length) return list;
   const saves = [];
-  for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n); if (d && d.player && d.titles) saves.push(d); }
+  for (const d of allSaves()) if (d && d.player && d.titles) saves.push(d);
   if (S && S.player && S.titles && !saves.includes(S)) saves.push(S);
   let changed = false;
   missing.forEach(e => {

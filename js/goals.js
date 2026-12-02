@@ -67,7 +67,7 @@ function syncCollection() {
   // Gespeichertes Album plus nachgebaute Karten (das Album gibt es erst seit einer späteren Version)
   const fromCareer = (album, titles, awards, legacyTitle) => add([...(album || []), ...cardsFromRecord(titles, awards, legacyTitle)]);
   if (typeof loadHallOfFame === 'function') for (const e of loadHallOfFame()) fromCareer(e.cards, e.titleList, e.awardList, e.title);
-  for (let n = 1; n <= SLOT_COUNT; n++) { const s = readSlot(n); if (s && s.player) fromCareer(s.cardAlbum, s.titles, s.awards, null); }
+  for (const s of allSaves()) if (s && s.player) fromCareer(s.cardAlbum, s.titles, s.awards, null);
   if (S && S.player) {
     add(S.cardAlbum);
     if (S.vg) c.best = Math.max(c.best, S.vg.rating || 0);

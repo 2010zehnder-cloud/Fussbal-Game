@@ -1493,8 +1493,8 @@ function doneRetroChallenges() { try { return JSON.parse(localStorage.getItem(RC
 let uiRetro = false;
 function startRetroCareer() {
   let slot = 0;
-  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n)) { slot = n; break; }
-  if (!slot) { toast('Alle Spielstände sind belegt. Lösche im Hauptmenü zuerst einen.'); return; }
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n, '1990')) { slot = n; break; }
+  if (!slot) { toast('Alle 1990er-Spielstände sind belegt. Lösche zuerst einen.'); return; }
   pendingSlot = slot;
   S = { phase: 'create', era: '1990' };
   render();
@@ -1503,8 +1503,8 @@ function renderRetroHome() {
   return `
   <section class="retro-hero"><div class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></div><h1>⚽ 1990-MODUS</h1>
     <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
-  <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
-    <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
+  ${renderSlots('1990')}
+  <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div></section>
   ${renderPrestige(true)}
   ${renderChallenges(true)}
   ${renderHallOfFame('1990')}
@@ -1885,7 +1885,7 @@ function switchTarget() {
 
 // ---------- Speichern ----------
 function save() { writeSlot(S.slot || 1, S); }
-function deleteSave() { clearSlot(S.slot || 1); }
+function deleteSave() { clearSlot(S.slot || 1, S.era || null); }
 
 // ---------- Neues Spiel ----------
 function newGame(name, nationName, pos, number, heir = null, difficulty = 'normal') {
@@ -5207,7 +5207,7 @@ function recoverHallOfFame() {
   const missing = list.filter(e => !e.titleList || ((e.coachList || []).length && !e.coachClubs));
   if (!missing.length) return list;
   const saves = [];
-  for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n); if (d && d.player && d.titles) saves.push(d); }
+  for (const d of allSaves()) if (d && d.player && d.titles) saves.push(d);
   if (S && S.player && S.titles && !saves.includes(S)) saves.push(S);
   let changed = false;
   missing.forEach(e => {
@@ -5538,11 +5538,13 @@ function toggleHelp() { uiHelp = !uiHelp; render(); }
 
 // ---------- Mehrere Spielstände ----------
 const SLOT_COUNT = 3;
-const slotKey = n => `fussballkarriere-slot-${n}`;
+// Der 1990-Modus hat eigene Spielstände
+const slotKey = (n, era = null) => (era ? `fussballkarriere-slot-${era}-${n}` : `fussballkarriere-slot-${n}`);
 let pendingSlot = 1;
 let slotConfirm = null;
 
-function readSlot(n) {
+function readSlot(n, era = null) {
+  if (era) { try { const r = localStorage.getItem(slotKey(n, era)); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
   try {
     // Alten Einzelspielstand einmalig in Slot 1 übernehmen
     if (n === 1 && !localStorage.getItem(slotKey(1))) {
@@ -5553,13 +5555,33 @@ function readSlot(n) {
     return r ? JSON.parse(r) : null;
   } catch (e) { return null; }
 }
-function writeSlot(n, data) { try { localStorage.setItem(slotKey(n), JSON.stringify(data)); } catch (e) { /* ignorieren */ } }
-function clearSlot(n) { try { localStorage.removeItem(slotKey(n)); } catch (e) { /* ignorieren */ } }
-
-function renderSlots() {
-  const rows = [];
+function writeSlot(n, data) { try { localStorage.setItem(slotKey(n, data && data.era), JSON.stringify(data)); } catch (e) { /* ignorieren */ } }
+function clearSlot(n, era = null) { try { localStorage.removeItem(slotKey(n, era)); } catch (e) { /* ignorieren */ } }
+// Alle Spielstände beider Modi (für Sammlung und Ruhmeshalle)
+function allSaves() {
+  const out = [];
+  for (const era of [null, '1990']) for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n, era); if (d) out.push(d); }
+  return out;
+}
+// Ältere 1990er-Spielstände lagen in den normalen Plätzen: einmalig in die 1990er-Plätze umziehen
+function migrateRetroSlots() {
   for (let n = 1; n <= SLOT_COUNT; n++) {
     const d = readSlot(n);
+    if (!d || d.era !== '1990') continue;
+    let to = readSlot(n, '1990') ? 0 : n;
+    if (!to) for (let k = 1; k <= SLOT_COUNT; k++) if (!readSlot(k, '1990')) { to = k; break; }
+    if (!to) continue;
+    d.slot = to;
+    writeSlot(to, d);
+    clearSlot(n);
+  }
+}
+
+function renderSlots(era = null) {
+  migrateRetroSlots();
+  const rows = [];
+  for (let n = 1; n <= SLOT_COUNT; n++) {
+    const d = readSlot(n, era);
     let info = '<span class="muted">Leer</span>';
     if (d && d.player) {
       const what = d.phase === 'retired' ? 'Karriere beendet' : d.phase && d.phase.startsWith('coach') ? 'Trainer' : d.phase === 'owner' ? 'Präsident' : (d.clubId || 'Akademie');
@@ -5573,13 +5595,13 @@ function renderSlots() {
         ${d && d.player && d.phase !== 'create' ? btn('Weiter', () => { S = d; S.slot = n; render(); }, 'primary small') : ''}
         ${btn(d ? 'Neu' : 'Neue Karriere', () => {
           if (d && !confirm) { slotConfirm = n; render(true); return; }
-          slotConfirm = null; clearSlot(n); pendingSlot = n; S = { phase: 'create' }; render();
+          slotConfirm = null; clearSlot(n, era); pendingSlot = n; S = era ? { phase: 'create', era } : { phase: 'create' }; render();
         }, confirm ? 'small danger' : d ? 'small' : 'primary small')}
       </div>
       ${confirm ? `<p class="slotwarn">Achtung: Der alte Spielstand wird gelöscht. Zum Bestätigen nochmal auf „Neu“ tippen.</p>` : ''}
     </div>`);
   }
-  return `<section class="card"><h2>Spielstände</h2><div class="slots">${rows.join('')}</div></section>`;
+  return `<section class="card"><h2>${era ? '📼 Spielstände 1990' : 'Spielstände'}</h2><div class="slots">${rows.join('')}</div></section>`;
 }
 
 // ---------- Schwierigkeitsgrad ----------
@@ -7620,7 +7642,7 @@ function renderChallenges(retro = false) {
   return `
   <section class="card">
     <details${retro ? ' open' : ''}><summary>🎯 ${retro ? 'Retro-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
-      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen Spielstand ${SLOT_COUNT}.</p>
+      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen ${retro ? '1990er-' : ''}Spielstand ${SLOT_COUNT}.</p>
       ${CHALLENGE_LEVELS.map(([lv, icon, cls]) => {
         const list = all.filter(ch => ch.level === lv);
         return `<h3 class="ch-level">${icon} ${lv} <span class="muted">· ${list.filter(ch => done.includes(ch.id)).length} von ${list.length}</span></h3>
@@ -9577,7 +9599,7 @@ function syncCollection() {
   // Gespeichertes Album plus nachgebaute Karten (das Album gibt es erst seit einer späteren Version)
   const fromCareer = (album, titles, awards, legacyTitle) => add([...(album || []), ...cardsFromRecord(titles, awards, legacyTitle)]);
   if (typeof loadHallOfFame === 'function') for (const e of loadHallOfFame()) fromCareer(e.cards, e.titleList, e.awardList, e.title);
-  for (let n = 1; n <= SLOT_COUNT; n++) { const s = readSlot(n); if (s && s.player) fromCareer(s.cardAlbum, s.titles, s.awards, null); }
+  for (const s of allSaves()) if (s && s.player) fromCareer(s.cardAlbum, s.titles, s.awards, null);
   if (S && S.player) {
     add(S.cardAlbum);
     if (S.vg) c.best = Math.max(c.best, S.vg.rating || 0);

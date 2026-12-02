@@ -130,7 +130,7 @@ function switchTarget() {
 
 // ---------- Speichern ----------
 function save() { writeSlot(S.slot || 1, S); }
-function deleteSave() { clearSlot(S.slot || 1); }
+function deleteSave() { clearSlot(S.slot || 1, S.era || null); }
 
 // ---------- Neues Spiel ----------
 function newGame(name, nationName, pos, number, heir = null, difficulty = 'normal') {

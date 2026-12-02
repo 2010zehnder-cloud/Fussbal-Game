@@ -433,7 +433,7 @@ function renderChallenges(retro = false) {
   return `
   <section class="card">
     <details${retro ? ' open' : ''}><summary>🎯 ${retro ? 'Retro-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
-      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen Spielstand ${SLOT_COUNT}.</p>
+      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen ${retro ? '1990er-' : ''}Spielstand ${SLOT_COUNT}.</p>
       ${CHALLENGE_LEVELS.map(([lv, icon, cls]) => {
         const list = all.filter(ch => ch.level === lv);
         return `<h3 class="ch-level">${icon} ${lv} <span class="muted">· ${list.filter(ch => done.includes(ch.id)).length} von ${list.length}</span></h3>

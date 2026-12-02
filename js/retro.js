@@ -276,8 +276,8 @@ function doneRetroChallenges() { try { return JSON.parse(localStorage.getItem(RC
 let uiRetro = false;
 function startRetroCareer() {
   let slot = 0;
-  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n)) { slot = n; break; }
-  if (!slot) { toast('Alle Spielstände sind belegt. Lösche im Hauptmenü zuerst einen.'); return; }
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n, '1990')) { slot = n; break; }
+  if (!slot) { toast('Alle 1990er-Spielstände sind belegt. Lösche zuerst einen.'); return; }
   pendingSlot = slot;
   S = { phase: 'create', era: '1990' };
   render();
@@ -286,8 +286,8 @@ function renderRetroHome() {
   return `
   <section class="retro-hero"><div class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></div><h1>⚽ 1990-MODUS</h1>
     <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
-  <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
-    <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
+  ${renderSlots('1990')}
+  <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div></section>
   ${renderPrestige(true)}
   ${renderChallenges(true)}
   ${renderHallOfFame('1990')}
