@@ -1486,17 +1486,17 @@ function continueBtn() {
 function renderEvent() {
   const c = S.current;
   const ev = EVENTS.find(e => e.id === c.id);
-  const opts = c.result ? '' : ev.options.map((o, i) => btn(esc(o.label), () => {
-    c.result = o.run();
+  const opts = c.result ? '' : ev.options.map((o, i) => btn(esc(eraText(o.label)), () => {
+    c.result = eraText(o.run());
     c.chosen = i;
     render();
   })).join('');
   return `
   <section class="card">
     ${stepHeader()}
-    <h2>${esc(ev.title)}</h2>
-    <p>${esc(c.text)}</p>
-    ${c.result ? `<div class="result"><p class="chosen">Deine Entscheidung: ${esc(ev.options[c.chosen].label)}</p><div>${c.result}</div></div><div class="actions">${continueBtn()}</div>` : `<div class="choices">${opts}</div>`}
+    <h2>${esc(eraText(ev.title))}</h2>
+    <p>${esc(eraText(c.text))}</p>
+    ${c.result ? `<div class="result"><p class="chosen">Deine Entscheidung: ${esc(eraText(ev.options[c.chosen].label))}</p><div>${c.result}</div></div><div class="actions">${continueBtn()}</div>` : `<div class="choices">${opts}</div>`}
   </section>`;
 }
 

@@ -435,7 +435,7 @@ function renderRecords(era = null) {
   <section class="card">
     <details><summary>📖 Rekordbuch${era ? ' 1990' : ''} · ${rows.length} Rekorde</summary>
       <p class="muted small">Deine Bestwerte über alle ${era ? '1990er-' : ''}Karrieren. Wer knackt den Rekord?</p>
-      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
+      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(era && k === 'followers' ? 'Größte Fangemeinde' : label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;
 }

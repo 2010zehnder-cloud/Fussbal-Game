@@ -293,3 +293,38 @@ function renderRetroHome() {
   ${renderHallOfFame('1990')}
   ${renderRecords('1990')}`;
 }
+
+// ---------- Presse statt Social Media (bis 2008) ----------
+// Social Media gibt es im 1990-Modus erst ab 2008, davor Zeitung, Fernsehen und Interviews
+const pressEra = () => isRetro() && S.year < 2008;
+const ERA_WORDS = [
+  [/Eigener Podcast/g, 'Eigene Radiosendung'], [/Ein Streaming-Dienst bietet dir einen eigenen Podcast an/g, 'Ein Radiosender bietet dir eine eigene Sendung an'],
+  [/Die Klickzahlen sind stark/g, 'Die Einschaltquoten sind stark'],
+  [/Auf Social Media zurückschießen/g, 'In der Zeitung zurückschießen'], [/Dein Post macht/g, 'Dein Interview macht'],
+  [/und auf Social Media schreiben dir fremde Leute/g, 'und fremde Leute schicken dir Liebesbriefe'],
+  [/schreibt dir heimlich auf Social Media/g, 'schickt dir heimlich einen Brief'],
+  [/dreht Videos für Social Media/g, 'arbeitet beim Fernsehen'],
+  [/Social[- ]Media/g, 'Presse'], [/Follower/g, 'Fans'], [/geht viral/g, 'wird zum Stadtgespräch'],
+  [/ein Selfie machen/g, 'ein Autogramm geben'], [/Selfies?/g, 'Autogramm'],
+  [/Handys/g, 'Telefone'], [/Handy/g, 'Telefon'], [/WhatsApp/g, 'Brief'], [/Smartphone/g, 'Telefon'],
+];
+const eraText = s => (typeof s === 'string' && pressEra() ? ERA_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : s);
+
+function renderPress() {
+  const so = social();
+  const deal = Math.round(clamp(so.followers / 1e6 * 0.15, 0, 20) * 1000) / 1000;
+  return `
+    <h3>📰 Presse &amp; Fernsehen · ${fmtFollowers(so.followers)} Fans</h3>
+    <div class="lifeacts">
+      ${actBtn('postTraining', 'Interview in der Sportzeitung', 'Sicher, bringt Fans', () => { addFollowers({ mul: 1.06, add: 300 }); return 'Ein ehrliches Interview über Training und Ziele. Die Fans schneiden den Artikel aus.' + mod({ popularity: 1 }); })}
+      ${actBtn('postLuxury', 'Torwandschießen im Fernsehen', 'Viele Fans, etwas riskant', () => {
+        if (chance(0.3)) { addFollowers({ mul: 0.95 }); return 'Null von sechs! Ganz Deutschland lacht am Samstagabend über dich.' + mod({ popularity: -3 }); }
+        addFollowers({ mul: 1.12, add: 800 }); return 'Drei Treffer an der Torwand – das ganze Land spricht darüber!' + mod({ popularity: 3 });
+      })}
+      ${actBtn('postProvoke', 'Rivalen in der Boulevardzeitung provozieren', 'Sehr riskant', () => {
+        if (chance(0.45)) { addFollowers({ mul: 0.88 }); return 'Die Schlagzeile geht nach hinten los: Die Zeitungen zerreißen dich.' + mod({ popularity: -8, form: -1 }); }
+        addFollowers({ mul: 1.2, add: 1500 }); return 'Dein frecher Spruch steht groß auf Seite eins – die Fans lieben es.' + mod({ popularity: 4, trust: -2 });
+      })}
+      ${so.followers >= 1e5 ? actBtn('influencer', 'Werbespot im Fernsehen', `ca. ${money(deal)}`, () => 'Du drehst einen Werbespot für Duschgel und Schokoriegel.' + mod({ money: deal, popularity: -1 })) : ''}
+    </div>`;
+}

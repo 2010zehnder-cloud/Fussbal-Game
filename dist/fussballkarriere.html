@@ -1511,6 +1511,41 @@ function renderRetroHome() {
   ${renderRecords('1990')}`;
 }
 
+// ---------- Presse statt Social Media (bis 2008) ----------
+// Social Media gibt es im 1990-Modus erst ab 2008, davor Zeitung, Fernsehen und Interviews
+const pressEra = () => isRetro() && S.year < 2008;
+const ERA_WORDS = [
+  [/Eigener Podcast/g, 'Eigene Radiosendung'], [/Ein Streaming-Dienst bietet dir einen eigenen Podcast an/g, 'Ein Radiosender bietet dir eine eigene Sendung an'],
+  [/Die Klickzahlen sind stark/g, 'Die Einschaltquoten sind stark'],
+  [/Auf Social Media zurückschießen/g, 'In der Zeitung zurückschießen'], [/Dein Post macht/g, 'Dein Interview macht'],
+  [/und auf Social Media schreiben dir fremde Leute/g, 'und fremde Leute schicken dir Liebesbriefe'],
+  [/schreibt dir heimlich auf Social Media/g, 'schickt dir heimlich einen Brief'],
+  [/dreht Videos für Social Media/g, 'arbeitet beim Fernsehen'],
+  [/Social[- ]Media/g, 'Presse'], [/Follower/g, 'Fans'], [/geht viral/g, 'wird zum Stadtgespräch'],
+  [/ein Selfie machen/g, 'ein Autogramm geben'], [/Selfies?/g, 'Autogramm'],
+  [/Handys/g, 'Telefone'], [/Handy/g, 'Telefon'], [/WhatsApp/g, 'Brief'], [/Smartphone/g, 'Telefon'],
+];
+const eraText = s => (typeof s === 'string' && pressEra() ? ERA_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : s);
+
+function renderPress() {
+  const so = social();
+  const deal = Math.round(clamp(so.followers / 1e6 * 0.15, 0, 20) * 1000) / 1000;
+  return `
+    <h3>📰 Presse &amp; Fernsehen · ${fmtFollowers(so.followers)} Fans</h3>
+    <div class="lifeacts">
+      ${actBtn('postTraining', 'Interview in der Sportzeitung', 'Sicher, bringt Fans', () => { addFollowers({ mul: 1.06, add: 300 }); return 'Ein ehrliches Interview über Training und Ziele. Die Fans schneiden den Artikel aus.' + mod({ popularity: 1 }); })}
+      ${actBtn('postLuxury', 'Torwandschießen im Fernsehen', 'Viele Fans, etwas riskant', () => {
+        if (chance(0.3)) { addFollowers({ mul: 0.95 }); return 'Null von sechs! Ganz Deutschland lacht am Samstagabend über dich.' + mod({ popularity: -3 }); }
+        addFollowers({ mul: 1.12, add: 800 }); return 'Drei Treffer an der Torwand – das ganze Land spricht darüber!' + mod({ popularity: 3 });
+      })}
+      ${actBtn('postProvoke', 'Rivalen in der Boulevardzeitung provozieren', 'Sehr riskant', () => {
+        if (chance(0.45)) { addFollowers({ mul: 0.88 }); return 'Die Schlagzeile geht nach hinten los: Die Zeitungen zerreißen dich.' + mod({ popularity: -8, form: -1 }); }
+        addFollowers({ mul: 1.2, add: 1500 }); return 'Dein frecher Spruch steht groß auf Seite eins – die Fans lieben es.' + mod({ popularity: 4, trust: -2 });
+      })}
+      ${so.followers >= 1e5 ? actBtn('influencer', 'Werbespot im Fernsehen', `ca. ${money(deal)}`, () => 'Du drehst einen Werbespot für Duschgel und Schokoriegel.' + mod({ money: deal, popularity: -1 })) : ''}
+    </div>`;
+}
+
 'use strict';
 
 // Namens-Datenbank: typische Vor- und Nachnamen je Land, jedes Mal zufällig kombiniert
@@ -3206,17 +3241,17 @@ function continueBtn() {
 function renderEvent() {
   const c = S.current;
   const ev = EVENTS.find(e => e.id === c.id);
-  const opts = c.result ? '' : ev.options.map((o, i) => btn(esc(o.label), () => {
-    c.result = o.run();
+  const opts = c.result ? '' : ev.options.map((o, i) => btn(esc(eraText(o.label)), () => {
+    c.result = eraText(o.run());
     c.chosen = i;
     render();
   })).join('');
   return `
   <section class="card">
     ${stepHeader()}
-    <h2>${esc(ev.title)}</h2>
-    <p>${esc(c.text)}</p>
-    ${c.result ? `<div class="result"><p class="chosen">Deine Entscheidung: ${esc(ev.options[c.chosen].label)}</p><div>${c.result}</div></div><div class="actions">${continueBtn()}</div>` : `<div class="choices">${opts}</div>`}
+    <h2>${esc(eraText(ev.title))}</h2>
+    <p>${esc(eraText(c.text))}</p>
+    ${c.result ? `<div class="result"><p class="chosen">Deine Entscheidung: ${esc(eraText(ev.options[c.chosen].label))}</p><div>${c.result}</div></div><div class="actions">${continueBtn()}</div>` : `<div class="choices">${opts}</div>`}
   </section>`;
 }
 
@@ -4320,7 +4355,7 @@ const EVENTS = [
   },
   {
     id: 'hacked', title: 'Account gehackt!',
-    cond: () => S.social && S.social.followers >= 10000,
+    cond: () => S.social && S.social.followers >= 10000 && !pressEra(),
     text: () => 'Jemand hat sich in deinen Social-Media-Account gehackt und peinliche Nachrichten gepostet.',
     options: [
       { label: 'Sofort öffentlich erklären', run: () => 'Die Fans glauben dir und lachen mit.' + mod({ popularity: 1 }) },
@@ -5920,13 +5955,14 @@ function socialSeason(res) {
   const before = so.followers;
   addFollowers({ mul: 1 + (p.popularity - 35) / 150 + res.titles.length * 0.08 + (res.goals >= 20 ? 0.1 : 0), add: Math.exp((p.rating - 60) / 8) * 300 });
   const diffF = so.followers - before;
-  if (Math.abs(diffF) > 1000) res.lines.push(`📱 Social Media: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
+  if (Math.abs(diffF) > 1000) res.lines.push(pressEra() ? `📰 Presse: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Fans (jetzt ${fmtFollowers(so.followers)}).` : `📱 Social Media: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
 }
 function shitstorm() {
   addFollowers({ mul: 0.88 });
   return 'Shitstorm! Tausende wütende Kommentare unter deinem Post.' + mod({ popularity: -8, form: -1 });
 }
 function renderSocial() {
+  if (pressEra()) return renderPress();
   const so = social();
   const dealSum = Math.round(clamp(so.followers / 1e6 * 0.15, 0, 20) * 1000) / 1000;
   return `
@@ -6506,7 +6542,7 @@ function renderRecords(era = null) {
   <section class="card">
     <details><summary>📖 Rekordbuch${era ? ' 1990' : ''} · ${rows.length} Rekorde</summary>
       <p class="muted small">Deine Bestwerte über alle ${era ? '1990er-' : ''}Karrieren. Wer knackt den Rekord?</p>
-      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
+      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(era && k === 'followers' ? 'Größte Fangemeinde' : label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;
 }

@@ -606,7 +606,7 @@ const EVENTS = [
   },
   {
     id: 'hacked', title: 'Account gehackt!',
-    cond: () => S.social && S.social.followers >= 10000,
+    cond: () => S.social && S.social.followers >= 10000 && !pressEra(),
     text: () => 'Jemand hat sich in deinen Social-Media-Account gehackt und peinliche Nachrichten gepostet.',
     options: [
       { label: 'Sofort öffentlich erklären', run: () => 'Die Fans glauben dir und lachen mit.' + mod({ popularity: 1 }) },
