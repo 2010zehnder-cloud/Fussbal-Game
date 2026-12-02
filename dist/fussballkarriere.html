@@ -897,11 +897,15 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .btn.retro-btn .tt-bar { display: inline-block; background: #0050ff; color: #ffff00; font-size: 32px; line-height: 1.1; padding: 0 10px; margin: 6px 0; box-shadow: 3px 3px 0 #e63946; white-space: nowrap; }
 .btn.retro-btn .tt-c { color: #00ffff; font-size: 19px; }
 .btn.retro-btn .tt-g { color: #00ff00; font-size: 19px; }
-.retro-hero { border-radius: 16px; padding: 22px 18px; color: #fff; text-align: center; margin-bottom: 14px;
-  background: linear-gradient(135deg, #ff2fb3 0%, #7b2ff7 50%, #14c8e8 100%); }
-.retro-hero .vhs { font-size: 40px; }
-.retro-hero h1 { margin: 4px 0; font: 800 36px/1 var(--font-display); letter-spacing: 1px; text-shadow: 3px 3px 0 rgba(0,0,0,.25); color: #fff; }
-.retro-hero p { margin: 6px 0 0; opacity: .95; }
+.retro-hero { border-radius: 16px; padding: 16px 16px 18px; color: #fff; margin-bottom: 14px; border: 3px solid #ffd23f;
+  font-family: "VT323", ui-monospace, monospace;
+  background: #1f2a6b; background-image: linear-gradient(115deg, transparent 76%, #ffd23f 76% 81%, transparent 81%),
+    linear-gradient(115deg, transparent 85%, #e63946 85% 92%, transparent 92%), repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+.retro-hero .tt-row { display: flex; gap: 18px; font-size: 20px; }
+.retro-hero h1 { display: inline-block; margin: 10px 0 8px; padding: 0 12px; background: #0050ff; color: #ffff00; font: 400 44px/1.1 "VT323", ui-monospace, monospace; box-shadow: 4px 4px 0 #e63946; white-space: nowrap; }
+.retro-hero p { margin: 2px 0 0; font-size: 21px; line-height: 1.2; max-width: 74%; }
+.retro-hero .tt-c { color: #00ffff; }
+.retro-hero .tt-g { color: #00ff00; }
 
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
@@ -1497,7 +1501,8 @@ function startRetroCareer() {
 }
 function renderRetroHome() {
   return `
-  <section class="retro-hero"><div class="vhs">📼</div><h1>1990-MODUS</h1><p>Bundesliga, First Division, Serie A &amp; Co. wie damals.<br>Die Geschichte läuft mit.</p></section>
+  <section class="retro-hero"><div class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></div><h1>⚽ 1990-MODUS</h1>
+    <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
     <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
   ${renderChallenges(true)}

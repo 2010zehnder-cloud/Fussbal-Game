@@ -284,7 +284,8 @@ function startRetroCareer() {
 }
 function renderRetroHome() {
   return `
-  <section class="retro-hero"><div class="vhs">📼</div><h1>1990-MODUS</h1><p>Bundesliga, First Division, Serie A &amp; Co. wie damals.<br>Die Geschichte läuft mit.</p></section>
+  <section class="retro-hero"><div class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></div><h1>⚽ 1990-MODUS</h1>
+    <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
     <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
   ${renderChallenges(true)}
