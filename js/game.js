@@ -943,6 +943,8 @@ function awards(res, L, leagueGoals) {
   else if (res.euroRes && S.europe === 'cl' && uefa && ['Halbfinale', 'Finale'].includes(res.euroRes.reached)) score += 1.5;
   if (res.titles.includes(L.champion)) score += 1.5;
   if (!stamm) score -= 6;
+  // Junge Überflieger begeistern die Wähler: Bonus bis 21 Jahre
+  if (p.age <= 21 && stamm) score += 4;
   score -= diff().ballon || 0;
   res.bdScore = score;
   const rivalScore = rivalBallonScore();
