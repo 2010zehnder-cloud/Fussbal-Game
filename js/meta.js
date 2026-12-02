@@ -29,7 +29,7 @@ function renderSlots() {
     let info = '<span class="muted">Leer</span>';
     if (d && d.player) {
       const what = d.phase === 'retired' ? 'Karriere beendet' : d.phase && d.phase.startsWith('coach') ? 'Trainer' : d.phase === 'owner' ? 'Präsident' : (d.clubId || 'Akademie');
-      info = `<strong>${esc(d.player.name)}</strong><small>${d.player.age} Jahre · ${esc(what)} · Stärke ${Math.round(d.peak || d.player.rating)}${d.gen > 1 ? ` · Gen. ${d.gen}` : ''}</small>`;
+      info = `<strong>${esc(d.player.name)}</strong><small>${d.player.age} Jahre · ${esc(what)} · Stärke ${Math.round(d.peak || d.player.rating)}${d.gen > 1 ? ` · Gen. ${d.gen}` : ''}${d.era ? ' · 📼 1990' : ''}</small>`;
     }
     const confirm = slotConfirm === n;
     rows.push(`<div class="slot">

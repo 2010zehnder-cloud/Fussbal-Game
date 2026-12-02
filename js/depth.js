@@ -90,6 +90,8 @@ const DERBIES = [
   ['Juventus Turin', 'Inter Mailand', "Derby d'Italia"], ['SSC Neapel', 'AS Rom', 'Derby del Sole'],
   ['RC Lens', 'OSC Lille', 'Derby du Nord'], ['Stade Rennes', 'FC Nantes', 'Bretagne-Derby'],
   ['Fenerbahçe Istanbul', 'Beşiktaş Istanbul', 'Istanbul-Derby'], ['Galatasaray Istanbul', 'Beşiktaş Istanbul', 'Istanbul-Derby'],
+  // Derbys aus dem 1990-Modus
+  ['CFC Genua', 'Sampdoria Genua', 'Derby della Lanterna'], ['AS Saint-Étienne', 'Olympique Lyon', 'Derby du Rhône'], ['Bayer 04 Leverkusen', 'Bayer 05 Uerdingen', 'Bayer-Derby'],
   ['FC Porto', 'Benfica Lissabon', 'O Clássico'], ['Ajax Amsterdam', 'PSV Eindhoven', 'De Topper'], ['Al-Ittihad', 'Al-Ahli', 'Dschidda-Derby'],
 ];
 // Derbybilanz pro Gegner: S.derbyLog["Verein|Gegner"] = { w, d, l }

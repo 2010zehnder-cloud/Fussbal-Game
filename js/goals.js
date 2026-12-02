@@ -26,8 +26,8 @@ function cardsFromRecord(titles, awards, legacyTitle) {
     if (y) {
       if (isCLTitle(t)) put(y, { special: 'rttf' });
       else if (/^AFC[- ]Champions[- ]League/.test(t)) put(y, { special: 'rttf-afc' });
-      else if (/^Europa[- ]League-Sieger/.test(t)) put(y, { special: 'rttf-el' });
-      else if (/^Conference[- ]League-Sieger/.test(t)) put(y, { special: 'rttf-ecl' });
+      else if (/^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t)) put(y, { special: 'rttf-el' });
+      else if (/^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t)) put(y, { special: 'rttf-ecl' });
       else {
         const L = LEAGUES.find(l => t.startsWith(`${l.champion} (`));
         const C = LEAGUES.find(l => t.startsWith(`${l.cup}-Sieger (`));

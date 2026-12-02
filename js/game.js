@@ -38,9 +38,10 @@ const nation = () => NATIONS.find(n => n.name === S.player.nation);
 const confOf = L => L.conf || 'UEFA';
 const euroName = (club = S.clubId, comp = S.europe) => comp ? CLUB_COMPS[confOf(clubLeague(club))][comp] : null;
 // Titel internationaler Wettbewerbe einheitlich mit Bindestrichen (z. B. „Champions-League-Sieger“)
-const compTitle = name => `${name.replace(/ /g, '-')}-Sieger`;
+const compTitle = name => (typeof COMP_TITLES !== 'undefined' && COMP_TITLES[name]) || `${name.replace(/ /g, '-')}-Sieger`;
 // Erkennt CL-Titel – auch alte Spielstände, in denen „Champions League-Sieger“ gespeichert ist
-const isCLTitle = t => /^Champions[- ]League-Sieger/.test(t);
+// … und im 1990-Modus den Europapokal der Landesmeister
+const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister)/.test(t);
 const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
@@ -74,8 +75,11 @@ function ownedCount(id) { return (S.owned && S.owned[id]) || 0; }
 
 // Vereinslogos gibt es nur in der privaten Version (werden beim Bauen eingefügt, nicht im öffentlichen Code)
 const CLUB_LOGOS = (typeof window !== 'undefined' && window.CLUB_LOGOS) || {};
+// Im 1990-Modus die damaligen Wappen
+const RETRO_LOGOS = (typeof window !== 'undefined' && window.RETRO_LOGOS) || {};
 
 function crest(name) {
+  if (RETRO_LOGOS[name] && isRetro()) return `<img class="crest logo" src="${RETRO_LOGOS[name]}" alt="" loading="lazy">`;
   if (CLUB_LOGOS[name]) return `<img class="crest logo" src="${CLUB_LOGOS[name]}" alt="" loading="lazy">`;
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
@@ -149,7 +153,7 @@ function newGame(name, nationName, pos, number, heir = null, difficulty = 'norma
     // Die nächste Generation erbt Vermögen, Besitz, Bekanntheit und etwas Talent
     Object.assign(S, {
       year: heir.year, lastTables: heir.lastTables, money: heir.money, owned: heir.owned,
-      dynasty: heir.dynasty, gen: heir.gen, parentName: heir.parentName, parentLegacy: (heir.parentLegacy || []).map(x => ({ ...x, seen: false })), parentSchool: heir.parentSchool || null,
+      era: heir.era, dynasty: heir.dynasty, gen: heir.gen, parentName: heir.parentName, parentLegacy: (heir.parentLegacy || []).map(x => ({ ...x, seen: false })), parentSchool: heir.parentSchool || null,
       // Herausforderungen über mehrere Generationen (z. B. „Die goldene Familie“) laufen beim Kind weiter
       ...(heir.challenge ? { challenge: heir.challenge } : {}),
     });
@@ -177,7 +181,7 @@ function startHeir(child) {
   };
   const surname = S.player.name.trim().split(/\s+/).slice(-1)[0];
   const heir = {
-    childName: child.name, surname, nation: S.player.nation, parentName: S.player.name,
+    childName: child.name, surname, nation: S.player.nation, parentName: S.player.name, era: S.era,
     year: Math.max(S.year + 1, child.born + 17), clubs: S.clubs, lastTables: S.lastTables,
     money: S.money, owned: S.owned, dynasty: [...(S.dynasty || []), record], gen: (S.gen || 1) + 1,
     fame: clamp(Math.round((S.peak - 70) * 1.2 + S.titles.length), 0, 45),
@@ -317,9 +321,11 @@ function europeFor(club) {
   if (idx < 0) return null;
   const C = CLUB_COMPS[confOf(L)];
   if (idx < L.cl) return 'cl';
+  // 1990-Modus: Pokalsieger spielen im Europapokal der Pokalsieger
+  if (retroCupWinner(club)) return 'ecl';
   if (C.el && idx < L.cl + L.el) return 'el';
   // Conference League: ein fester Platz nach den Europa-League-Plätzen, der Platz danach spielt Playoffs
-  if (C.ecl && L.el > 0) {
+  if (C.ecl && L.el > 0 && !(isRetro() && S.year < 2021)) {
     const fixed = L.cl + L.el + (L.ecl ?? 1);
     if (idx < fixed) return 'ecl';
     if (idx === fixed) {
@@ -818,7 +824,7 @@ function endSeason() {
   // Tabellen merken, Auf-/Abstieg, Stärke-Schwankungen
   for (const lg of LEAGUES) S.lastTables[lg.id] = tables[lg.id].rows.map(r => r.name);
   const up = S.lastTables[PROMOTION.lower].slice(0, PROMOTION.count);
-  const down = S.lastTables[PROMOTION.upper].slice(-PROMOTION.count);
+  const down = S.lastTables[PROMOTION.upper].slice(-(PROMOTION.down || PROMOTION.count));
   up.forEach(n => { S.clubs[n].league = PROMOTION.upper; });
   down.forEach(n => { S.clubs[n].league = PROMOTION.lower; });
   // Erfolg macht deinen Verein stärker: Aufstieg und Spitzenplätze bringen Geld und bessere Mitspieler
@@ -995,7 +1001,7 @@ function tournament(res) {
     return out;
   }
   const pool = NATIONS.filter(n => n.name !== nat.name && (wm || n.conf === nat.conf)).map(n => ({ name: n.name, str: n.str }));
-  const rounds = wm ? ['Gruppenphase', 'Sechzehntelfinale', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'] : ['Gruppenphase', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
+  const rounds = eraRounds(wm ? ['Gruppenphase', 'Sechzehntelfinale', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'] : ['Gruppenphase', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'], wm, summer);
   // Ein Superstar zieht ein kleineres Land stärker mit als eine Topnation (Uruguay mit einem 99er: etwa 86)
   const starPull = 0.15 + 0.15 * clamp((86 - nat.str) / 6, 0, 1);
   const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0);
@@ -1257,6 +1263,7 @@ function retire(reason) {
 // ---------- Rendering ----------
 function render(keepScroll = false) {
   handlers = [];
+  syncEra();
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
@@ -1337,6 +1344,7 @@ function renderCreate() {
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
     ${h || dl ? '' : `<label>Startszenario<select id="f-origin">${Object.entries(ORIGINS).map(([k, o]) => `<option value="${k}">${o.name} – ${o.desc}</option>`).join('')}</select></label>`}
+    ${h || dl ? '' : `<label>Zeit<select id="f-era" onchange="eraChange(this.value)"><option value="now">Heute – Start 2026</option><option value="1990">📼 1990 – Retro-Modus mit den Ligen, Vereinen und Turnieren von damals</option></select></label>`}
     ${h ? '' : `<label>Schwierigkeit<select id="f-diff">${Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}"${k === 'normal' ? ' selected' : ''}>${d.name} – ${d.desc}</option>`).join('')}</select></label>`}
     ${rulesOn() && !dl ? '<p class="note">🃏 Verrückte Regeln sind an: Deine Karriere bekommt eine zufällige Regel.</p>' : ''}
     <p class="err" id="f-err"></p>
@@ -1350,7 +1358,11 @@ function renderCreate() {
         const daily = dl;
         const chalId = chal ? chal.id : null;
         const fo = document.getElementById('f-origin');
+        const fe = document.getElementById('f-era');
+        const era = h ? (h.era || 'now') : fe ? fe.value : 'now';
+        applyEra(era);
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
+        if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }
         if (dl0 && !chalId) applyDaily(dl0);
         if (chalId) applyChallenge(chalId);
         if (dl0 || chalId) S.rule = null;

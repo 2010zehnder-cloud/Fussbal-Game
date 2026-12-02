@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 css = (root / 'css/style.css').read_text(encoding='utf-8')
-js = '\n'.join((root / f).read_text(encoding='utf-8') for f in ['js/data.js', 'js/names.js', 'js/game.js', 'js/events.js', 'js/people.js', 'js/business.js', 'js/coach.js', 'js/fame.js', 'js/ui.js', 'js/meta.js', 'js/career.js', 'js/extras.js', 'js/variety.js', 'js/modes.js', 'js/depth.js', 'js/memories.js', 'js/encore.js', 'js/gala.js', 'js/arena.js', 'js/walkout.js', 'js/goals.js', 'js/vielfalt.js'])
+js = '\n'.join((root / f).read_text(encoding='utf-8') for f in ['js/data.js', 'js/retro.js', 'js/names.js', 'js/game.js', 'js/events.js', 'js/people.js', 'js/business.js', 'js/coach.js', 'js/fame.js', 'js/ui.js', 'js/meta.js', 'js/career.js', 'js/extras.js', 'js/variety.js', 'js/modes.js', 'js/depth.js', 'js/memories.js', 'js/encore.js', 'js/gala.js', 'js/arena.js', 'js/walkout.js', 'js/goals.js', 'js/vielfalt.js'])
 
 # Optional: private Version mit Vereinslogos
 #   python3 tools/build_single.py --logos logos.json --out privat.html
@@ -18,6 +18,11 @@ out_path = args[args.index('--out') + 1] if '--out' in args else None
 if logos_path:
     logos = json.loads(Path(logos_path).read_text(encoding='utf-8'))
     js = f'window.CLUB_LOGOS = {json.dumps(logos)};\n' + js
+# Optional: Wappen, wie sie um 1990 aussahen (nur im 1990-Modus)
+retro_path = args[args.index('--retro-logos') + 1] if '--retro-logos' in args else None
+if retro_path:
+    retro = json.loads(Path(retro_path).read_text(encoding='utf-8'))
+    js = f'window.RETRO_LOGOS = {json.dumps(retro)};\n' + js
 
 html = f"""<meta charset="utf-8">
 <title>Fußballkarriere</title>

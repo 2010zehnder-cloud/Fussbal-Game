@@ -1,0 +1,260 @@
+'use strict';
+
+// ---------- 1990-Modus ----------
+// Startet in der Saison 1990/91 mit den damaligen Ligen, Vereinen und Nationalmannschaften.
+// Die Geschichte läuft mit: Premier League ab 1992, Champions League ab 1992/93,
+// Pokalsieger-Pokal bis 1999, UEFA-Pokal bis 2009, Wiedervereinigung 1991, Zerfall von
+// Sowjetunion, Jugoslawien und Tschechoslowakei. Die Stärkewerte sind grobe Schätzungen.
+
+const RETRO_YEAR = 1990;
+
+// Die heutigen Daten merken, damit man zwischen den Modi wechseln kann
+const ERA_MODERN = {
+  leagues: JSON.parse(JSON.stringify(LEAGUES)),
+  nations: JSON.parse(JSON.stringify(NATIONS)),
+  uefa: { ...CLUB_COMPS.UEFA },
+};
+
+const RETRO_LEAGUES = [
+  {
+    id: 'bl', name: 'Bundesliga', country: 'de', cup: 'DFB-Pokal', champion: 'Deutscher Meister',
+    cl: 1, el: 3, topScorer: 'Torjägerkanone', scorerBase: 22, top5: true,
+    clubs: [
+      ['FC Bayern München', 84], ['1. FC Köln', 80], ['SV Werder Bremen', 81], ['Eintracht Frankfurt', 80],
+      ['VfB Stuttgart', 79], ['Bayer 04 Leverkusen', 79], ['1. FC Kaiserslautern', 78], ['Hamburger SV', 78],
+      ['Borussia Dortmund', 77], ['Borussia Mönchengladbach', 75], ['Fortuna Düsseldorf', 73], ['Karlsruher SC', 73],
+      ['1. FC Nürnberg', 73], ['VfL Bochum', 72], ['Bayer 05 Uerdingen', 71], ['SG Wattenscheid 09', 70],
+      ['FC St. Pauli', 70], ['Hertha BSC', 68],
+    ],
+  },
+  {
+    id: 'bl2', name: '2. Bundesliga', country: 'de', cup: 'DFB-Pokal', champion: 'Zweitliga-Meister',
+    cl: 0, el: 0, topScorer: 'Torschützenkönig der 2. Bundesliga', scorerBase: 18, top5: false,
+    clubs: [
+      ['FC Schalke 04', 70], ['MSV Duisburg', 68], ['Stuttgarter Kickers', 67], ['Hannover 96', 66],
+      ['1. FC Saarbrücken', 66], ['FC 08 Homburg', 66], ['SV Waldhof Mannheim', 66], ['SC Freiburg', 64],
+      ['Eintracht Braunschweig', 64], ['VfL Osnabrück', 63], ['SV Darmstadt 98', 63], ['SC Fortuna Köln', 63],
+      ['Rot-Weiss Essen', 63], ['SV Meppen', 62], ['Alemannia Aachen', 62], ['Blau-Weiß 90 Berlin', 61],
+      ['Preußen Münster', 61], ['VfB Oldenburg', 60], ['SpVgg Unterhaching', 60], ['BVL 08 Remscheid', 59],
+    ],
+  },
+  {
+    id: 'pl', name: 'First Division', country: 'en', cup: 'FA Cup', champion: 'Englischer Meister',
+    cl: 1, el: 1, topScorer: 'Torschützenkönig der First Division', scorerBase: 21, top5: true,
+    clubs: [
+      ['FC Liverpool', 86], ['FC Arsenal', 84], ['Manchester United', 83], ['Tottenham Hotspur', 81],
+      ['FC Everton', 80], ['Nottingham Forest', 80], ['Aston Villa', 79], ['Leeds United', 79],
+      ['Crystal Palace', 77], ['Manchester City', 77], ['FC Chelsea', 77], ['Queens Park Rangers', 75],
+      ['FC Southampton', 75], ['FC Wimbledon', 75], ['Norwich City', 74], ['Coventry City', 74],
+      ['Derby County', 73], ['Sheffield United', 73], ['Luton Town', 71], ['AFC Sunderland', 71],
+    ],
+  },
+  {
+    id: 'laliga', name: 'Primera División', country: 'es', cup: 'Copa del Rey', champion: 'Spanischer Meister',
+    cl: 1, el: 3, topScorer: 'Pichichi', scorerBase: 21, top5: true,
+    clubs: [
+      ['Real Madrid', 86], ['FC Barcelona', 86], ['Atlético Madrid', 81], ['FC Valencia', 79],
+      ['Athletic Bilbao', 77], ['Real Sociedad', 77], ['FC Sevilla', 75], ['CA Osasuna', 74],
+      ['Sporting Gijón', 74], ['Real Saragossa', 74], ['Real Oviedo', 73], ['Real Valladolid', 72],
+      ['RCD Mallorca', 72], ['Espanyol Barcelona', 72], ['Real Betis', 72], ['CD Logroñés', 71],
+      ['CD Teneriffa', 71], ['Burgos CF', 70], ['Cádiz CF', 69], ['CD Castellón', 69],
+    ],
+  },
+  {
+    id: 'seriea', name: 'Serie A', country: 'it', cup: 'Coppa Italia', champion: 'Italienischer Meister',
+    cl: 1, el: 4, topScorer: 'Capocannoniere', scorerBase: 19, top5: true,
+    clubs: [
+      ['AC Mailand', 89], ['Inter Mailand', 87], ['SSC Neapel', 86], ['Sampdoria Genua', 86],
+      ['Juventus Turin', 85], ['AS Rom', 82], ['AC Florenz', 80], ['Lazio Rom', 79],
+      ['FC Turin', 79], ['CFC Genua', 78], ['Parma Calcio', 77], ['Atalanta Bergamo', 77],
+      ['FC Bologna', 76], ['AS Bari', 74], ['Cagliari Calcio', 73], ['US Lecce', 72],
+      ['Pisa SC', 71], ['AC Cesena', 71],
+    ],
+  },
+  {
+    id: 'ligue1', name: 'Division 1', country: 'fr', cup: 'Coupe de France', champion: 'Französischer Meister',
+    cl: 1, el: 3, topScorer: 'Torschützenkönig der Division 1', scorerBase: 20, top5: true,
+    clubs: [
+      ['Olympique Marseille', 87], ['AS Monaco', 82], ['Girondins Bordeaux', 79], ['AJ Auxerre', 78],
+      ['Paris Saint-Germain', 77], ['FC Nantes', 76], ['Montpellier HSC', 76], ['Olympique Lyon', 75],
+      ['AS Saint-Étienne', 75], ['FC Sochaux', 74], ['OSC Lille', 73], ['FC Toulouse', 73],
+      ['FC Metz', 73], ['OGC Nizza', 72], ['AS Cannes', 72], ['Stade Malherbe Caen', 71],
+      ['Stade Brest', 71], ['SC Toulon', 70], ['AS Nancy', 70], ['Stade Rennes', 70],
+    ],
+  },
+];
+
+// Nationalmannschaften 1990. from/until: erstes/letztes Turnierjahr (Sommer), successor: Nachfolgestaat
+const RETRO_NATIONS = [
+  { name: 'Deutschland', str: 88, conf: 'UEFA', country: 'de' },
+  { name: 'Italien', str: 87, conf: 'UEFA', country: 'it' },
+  { name: 'Niederlande', str: 85, conf: 'UEFA', country: 'nl' },
+  { name: 'England', str: 84, conf: 'UEFA', country: 'en' },
+  { name: 'Jugoslawien', str: 83, conf: 'UEFA', until: 1992, successor: 'Serbien' },
+  { name: 'Sowjetunion', str: 82, conf: 'UEFA', until: 1992, successor: 'Russland' },
+  { name: 'Spanien', str: 82, conf: 'UEFA', country: 'es' },
+  { name: 'Belgien', str: 81, conf: 'UEFA', country: 'be' },
+  { name: 'Frankreich', str: 80, conf: 'UEFA', country: 'fr' },
+  { name: 'Dänemark', str: 80, conf: 'UEFA' },
+  { name: 'Rumänien', str: 80, conf: 'UEFA' },
+  { name: 'Tschechoslowakei', str: 80, conf: 'UEFA', until: 1994, successor: 'Tschechien' },
+  { name: 'Irland', str: 79, conf: 'UEFA' },
+  { name: 'Schweden', str: 79, conf: 'UEFA' },
+  { name: 'Portugal', str: 78, conf: 'UEFA', country: 'pt' },
+  { name: 'Bulgarien', str: 77, conf: 'UEFA' },
+  { name: 'Schottland', str: 77, conf: 'UEFA', country: 'sco' },
+  { name: 'Österreich', str: 76, conf: 'UEFA', country: 'at' },
+  { name: 'Schweiz', str: 76, conf: 'UEFA', country: 'ch' },
+  { name: 'Polen', str: 76, conf: 'UEFA' },
+  { name: 'Norwegen', str: 76, conf: 'UEFA' },
+  { name: 'Ungarn', str: 74, conf: 'UEFA' },
+  { name: 'Griechenland', str: 72, conf: 'UEFA' },
+  { name: 'Türkei', str: 71, conf: 'UEFA', country: 'tr' },
+  { name: 'Albanien', str: 64, conf: 'UEFA' },
+  // Nachfolgestaaten
+  { name: 'Russland', str: 80, conf: 'UEFA', from: 1992 },
+  { name: 'Serbien', str: 78, conf: 'UEFA', from: 1992 },
+  { name: 'Kroatien', str: 80, conf: 'UEFA', from: 1994 },
+  { name: 'Ukraine', str: 74, conf: 'UEFA', from: 1994 },
+  { name: 'Tschechien', str: 79, conf: 'UEFA', from: 1994 },
+  { name: 'Bosnien und Herzegowina', str: 68, conf: 'UEFA', from: 1996 },
+  { name: 'Kosovo', str: 62, conf: 'UEFA', from: 2016 },
+  // Rest der Welt
+  { name: 'Brasilien', str: 86, conf: 'CONMEBOL', country: 'br' },
+  { name: 'Argentinien', str: 85, conf: 'CONMEBOL', country: 'ar' },
+  { name: 'Kolumbien', str: 79, conf: 'CONMEBOL' },
+  { name: 'Uruguay', str: 79, conf: 'CONMEBOL' },
+  { name: 'Chile', str: 76, conf: 'CONMEBOL' },
+  { name: 'Paraguay', str: 74, conf: 'CONMEBOL' },
+  { name: 'Ecuador', str: 70, conf: 'CONMEBOL' },
+  { name: 'Kamerun', str: 78, conf: 'CAF' },
+  { name: 'Nigeria', str: 76, conf: 'CAF' },
+  { name: 'Marokko', str: 74, conf: 'CAF' },
+  { name: 'Ägypten', str: 73, conf: 'CAF' },
+  { name: 'Ghana', str: 72, conf: 'CAF' },
+  { name: 'Elfenbeinküste', str: 72, conf: 'CAF' },
+  { name: 'Senegal', str: 68, conf: 'CAF' },
+  { name: 'Südkorea', str: 73, conf: 'AFC' },
+  { name: 'Saudi-Arabien', str: 72, conf: 'AFC', country: 'sa' },
+  { name: 'Iran', str: 70, conf: 'AFC' },
+  { name: 'Australien', str: 70, conf: 'AFC' },
+  { name: 'Japan', str: 68, conf: 'AFC' },
+  { name: 'Mexiko', str: 77, conf: 'CONCACAF' },
+  { name: 'USA', str: 70, conf: 'CONCACAF', country: 'us' },
+  { name: 'Kanada', str: 68, conf: 'CONCACAF' },
+];
+
+// Wiedervereinigung: Ab 1991/92 spielen Klubs aus der ehemaligen DDR mit
+const RETRO_EAST = { year: 1991, bl: [['FC Hansa Rostock', 72], ['Dynamo Dresden', 70]], bl2: [['FC Carl Zeiss Jena', 64], ['Chemnitzer FC', 63]] };
+
+// Titel der alten Wettbewerbe (statt „Europapokal-der-Landesmeister-Sieger“)
+const COMP_TITLES = {
+  'Europapokal der Landesmeister': 'Europapokalsieger der Landesmeister',
+  'Europapokal der Pokalsieger': 'Europapokalsieger der Pokalsieger',
+};
+
+let eraApplied = 'now';
+const isRetro = () => !!(S && S.era === '1990');
+const clone = x => JSON.parse(JSON.stringify(x));
+
+// Tauscht Ligen und Nationen aus (die Listen bleiben dieselben Objekte, nur der Inhalt wechselt)
+function applyEra(era) {
+  if (era === eraApplied) return;
+  eraApplied = era;
+  const retro = era === '1990';
+  LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : ERA_MODERN.leagues));
+  NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from) : ERA_MODERN.nations));
+  Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
+  delete PROMOTION.down;
+}
+
+// Jedes Jahr: Namen, Europapokal-Plätze, Länder und Vereine passend zur Geschichte
+function syncEra() {
+  if (!S || !S.player || S.phase === 'create') { applyEra(S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
+  applyEra(S.era === '1990' ? '1990' : 'now');
+  if (!isRetro()) return;
+  const y = S.year, summer = y + 1;
+  const L = id => leagueById(id);
+  const modernL = id => ERA_MODERN.leagues.find(l => l.id === id);
+  // Namen der Ligen
+  L('pl').name = y >= 1992 ? 'Premier League' : 'First Division';
+  L('pl').topScorer = `Torschützenkönig der ${L('pl').name}`;
+  L('laliga').name = y >= 2016 ? 'LaLiga' : 'Primera División';
+  L('ligue1').name = y >= 2002 ? 'Ligue 1' : 'Division 1';
+  L('ligue1').topScorer = `Torschützenkönig der ${L('ligue1').name}`;
+  // Europapokale
+  const U = CLUB_COMPS.UEFA;
+  U.cl = y >= 1992 ? 'Champions League' : 'Europapokal der Landesmeister';
+  U.el = y >= 2009 ? 'Europa League' : 'UEFA-Pokal';
+  U.ecl = y < 1999 ? 'Europapokal der Pokalsieger' : y >= 2021 ? 'Conference League' : null;
+  // Plätze: anfangs nur der Meister, ab 1997 auch der Zweite, ab 1999 mehrere
+  const elOld = { bl: 3, pl: y >= 1995 ? 3 : y >= 1991 ? 2 : 1, laliga: 3, seriea: 4, ligue1: 3, bl2: 0 };
+  for (const id of Object.keys(elOld)) {
+    const lg = L(id);
+    if (!lg) continue;
+    if (y >= 2009) { lg.cl = modernL(id).cl; lg.el = modernL(id).el; delete lg.ecl; }
+    else if (y >= 1999) { lg.cl = id === 'bl2' ? 0 : 3; lg.el = elOld[id]; lg.ecl = 0; }
+    else { lg.cl = id === 'bl2' ? 0 : y >= 1997 ? 2 : 1; lg.el = elOld[id]; lg.ecl = 0; }
+  }
+  // 1991/92: Bundesliga mit 20 Vereinen, danach steigen vier ab
+  if (y === 1991) PROMOTION.down = 4; else delete PROMOTION.down;
+  eraNations(summer);
+  eraEvents(y);
+}
+
+// Länder entstehen und zerfallen, Stärken nähern sich langsam der Gegenwart an
+function eraNations(summer) {
+  const t = clamp((summer - 1992) / 28, 0, 1);
+  const list = RETRO_NATIONS.filter(n => (!n.from || summer >= n.from) && (!n.until || summer <= n.until)).map(n => {
+    const m = ERA_MODERN.nations.find(x => x.name === n.name);
+    return { ...n, str: m ? Math.round(n.str + (m.str - n.str) * t) : n.str, country: n.country || (m && m.country) };
+  });
+  NATIONS.splice(0, NATIONS.length, ...list);
+  const gone = RETRO_NATIONS.find(n => n.name === S.player.nation && n.until && summer > n.until);
+  if (gone) {
+    const old = S.player.nation;
+    S.player.nation = gone.successor;
+    sendMail('Fußballverband', `Dein Land ${old} gibt es nicht mehr. Ab jetzt spielst du für ${gone.successor}.`);
+    toast(`🗺️ ${old} zerfällt – du spielst jetzt für ${gone.successor}!`);
+  }
+  if (S.rival && RETRO_NATIONS.some(n => n.name === S.rival.nation && n.until && summer > n.until)) S.rival.nation = RETRO_NATIONS.find(n => n.name === S.rival.nation).successor;
+}
+
+// Einmalige Ereignisse der Geschichte
+function eraEvents(y) {
+  S.eraDone = S.eraDone || [];
+  if (y >= RETRO_EAST.year && !S.eraDone.includes('east')) {
+    S.eraDone.push('east');
+    for (const [lg, list] of [['bl', RETRO_EAST.bl], ['bl2', RETRO_EAST.bl2]]) for (const [n, str] of list) if (!S.clubs[n]) S.clubs[n] = { league: lg, base: str, drift: 0 };
+    sendMail('Kicker', 'Deutschland ist wiedervereint! Ab dieser Saison spielen Hansa Rostock und Dynamo Dresden in der Bundesliga, Carl Zeiss Jena und der Chemnitzer FC in der 2. Liga.');
+  }
+  if (y >= 1992 && !S.eraDone.includes('pl')) {
+    S.eraDone.push('pl');
+    sendMail('Kicker', 'Neue Zeiten: In England startet die Premier League, und aus dem Europapokal der Landesmeister wird die Champions League – mit einer eigenen Hymne.');
+  }
+  if (y >= 1999 && !S.eraDone.includes('cwc')) { S.eraDone.push('cwc'); sendMail('Kicker', 'Der Europapokal der Pokalsieger wird abgeschafft. Die Pokalsieger spielen ab jetzt im UEFA-Pokal.'); }
+  if (y >= 2009 && !S.eraDone.includes('el')) { S.eraDone.push('el'); sendMail('Kicker', 'Aus dem UEFA-Pokal wird die Europa League.'); }
+}
+
+// Pokalsieger spielen bis 1999 im Europapokal der Pokalsieger
+function retroCupWinner(club) {
+  if (!isRetro() || S.year >= 1999 || !CLUB_COMPS.UEFA.ecl || club !== S.clubId) return false;
+  const L = clubLeague(club);
+  return S.titles.includes(`${L.cup}-Sieger (${seasonLabel(S.year - 1)})`) && (S.titleLog || []).some(t => t.club === club && t.title === `${L.cup}-Sieger`);
+}
+
+// Turnierrunden wie damals: WM mit 24 bzw. 32 Teams, EM mit 8, 16 oder 24 Teams
+function eraRounds(rounds, wm, summer) {
+  if (!isRetro()) return rounds;
+  if (wm && summer < 2026) return rounds.filter(r => r !== 'Sechzehntelfinale');
+  if (!wm && summer < 1996) return rounds.filter(r => !['Achtelfinale', 'Viertelfinale'].includes(r));
+  if (!wm && summer < 2016) return rounds.filter(r => r !== 'Achtelfinale');
+  return rounds;
+}
+
+// Auswahl auf dem Startbildschirm
+function eraChange(v) {
+  applyEra(v);
+  const sel = document.getElementById('f-nation');
+  if (sel) sel.innerHTML = NATIONS.map(n => `<option${n.name === 'Deutschland' ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
+}
