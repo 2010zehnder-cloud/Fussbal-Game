@@ -288,6 +288,7 @@ function renderRetroHome() {
     <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div>
     <p class="muted small">Weitergespielt wird über die Spielstände im Hauptmenü.</p></section>
+  ${renderPrestige(true)}
   ${renderChallenges(true)}
   ${renderHallOfFame('1990')}
   ${renderRecords('1990')}`;
