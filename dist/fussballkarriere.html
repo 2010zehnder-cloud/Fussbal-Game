@@ -822,12 +822,24 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .prestige-bronze { border-color: #cd7f32 !important; box-shadow: 0 0 10px rgba(205,127,50,.45); }
 .prestige-silver { border-color: #c9d1d9 !important; box-shadow: 0 0 12px rgba(201,209,217,.55); }
 .prestige-gold { border-color: #f0c53e !important; box-shadow: 0 0 14px rgba(240,197,62,.6); }
-.prestige-diamond { border-color: #b9f2ff !important; box-shadow: 0 0 16px rgba(185,242,255,.8), 0 0 4px #fff; }
+/* Diamant: tiefblauer Rahmen mit eisblauem Lichtstreifen und funkelnden Sternen */
+.prestige-diamond { position: relative; border-color: transparent !important;
+  background: linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(110deg, #1736b8 0%, #1736b8 18%, #38d9ff 30%, #d6f9ff 34%, #38d9ff 38%, #1736b8 52%, #1736b8 68%, #38d9ff 80%, #d6f9ff 84%, #38d9ff 88%, #1736b8 100%) -105% 0 / 300% 100% border-box;
+  box-shadow: 0 0 16px rgba(56,217,255,.55), 0 0 28px rgba(23,54,184,.65); animation: dia-shine 4s linear infinite; }
+@keyframes dia-shine { from { background-position: 0 0, 0 0; } to { background-position: 0 0, -300% 0; } }
+.prestige-diamond::after, .prestige-diamond::before { content: "✦"; position: absolute; pointer-events: none; animation: dia-twinkle 1.8s ease-in-out infinite; }
+.prestige-diamond::after { top: -11px; right: 14px; color: #e6fbff; font-size: 17px; text-shadow: 0 0 6px #38d9ff, 0 0 12px #1736b8; }
+.prestige-diamond::before { bottom: -9px; left: 22px; color: #cdefff; font-size: 11px; text-shadow: 0 0 5px #38d9ff; animation-delay: .9s; }
+@keyframes dia-twinkle { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .prestige-diamond { animation: none; } .prestige-diamond::after, .prestige-diamond::before { animation: none; opacity: .9; } }
 .prestige-chip { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 99px; font: 700 11px/1.4 var(--font-body); vertical-align: middle; color: #1b1b1b; }
 .prestige-chip.p-bronze { background: linear-gradient(135deg, #e8a76a, #a8622a); }
 .prestige-chip.p-silver { background: linear-gradient(135deg, #f4f7fa, #a9b3bd); }
 .prestige-chip.p-gold { background: linear-gradient(135deg, #fff2b0, #e0a91c); }
-.prestige-chip.p-diamond { background: linear-gradient(135deg, #ffffff, #9fe8ff 50%, #e4f9ff); }
+.prestige-chip.p-diamond { color: #fff; text-shadow: 0 1px 2px rgba(0,20,60,.6); background: linear-gradient(110deg, #1736b8, #1736b8 35%, #38d9ff 50%, #1736b8 65%, #1736b8) 0 0 / 300% 100%; animation: chip-shine 4s linear infinite; }
+@keyframes chip-shine { to { background-position: -300% 0; } }
+@media (prefers-reduced-motion: reduce) { .prestige-chip.p-diamond { animation: none; } }
 .prestige-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
 .pstep { background: var(--card2); border-radius: 10px; padding: 8px 10px; opacity: .55; display: flex; flex-direction: column; }
 .pstep small { color: var(--muted); }
