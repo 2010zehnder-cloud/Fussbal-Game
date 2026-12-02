@@ -2099,6 +2099,8 @@ function endSeason() {
   const cleanSheets = P.group === 'gk' ? Math.round(games * clamp(0.2 + (refStr - 70) * 0.015 + (p.rating - 70) * 0.006 + (focus === 'shooting' ? 0.04 : 0), 0.08, 0.6)) : 0;
   let note = 3.6 - (p.rating - refStr) * 0.04 - (p.rating - 70) * 0.03 - p.form * 0.05;
   note -= games ? ((goals + assists) / games) * 0.6 + (cleanSheets / games) * 0.8 : 0;
+  // Starke Verteidiger in starken Abwehrreihen bekommen bessere Noten (wie Torhüter für Spiele zu null)
+  if (P.group === 'def' && games) note -= clamp((refStr - 70) * 0.012 + (p.rating - 70) * 0.012, 0, 0.55);
   note = clamp(note + gauss() * 0.12, 1.3, 5.0);
   if (games === 0) note = null;
 
@@ -2328,7 +2330,7 @@ function awards(res, L, leagueGoals) {
   let perf = grp === 'att' ? Math.min(6, (res.goals + res.assists * 0.5) / 8)
     : grp === 'mid' ? Math.min(6, (res.goals + res.assists) / 6)
       : clamp((3 - (res.note || 4)) * 3, 0, 5);
-  let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? -2 : grp === 'gk' ? -3 : 0);
+  let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? 0 : grp === 'gk' ? -3 : 0);
   const uefa = confOf(L) === 'UEFA';
   if (res.euroRes && res.euroRes.won && S.europe === 'cl') score += uefa ? 4 : 1.5;
   else if (res.euroRes && S.europe === 'cl' && uefa && ['Halbfinale', 'Finale'].includes(res.euroRes.reached)) score += 1.5;
@@ -7115,7 +7117,7 @@ const CHALLENGES = [
   { id: 'fck', level: 'Schwer', name: 'Das Wunder vom Betzenberg', text: 'Gewinne mit dem 1. FC Kaiserslautern die Champions League.', nation: 'Deutschland', pos: 'ZOM', club: '1. FC Kaiserslautern', age: 18, rating: 62, test: () => titleAt('1. FC Kaiserslautern', 'Champions-League-Sieger') },
   { id: 'gk', level: 'Schwer', name: 'Der fliegende Torwart', text: "Gewinne als Torwart den Ballon d'Or.", nation: 'Österreich', pos: 'TW', club: null, age: 17, rating: 54, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'kosovo', level: 'Mittel', name: 'Vom Kosovo nach ganz oben', text: 'Werde als Spieler aus dem Kosovo Champions-League-Sieger.', nation: 'Kosovo', pos: 'FL', club: null, age: 17, rating: 52, test: () => S.titles.some(isCLTitle) },
-  { id: 'iv', level: 'Schwer', name: 'Torjäger in der Abwehr', text: 'Schieße als Innenverteidiger 100 Karrieretore.', nation: 'Spanien', pos: 'IV', club: null, age: 17, rating: 53, test: () => totals().goals >= 100 },
+  { id: 'iv', level: 'Schwer', name: 'Torjäger in der Abwehr', text: 'Schieße als Innenverteidiger 60 Karrieretore.', nation: 'Spanien', pos: 'IV', club: null, age: 17, rating: 53, potential: 95, test: () => totals().goals >= 60 },
   { id: 'loyal', level: 'Mittel', name: 'Ein Leben, ein Verein', text: 'Spiele die ganze Karriere beim FC St. Pauli und werde Vereinslegende.', nation: 'Deutschland', pos: 'ZM', club: 'FC St. Pauli', age: 17, rating: 55, academy: true, test: () => S.phase === 'retired' && S.clubsPlayed.length === 1 && S.clubsPlayed[0] === 'FC St. Pauli' && legends().length > 0 },
   { id: 'muenster', level: 'Schwer', name: 'Aus der 2. Liga zur Schale', text: 'Werde mit Preußen Münster Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'Preußen Münster', age: 19, rating: 60, test: () => titleAt('Preußen Münster', 'Deutscher Meister') },
   { id: 'triple', level: 'Schwer', name: 'Das Triple', text: 'Gewinne in einer Saison Meisterschaft, Pokal und Champions League.', nation: 'Italien', pos: 'ZM', club: null, age: 17, rating: 54, test: () => hasTriple() },
@@ -7131,7 +7133,7 @@ const CHALLENGES = [
   { id: 'fifty', level: 'Schwer', name: 'Die 50-Tore-Saison', text: 'Schieße in einer einzigen Saison mindestens 50 Tore.', nation: 'Norwegen', pos: 'ST', club: null, age: 17, rating: 53, test: () => S.history.some(h => !h.youth && h.goals >= 50) },
   { id: 'napoleon', level: 'Schwer', name: 'Napoleon', text: 'Erobere Europa: Gewinne in einer Karriere die Champions League, die Europa League und die Conference League.', nation: 'Frankreich', pos: null, club: null, age: 17, rating: 54,
     test: () => S.titles.some(isCLTitle) && S.titles.some(t => /^Europa[- ]League-Sieger/.test(t)) && S.titles.some(t => /^Conference[- ]League-Sieger/.test(t)) },
-  { id: 'defballon', level: 'Schwer', name: 'Die Mauer gewinnt Gold', text: "Gewinne als Innenverteidiger den Ballon d'Or.", nation: 'Italien', pos: 'IV', club: null, age: 17, rating: 54, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
+  { id: 'defballon', level: 'Schwer', name: 'Die Mauer gewinnt Gold', text: "Gewinne als Innenverteidiger den Ballon d'Or.", nation: 'Italien', pos: 'IV', club: null, age: 17, rating: 54, potential: 95, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'elversberg', level: 'Schwer', name: 'Das Dorf-Double', text: 'Gewinne mit der SV Elversberg in derselben Saison die Deutsche Meisterschaft und den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'SV Elversberg', age: 19, rating: 62,
     test: () => S.history.some(h => h.club === 'SV Elversberg' && S.titles.includes(`Deutscher Meister (${seasonLabel(h.year)})`) && S.titles.includes(`DFB-Pokal-Sieger (${seasonLabel(h.year)})`)) },
   { id: 'youngcap', level: 'Einfach', name: 'Der junge Wilde', text: 'Bestreite mit 18 Jahren dein erstes Länderspiel.', nation: 'Albanien', pos: 'ZOM', club: null, age: 17, rating: 57, test: () => !!S.firstCapAge && S.firstCapAge <= 18 },

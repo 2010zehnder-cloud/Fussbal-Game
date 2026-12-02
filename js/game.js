@@ -708,6 +708,8 @@ function endSeason() {
   const cleanSheets = P.group === 'gk' ? Math.round(games * clamp(0.2 + (refStr - 70) * 0.015 + (p.rating - 70) * 0.006 + (focus === 'shooting' ? 0.04 : 0), 0.08, 0.6)) : 0;
   let note = 3.6 - (p.rating - refStr) * 0.04 - (p.rating - 70) * 0.03 - p.form * 0.05;
   note -= games ? ((goals + assists) / games) * 0.6 + (cleanSheets / games) * 0.8 : 0;
+  // Starke Verteidiger in starken Abwehrreihen bekommen bessere Noten (wie Torhüter für Spiele zu null)
+  if (P.group === 'def' && games) note -= clamp((refStr - 70) * 0.012 + (p.rating - 70) * 0.012, 0, 0.55);
   note = clamp(note + gauss() * 0.12, 1.3, 5.0);
   if (games === 0) note = null;
 
@@ -937,7 +939,7 @@ function awards(res, L, leagueGoals) {
   let perf = grp === 'att' ? Math.min(6, (res.goals + res.assists * 0.5) / 8)
     : grp === 'mid' ? Math.min(6, (res.goals + res.assists) / 6)
       : clamp((3 - (res.note || 4)) * 3, 0, 5);
-  let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? -2 : grp === 'gk' ? -3 : 0);
+  let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? 0 : grp === 'gk' ? -3 : 0);
   const uefa = confOf(L) === 'UEFA';
   if (res.euroRes && res.euroRes.won && S.europe === 'cl') score += uefa ? 4 : 1.5;
   else if (res.euroRes && S.europe === 'cl' && uefa && ['Halbfinale', 'Finale'].includes(res.euroRes.reached)) score += 1.5;
