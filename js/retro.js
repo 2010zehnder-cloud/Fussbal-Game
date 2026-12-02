@@ -328,3 +328,31 @@ function renderPress() {
       ${so.followers >= 1e5 ? actBtn('influencer', 'Werbespot im Fernsehen', `ca. ${money(deal)}`, () => 'Du drehst einen Werbespot für Duschgel und Schokoriegel.' + mod({ money: deal, popularity: -1 })) : ''}
     </div>`;
 }
+
+// ---------- KICK-Karten im 90er-Stil ----------
+// Ligafarben für die Meister-Karte (Trikot-Muster)
+const RETRO_LEAGUE_COLORS = {
+  bl: ['#1b1b1b', '#dd0000', '#ffce00'], bl2: ['#3a3a3a', '#b5121b', '#ffffff'], pl: ['#1a2a6c', '#d0021b', '#ffffff'],
+  laliga: ['#a50021', '#ffc400', '#ffffff'], seriea: ['#003f8a', '#009246', '#ffffff'], ligue1: ['#002395', '#ed2939', '#ffffff'],
+};
+function retroCard(v) {
+  const sp = v.special, y = v.year || (S ? S.year : 1991), yy = String(y % 100).padStart(2, '0');
+  const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
+  const core = `<b>${v.rating}</b><small>${pos}</small>`;
+  const card = (cls, top, bot, inner = '', style = '') => `<div class="vg-card r-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${inner}<span class="r-top">${esc(top)}</span>${core}<span class="r-bot">${esc(bot)}</span></div>`;
+  const trophy = '<span class="r-tro">🏆</span>';
+  if (!sp) return `<div class="vg-card r-card r-panini r-base" style="--band:#5a6b7a"><span class="r-l"></span><span class="r-top">KICK ${yy}</span>${core}<span class="r-bot">SAISON ${yy}</span></div>`;
+  if (sp === 'rttf') return y <= 1992 ? card('r-panini', `EUROPAPOKAL ${y}`, 'LANDESMEISTER', trophy, '--band:#1c2b6b') : card('r-px', 'CHAMPIONS LEAGUE', 'WINNER');
+  if (sp === 'rttf-ecl') return y <= 1999 ? card('r-jer', 'EUROPAPOKAL', 'POKALSIEGER', '', '--j1:#0b3d91;--j2:#c0c0c0;--j3:#ffffff') : card('r-jer', 'CONFERENCE LEAGUE', 'SIEGER', '', '--j1:#0b3d2e;--j2:#2fe08a;--j3:#ffffff');
+  if (sp === 'rttf-el') return card('r-jer', y <= 2009 ? 'UEFA-POKAL' : 'EUROPA LEAGUE', 'SIEGER', '', '--j1:#1a1a1a;--j2:#ff8a00;--j3:#ffffff');
+  if (sp === 'rttf-afc') return card('r-jer', 'ASIEN-POKAL', 'SIEGER', '', '--j1:#3a0d4a;--j2:#e3a21a;--j3:#ffffff');
+  if (sp === 'wm') return `<div class="vg-card r-card r-vhs"><span class="r-band"></span><span class="r-l"></span>${trophy}<span class="r-top">WM ${y} · AUFNAHME</span>${core}<span class="r-bot">WELTMEISTER</span></div>`;
+  if (sp === 'euro') return card('r-panini', `EURO ${yy}`, 'EUROPAMEISTER', '<span class="r-tro">⭐</span>', '--band:#003399');
+  if (sp === 'cont') return card('r-panini', String(v.contTitle || 'Turnier').replace(/-Sieger$/, '').toUpperCase(), 'TURNIERSIEGER', trophy, '--band:#0a7a3a');
+  if (sp === 'ballon') return card('r-gold', 'GOLDENER BALL', "BALLON D'OR", '<span class="r-tro">⚽</span>');
+  if (sp === 'toty') return card('r-px r-stars', 'TEAM DES JAHRES', 'ELF DES JAHRES');
+  if (sp === 'potm') { const [a, b, c] = RETRO_LEAGUE_COLORS[v.league] || ['#0c5a43', '#1fa37a', '#ffffff']; return card('r-jer', `${String(v.leagueName || 'LIGA').toUpperCase()} ${String((y - 1) % 100).padStart(2, '0')}/${yy}`, v.league === 'seriea' ? 'SCUDETTO' : 'MEISTER', '', `--j1:${a};--j2:${b};--j3:${c}`); }
+  if (sp === 'cup') return card('r-foil', `${String(v.leagueName || 'POKAL').toUpperCase()} ${y}`, 'POKALSIEGER', trophy);
+  if (sp === 'icon') return card('r-neon', 'HALL OF FAME', '👑 IKONE');
+  return card('r-panini', `KICK ${yy}`, 'SONDERKARTE', '', '--band:#5a6b7a');
+}

@@ -901,3 +901,49 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .retro-hero p { margin: 2px 0 0; font-size: 21px; line-height: 1.2; max-width: 74%; }
 .retro-hero .tt-c { color: #00ffff; }
 .retro-hero .tt-g { color: #00ff00; }
+
+/* KICK-Karten im 90er-Stil (1990-Modus) */
+.vg-card.r-card { padding-top: 21px; }
+.vg-card.r-card b { font: 800 30px/1 var(--font-display); position: relative; z-index: 2; }
+.vg-card.r-card small { position: relative; z-index: 2; font: 800 11px/1 var(--font-display); margin-top: 1px; }
+.r-card .r-l { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.r-card .r-top, .r-card .r-bot { position: absolute; left: 0; right: 0; text-align: center; z-index: 2; font: 800 6px/1 var(--font-display); letter-spacing: .3px; white-space: nowrap; overflow: hidden; }
+.r-card .r-top { top: 5px; }
+.r-card .r-bot { bottom: 6px; font-size: 6.5px; }
+.r-card .r-tro { position: absolute; z-index: 1; top: 20px; left: 50%; transform: translateX(-50%); font-size: 54px; line-height: 1; opacity: .2; }
+/* Panini-Sticker */
+.vg-card.r-panini { background: #f6f0dc; color: #1c2b6b; border: 2px solid #fff; box-shadow: 0 0 0 1px #d8cfae, 0 4px 12px rgba(0,0,0,.25); }
+.r-panini .r-l { inset: 14px 6px 20px; border: 1px solid #1c2b6b; border-radius: 3px; background: repeating-linear-gradient(0deg, rgba(28,43,107,.06) 0 2px, transparent 2px 4px); }
+.r-panini .r-bot { bottom: 0; padding: 5px 0 7px; background: var(--band, #c8102e); color: #fff; }
+/* 16-Bit-Pixel */
+.vg-card.r-px { background: #05144a; color: #fff; border: 2px solid #fff; border-radius: 4px; }
+.vg-card.r-px b { font: 400 17px/1.5 "Press Start 2P", monospace; }
+.vg-card.r-px small { font: 400 7px/1 "Press Start 2P", monospace; color: #ffd23f; }
+.r-px .r-top, .r-px .r-bot { font: 400 3.7px/1.3 "Press Start 2P", monospace; letter-spacing: 0; }
+.r-px .r-top { top: 7px; }
+.vg-card.r-px.r-stars { background: #1a1040; }
+.r-px .r-l { background: radial-gradient(circle at 20% 30%, #fff 0 .8px, transparent 1.2px), radial-gradient(circle at 78% 22%, #fff 0 .8px, transparent 1.2px), radial-gradient(circle at 62% 74%, #ffd23f 0 1px, transparent 1.4px), radial-gradient(circle at 28% 82%, #fff 0 .6px, transparent 1px); }
+/* 90er-Trikot */
+.vg-card.r-jer { color: #fff; border: 2px solid var(--j3, #ffd23f); background: var(--j1, #1f2a6b); }
+.r-jer .r-l { background: linear-gradient(115deg, transparent 62%, var(--j3, #ffd23f) 62% 69%, transparent 69%), linear-gradient(115deg, transparent 73%, var(--j2, #e63946) 73% 84%, transparent 84%), repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 3px, transparent 3px 6px); }
+.vg-card.r-jer b { text-shadow: 2px 2px 0 var(--j2, #e63946); }
+.r-jer .r-bot { background: rgba(0,0,0,.6); padding: 3px 0; bottom: 6px; }
+/* VHS in Gold (WM) */
+.vg-card.r-vhs { background: linear-gradient(150deg, #5a3d07, #2a1d05); color: #2a1d05; border: 2px solid #f0c54a; box-shadow: 0 0 10px rgba(240,197,74,.5); }
+.r-vhs .r-l { inset: 14px 5px 18px; border-radius: 3px; background: linear-gradient(150deg, #fff1b8, #f0c54a 50%, #c9971f); }
+.r-vhs .r-band { position: absolute; top: 14px; left: 5px; right: 5px; height: 3px; z-index: 2; background: linear-gradient(90deg, #e63946 0 25%, #f4a261 25% 50%, #2a9d8f 50% 75%, #264653 75%); }
+.r-vhs .r-top { color: #f0c54a; }
+.r-vhs .r-bot { color: #ffe38a; }
+.r-vhs .r-tro { opacity: .25; }
+/* Gold (Ballon d'Or) */
+.vg-card.r-gold { color: #3a2604; border: 2px solid #fff3b0; background: linear-gradient(150deg, #fff1b8, #f0c54a 40%, #b8861a 70%, #ffe38a); }
+.r-gold .r-l { background: repeating-linear-gradient(60deg, rgba(255,255,255,.25) 0 2px, transparent 2px 6px); }
+.r-gold .r-tro { opacity: .35; }
+/* Silberfolie (Pokal) */
+.vg-card.r-foil { color: #2a1d05; border: 2px solid #fff; background: linear-gradient(135deg, #c0c0c0, #fff 20%, #9aa 35%, #fff 50%, #b8b8c8 65%, #fff 80%, #aaa); }
+.r-foil .r-l { background: repeating-linear-gradient(60deg, rgba(255,120,200,.18) 0 2px, rgba(120,200,255,.18) 2px 4px, rgba(255,240,120,.18) 4px 6px); }
+/* Gold-Neon (Ikone) */
+.vg-card.r-neon { background: #0b0420; color: #fff; border: 2px solid #ffd23f; box-shadow: 0 0 10px #ffd23f, inset 0 0 10px rgba(255,210,63,.45); }
+.vg-card.r-neon b { text-shadow: 0 0 6px #ffd23f, 0 0 12px #ffd23f; }
+.r-neon .r-top, .r-neon .r-bot { color: #ffd23f; text-shadow: 0 0 4px #ffd23f; }
+.r-neon .r-l { top: 55%; background: repeating-linear-gradient(90deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px), repeating-linear-gradient(0deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px); }

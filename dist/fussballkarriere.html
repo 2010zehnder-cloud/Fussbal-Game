@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <title>Fußballkarriere</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&family=VT323&family=Press+Start+2P&display=swap">
 <style>
 :root {
   --bg: #0d1a13;
@@ -907,6 +907,52 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .retro-hero .tt-c { color: #00ffff; }
 .retro-hero .tt-g { color: #00ff00; }
 
+/* KICK-Karten im 90er-Stil (1990-Modus) */
+.vg-card.r-card { padding-top: 21px; }
+.vg-card.r-card b { font: 800 30px/1 var(--font-display); position: relative; z-index: 2; }
+.vg-card.r-card small { position: relative; z-index: 2; font: 800 11px/1 var(--font-display); margin-top: 1px; }
+.r-card .r-l { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.r-card .r-top, .r-card .r-bot { position: absolute; left: 0; right: 0; text-align: center; z-index: 2; font: 800 6px/1 var(--font-display); letter-spacing: .3px; white-space: nowrap; overflow: hidden; }
+.r-card .r-top { top: 5px; }
+.r-card .r-bot { bottom: 6px; font-size: 6.5px; }
+.r-card .r-tro { position: absolute; z-index: 1; top: 20px; left: 50%; transform: translateX(-50%); font-size: 54px; line-height: 1; opacity: .2; }
+/* Panini-Sticker */
+.vg-card.r-panini { background: #f6f0dc; color: #1c2b6b; border: 2px solid #fff; box-shadow: 0 0 0 1px #d8cfae, 0 4px 12px rgba(0,0,0,.25); }
+.r-panini .r-l { inset: 14px 6px 20px; border: 1px solid #1c2b6b; border-radius: 3px; background: repeating-linear-gradient(0deg, rgba(28,43,107,.06) 0 2px, transparent 2px 4px); }
+.r-panini .r-bot { bottom: 0; padding: 5px 0 7px; background: var(--band, #c8102e); color: #fff; }
+/* 16-Bit-Pixel */
+.vg-card.r-px { background: #05144a; color: #fff; border: 2px solid #fff; border-radius: 4px; }
+.vg-card.r-px b { font: 400 17px/1.5 "Press Start 2P", monospace; }
+.vg-card.r-px small { font: 400 7px/1 "Press Start 2P", monospace; color: #ffd23f; }
+.r-px .r-top, .r-px .r-bot { font: 400 3.7px/1.3 "Press Start 2P", monospace; letter-spacing: 0; }
+.r-px .r-top { top: 7px; }
+.vg-card.r-px.r-stars { background: #1a1040; }
+.r-px .r-l { background: radial-gradient(circle at 20% 30%, #fff 0 .8px, transparent 1.2px), radial-gradient(circle at 78% 22%, #fff 0 .8px, transparent 1.2px), radial-gradient(circle at 62% 74%, #ffd23f 0 1px, transparent 1.4px), radial-gradient(circle at 28% 82%, #fff 0 .6px, transparent 1px); }
+/* 90er-Trikot */
+.vg-card.r-jer { color: #fff; border: 2px solid var(--j3, #ffd23f); background: var(--j1, #1f2a6b); }
+.r-jer .r-l { background: linear-gradient(115deg, transparent 62%, var(--j3, #ffd23f) 62% 69%, transparent 69%), linear-gradient(115deg, transparent 73%, var(--j2, #e63946) 73% 84%, transparent 84%), repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 3px, transparent 3px 6px); }
+.vg-card.r-jer b { text-shadow: 2px 2px 0 var(--j2, #e63946); }
+.r-jer .r-bot { background: rgba(0,0,0,.6); padding: 3px 0; bottom: 6px; }
+/* VHS in Gold (WM) */
+.vg-card.r-vhs { background: linear-gradient(150deg, #5a3d07, #2a1d05); color: #2a1d05; border: 2px solid #f0c54a; box-shadow: 0 0 10px rgba(240,197,74,.5); }
+.r-vhs .r-l { inset: 14px 5px 18px; border-radius: 3px; background: linear-gradient(150deg, #fff1b8, #f0c54a 50%, #c9971f); }
+.r-vhs .r-band { position: absolute; top: 14px; left: 5px; right: 5px; height: 3px; z-index: 2; background: linear-gradient(90deg, #e63946 0 25%, #f4a261 25% 50%, #2a9d8f 50% 75%, #264653 75%); }
+.r-vhs .r-top { color: #f0c54a; }
+.r-vhs .r-bot { color: #ffe38a; }
+.r-vhs .r-tro { opacity: .25; }
+/* Gold (Ballon d'Or) */
+.vg-card.r-gold { color: #3a2604; border: 2px solid #fff3b0; background: linear-gradient(150deg, #fff1b8, #f0c54a 40%, #b8861a 70%, #ffe38a); }
+.r-gold .r-l { background: repeating-linear-gradient(60deg, rgba(255,255,255,.25) 0 2px, transparent 2px 6px); }
+.r-gold .r-tro { opacity: .35; }
+/* Silberfolie (Pokal) */
+.vg-card.r-foil { color: #2a1d05; border: 2px solid #fff; background: linear-gradient(135deg, #c0c0c0, #fff 20%, #9aa 35%, #fff 50%, #b8b8c8 65%, #fff 80%, #aaa); }
+.r-foil .r-l { background: repeating-linear-gradient(60deg, rgba(255,120,200,.18) 0 2px, rgba(120,200,255,.18) 2px 4px, rgba(255,240,120,.18) 4px 6px); }
+/* Gold-Neon (Ikone) */
+.vg-card.r-neon { background: #0b0420; color: #fff; border: 2px solid #ffd23f; box-shadow: 0 0 10px #ffd23f, inset 0 0 10px rgba(255,210,63,.45); }
+.vg-card.r-neon b { text-shadow: 0 0 6px #ffd23f, 0 0 12px #ffd23f; }
+.r-neon .r-top, .r-neon .r-bot { color: #ffd23f; text-shadow: 0 0 4px #ffd23f; }
+.r-neon .r-l { top: 55%; background: repeating-linear-gradient(90deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px), repeating-linear-gradient(0deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px); }
+
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
 <main id="app"></main>
@@ -1544,6 +1590,34 @@ function renderPress() {
       })}
       ${so.followers >= 1e5 ? actBtn('influencer', 'Werbespot im Fernsehen', `ca. ${money(deal)}`, () => 'Du drehst einen Werbespot für Duschgel und Schokoriegel.' + mod({ money: deal, popularity: -1 })) : ''}
     </div>`;
+}
+
+// ---------- KICK-Karten im 90er-Stil ----------
+// Ligafarben für die Meister-Karte (Trikot-Muster)
+const RETRO_LEAGUE_COLORS = {
+  bl: ['#1b1b1b', '#dd0000', '#ffce00'], bl2: ['#3a3a3a', '#b5121b', '#ffffff'], pl: ['#1a2a6c', '#d0021b', '#ffffff'],
+  laliga: ['#a50021', '#ffc400', '#ffffff'], seriea: ['#003f8a', '#009246', '#ffffff'], ligue1: ['#002395', '#ed2939', '#ffffff'],
+};
+function retroCard(v) {
+  const sp = v.special, y = v.year || (S ? S.year : 1991), yy = String(y % 100).padStart(2, '0');
+  const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
+  const core = `<b>${v.rating}</b><small>${pos}</small>`;
+  const card = (cls, top, bot, inner = '', style = '') => `<div class="vg-card r-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${inner}<span class="r-top">${esc(top)}</span>${core}<span class="r-bot">${esc(bot)}</span></div>`;
+  const trophy = '<span class="r-tro">🏆</span>';
+  if (!sp) return `<div class="vg-card r-card r-panini r-base" style="--band:#5a6b7a"><span class="r-l"></span><span class="r-top">KICK ${yy}</span>${core}<span class="r-bot">SAISON ${yy}</span></div>`;
+  if (sp === 'rttf') return y <= 1992 ? card('r-panini', `EUROPAPOKAL ${y}`, 'LANDESMEISTER', trophy, '--band:#1c2b6b') : card('r-px', 'CHAMPIONS LEAGUE', 'WINNER');
+  if (sp === 'rttf-ecl') return y <= 1999 ? card('r-jer', 'EUROPAPOKAL', 'POKALSIEGER', '', '--j1:#0b3d91;--j2:#c0c0c0;--j3:#ffffff') : card('r-jer', 'CONFERENCE LEAGUE', 'SIEGER', '', '--j1:#0b3d2e;--j2:#2fe08a;--j3:#ffffff');
+  if (sp === 'rttf-el') return card('r-jer', y <= 2009 ? 'UEFA-POKAL' : 'EUROPA LEAGUE', 'SIEGER', '', '--j1:#1a1a1a;--j2:#ff8a00;--j3:#ffffff');
+  if (sp === 'rttf-afc') return card('r-jer', 'ASIEN-POKAL', 'SIEGER', '', '--j1:#3a0d4a;--j2:#e3a21a;--j3:#ffffff');
+  if (sp === 'wm') return `<div class="vg-card r-card r-vhs"><span class="r-band"></span><span class="r-l"></span>${trophy}<span class="r-top">WM ${y} · AUFNAHME</span>${core}<span class="r-bot">WELTMEISTER</span></div>`;
+  if (sp === 'euro') return card('r-panini', `EURO ${yy}`, 'EUROPAMEISTER', '<span class="r-tro">⭐</span>', '--band:#003399');
+  if (sp === 'cont') return card('r-panini', String(v.contTitle || 'Turnier').replace(/-Sieger$/, '').toUpperCase(), 'TURNIERSIEGER', trophy, '--band:#0a7a3a');
+  if (sp === 'ballon') return card('r-gold', 'GOLDENER BALL', "BALLON D'OR", '<span class="r-tro">⚽</span>');
+  if (sp === 'toty') return card('r-px r-stars', 'TEAM DES JAHRES', 'ELF DES JAHRES');
+  if (sp === 'potm') { const [a, b, c] = RETRO_LEAGUE_COLORS[v.league] || ['#0c5a43', '#1fa37a', '#ffffff']; return card('r-jer', `${String(v.leagueName || 'LIGA').toUpperCase()} ${String((y - 1) % 100).padStart(2, '0')}/${yy}`, v.league === 'seriea' ? 'SCUDETTO' : 'MEISTER', '', `--j1:${a};--j2:${b};--j3:${c}`); }
+  if (sp === 'cup') return card('r-foil', `${String(v.leagueName || 'POKAL').toUpperCase()} ${y}`, 'POKALSIEGER', trophy);
+  if (sp === 'icon') return card('r-neon', 'HALL OF FAME', '👑 IKONE');
+  return card('r-panini', `KICK ${yy}`, 'SONDERKARTE', '', '--band:#5a6b7a');
 }
 
 'use strict';
@@ -9010,11 +9084,11 @@ function videoGameRating() {
   const special = wm ? 'wm' : ballon ? 'ballon' : cont ? (cont.startsWith('Europameister') ? 'euro' : 'cont') : toty ? 'toty' : rttf ? 'rttf' : afc ? 'rttf-afc' : el ? 'rttf-el' : ecl ? 'rttf-ecl' : champ ? 'potm' : cupL ? 'cup' : null;
   const bonus = { wm: 3, ballon: 3, euro: 2, cont: 2, toty: 2, rttf: 2, 'rttf-afc': 2, 'rttf-el': 2, 'rttf-ecl': 1, potm: 1, cup: 1 }[special] || 0;
   S.vg = { rating: Math.min(99, r + bonus), base: r, special, contTitle: cont ? cont.replace(/ \d{4}$/, '') : null, league: champ ? champ.id : special === 'cup' ? cupL.country : null, leagueName: champ ? champ.name : special === 'cup' ? cupL.cup : null,
-    year: S.year, old, reacted: false, title: `KICK ${String((S.year + 1) % 100).padStart(2, '0')}` };
+    year: S.year, old, reacted: false, title: `KICK ${String((S.year + 1) % 100).padStart(2, '0')}`, ...(isRetro() ? { retro: true } : {}) };
   // Sonderkarten im Karten-Album sammeln
   if (special) {
     S.cardAlbum = (S.cardAlbum || []).filter(c => c.year !== S.year || c.special === 'icon');
-    S.cardAlbum.push({ special, rating: S.vg.rating, year: S.year, league: S.vg.league, leagueName: S.vg.leagueName, contTitle: S.vg.contTitle, pos: S.player.pos });
+    S.cardAlbum.push({ special, rating: S.vg.rating, year: S.year, league: S.vg.league, leagueName: S.vg.leagueName, contTitle: S.vg.contTitle, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}) });
   }
 }
 
@@ -9047,6 +9121,8 @@ const CL_STARBALL = [[0, 1], [0.55, 6], [0.95, 10]].flatMap(([r, n]) => Array.fr
 
 // Kleine Karte im Videospiel-Stil
 function vgCard(v) {
+  // Im 1990-Modus Karten im 90er-Stil
+  if (v.retro || (v.retro === undefined && isRetro())) return retroCard(v);
   const sp = v.special;
   const cls = sp === 'cup' ? `cup cup-${CUP_COUNTRIES.includes(v.league) ? v.league : 'other'}` : sp === 'potm' ? `potm potm-${POTM_LEAGUES.includes(v.league) ? v.league : 'other'}` : sp && sp.startsWith('rttf-') ? `rttf ${sp}` : sp || 'base';
   return `<div class="vg-card ${cls}">
@@ -9161,7 +9237,7 @@ function medicalCheck(o) {
 function awardIconCard() {
   if (!S.player || (S.cardAlbum || []).some(c => c.special === 'icon')) return;
   if (!['G.O.A.T.', 'Legende'].includes(legacy()[1])) return;
-  S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos }];
+  S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}) }];
   toast('🃏 Du bekommst eine Ikonen-Karte!');
 }
 
