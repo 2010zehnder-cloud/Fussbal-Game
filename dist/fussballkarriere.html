@@ -1245,7 +1245,7 @@ const NATIONS = [
 
 // Gehaltsniveau pro Liga (Faktor auf das Grundgehalt)
 const LEAGUE_WAGE = {
-  pl: 1.6, laliga: 1.3, bl: 1.2, seriea: 1.1, ligue1: 1.0, sa: 2.4, tr: 0.8, mls: 0.9, port: 0.6, ered: 0.6,
+  sud: 1.4, pl: 1.6, laliga: 1.3, bl: 1.2, seriea: 1.1, ligue1: 1.0, sa: 2.4, tr: 0.8, mls: 0.9, port: 0.6, ered: 0.6,
   be: 0.5, sco: 0.45, aut: 0.45, sui: 0.5, bl2: 0.4, br: 0.5, ar: 0.3,
 };
 
@@ -1323,6 +1323,8 @@ const ERA_MODERN = {
   leagues: JSON.parse(JSON.stringify(LEAGUES)),
   nations: JSON.parse(JSON.stringify(NATIONS)),
   uefa: { ...CLUB_COMPS.UEFA },
+  conmebol: { ...CLUB_COMPS.CONMEBOL },
+  extraConmebol: EXTRA_OPPONENTS.CONMEBOL.slice(),
 };
 
 const RETRO_LEAGUES = [
@@ -1509,6 +1511,8 @@ function applyEra(era) {
   NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from)
     : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })).concat(FUTURE_EXTRA_NATIONS) : ERA_MODERN.nations));
   Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
+  Object.assign(CLUB_COMPS.CONMEBOL, ERA_MODERN.conmebol);
+  EXTRA_OPPONENTS.CONMEBOL = ERA_MODERN.extraConmebol.slice();
   if (future) futureComps();
   delete PROMOTION.down;
 }
@@ -1876,10 +1880,22 @@ const FUTURE_LEAGUES = [
       ['Willem II Tilburg', 64], ['FC Den Haag', 64],
     ],
   },
+  {
+    // Die Superliga Sudamericana: Südamerikas Topklubs bieten Europa die Stirn
+    id: 'sud', name: 'Superliga Sudamericana', country: 'br', conf: 'CONMEBOL', cup: 'Copa Continental', champion: 'Superliga-Meister',
+    cl: 6, el: 4, topScorer: 'Torschützenkönig der Superliga', scorerBase: 23, top5: false,
+    clubs: [
+      ['Flamengo', 88], ['Palmeiras', 87], ['Boca Juniors', 86], ['River Plate', 86], ['Rio Galáctico', 84],
+      ['Corinthians', 83], ['Porto Alegre Unidos', 82], ['São Paulo FC', 82], ['Atlético Mineiro', 82], ['Racing Club', 80],
+      ['FC Santos', 79], ['Independiente', 78], ['Peñarol', 78], ['Club Nacional', 77], ['Colo-Colo', 77],
+      ['Atlético Nacional', 76], ['LDU Quito', 75], ['Club Olimpia', 74], ['Universitario', 73], ['Bogotá Andes FC', 72],
+    ],
+  },
 ];
 
 // Fusionen, neue und verschwundene Vereine (für Texte und Wappen)
 const FUTURE_MERGERS = {
+  'Rio Galáctico': ['Fluminense', 'Botafogo', 'Vasco da Gama'], 'Porto Alegre Unidos': ['Grêmio Porto Alegre', 'Internacional Porto Alegre'],
   'Rhein-Köln 04': ['1. FC Köln', 'Bayer 04 Leverkusen'], 'Berlin United': ['Hertha BSC', '1. FC Union Berlin'],
   'Ruhr 04/48': ['FC Schalke 04', 'VfL Bochum'], 'Energie Leipzig': ['BSG Chemie Leipzig', '1. FC Lokomotive Leipzig'],
   'Merseyside FC': ['FC Liverpool', 'FC Everton'], 'Real Sevilla Betis': ['FC Sevilla', 'Real Betis'],
@@ -1887,7 +1903,7 @@ const FUTURE_MERGERS = {
   'Côte d\'Azur FC': ['AS Monaco', 'OGC Nizza'], 'Paris 2100': ['Paris Saint-Germain', 'Paris FC'],
   'Rotterdam United': ['Feyenoord Rotterdam', 'Sparta Rotterdam', 'Excelsior Rotterdam'],
 };
-const FUTURE_NEW = ['FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
+const FUTURE_NEW = ['Bogotá Andes FC', 'FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
 
 // Nationalmannschaften 2100: viele Länder aus Afrika, Asien und Amerika sind stärker geworden
 const FUTURE_NATION_STR = {
@@ -1909,7 +1925,14 @@ const isFuture = () => !!(S && S.era === '2100');
 // Wettbewerbe mit Zukunftsnamen
 function futureComps() {
   Object.assign(CLUB_COMPS.UEFA, { cl: 'Ultra Champions League', el: 'Europa Star League', ecl: 'Orbit League' });
+  // Südamerikas eigene Wettbewerbe für die Superliga
+  Object.assign(CLUB_COMPS.CONMEBOL, { cl: 'Copa Galáctica', el: 'Copa Cóndor', clMin: 76, elMin: 70, elMax: 82 });
+  EXTRA_OPPONENTS.CONMEBOL = [['Cerro Porteño', 76], ['Independiente del Valle', 78], ['Bolívar', 72], ['Barcelona SC', 74], ['Sporting Cristal', 72], ['Deportivo Cali', 71]];
 }
+// Alle 4 Jahre spielen Europa und Südamerika statt ihrer Champions Leagues eine gemeinsame Global Champions League
+const GLOBAL_CONFS = ['UEFA', 'CONMEBOL'];
+const isGlobalYear = y => isFuture() && (y - FUTURE_YEAR) % 4 === 3;
+const globalCL = (conf, comp, y = S.year) => comp === 'cl' && GLOBAL_CONFS.includes(conf) && isGlobalYear(y);
 
 // Geld in Euro-Credits
 function futureMoney(mio) {
@@ -1929,6 +1952,8 @@ const futureText = s => (typeof s === 'string' && isFuture() ? FUTURE_WORDS.redu
 // ---------- Zukunfts-Herausforderungen ----------
 const FCH_KEY = 'fussballkarriere-herausforderungen-2100';
 const FUTURE_CHALLENGES = [
+  { id: 'f-global', level: 'Mittel', name: 'Herr der Welt', text: 'Gewinne die Global Champions League.', nation: 'Brasilien', pos: 'ST', club: 'Flamengo', age: 19, rating: 68, test: () => S.titles.some(t => t.startsWith('Global-Champions-League-Sieger')) },
+  { id: 'f-superliga', level: 'Einfach', name: 'Die Stirn bieten', text: 'Werde mit Boca Juniors Superliga-Meister.', nation: 'Argentinien', pos: 'ZOM', club: 'Boca Juniors', age: 19, rating: 68, test: () => titleAt('Boca Juniors', 'Superliga-Meister') },
   { id: 'f-rk04', level: 'Einfach', name: 'Die Rhein-Fusion', text: 'Werde mit Rhein-Köln 04 Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'Rhein-Köln 04', age: 19, rating: 68, test: () => titleAt('Rhein-Köln 04', 'Deutscher Meister') },
   { id: 'f-energie', level: 'Mittel', name: 'Volle Energie', text: 'Gewinne mit Energie Leipzig die Ultra Champions League.', nation: 'Deutschland', pos: 'ZOM', club: 'Energie Leipzig', age: 19, rating: 67, test: () => titleIn('Energie Leipzig', isCLTitle) },
   { id: 'f-lausitz', level: 'Schwer', name: 'Strom aus der Lausitz', text: 'Werde mit dem FC Lausitz Energie Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'FC Lausitz Energie', age: 19, rating: 65, test: () => titleAt('FC Lausitz Energie', 'Deutscher Meister') },
@@ -2223,12 +2248,12 @@ const clubLeague = name => leagueById(S.clubs[name].league);
 const clubsIn = id => Object.keys(S.clubs).filter(n => S.clubs[n].league === id);
 const nation = () => NATIONS.find(n => n.name === S.player.nation);
 const confOf = L => L.conf || 'UEFA';
-const euroName = (club = S.clubId, comp = S.europe) => comp ? CLUB_COMPS[confOf(clubLeague(club))][comp] : null;
+const euroName = (club = S.clubId, comp = S.europe) => !comp ? null : typeof globalCL === 'function' && globalCL(confOf(clubLeague(club)), comp) ? 'Global Champions League' : CLUB_COMPS[confOf(clubLeague(club))][comp];
 // Titel internationaler Wettbewerbe einheitlich mit Bindestrichen (z. B. „Champions-League-Sieger“)
 const compTitle = name => (typeof COMP_TITLES !== 'undefined' && COMP_TITLES[name]) || `${name.replace(/ /g, '-')}-Sieger`;
 // Erkennt CL-Titel – auch alte Spielstände, in denen „Champions League-Sieger“ gespeichert ist
 // … und im 1990-Modus den Europapokal der Landesmeister
-const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister|Ultra-Champions-League-Sieger)/.test(t);
+const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister|Ultra-Champions-League-Sieger|Global-Champions-League-Sieger|Copa-Galáctica-Sieger)/.test(t);
 const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
@@ -3101,10 +3126,12 @@ function euroPool(club, comp) {
   const L = clubLeague(club), conf = confOf(L), C = CLUB_COMPS[conf];
   const min = comp === 'cl' ? C.clMin : comp === 'ecl' ? C.eclMin : C.elMin, maxS = comp === 'cl' ? 99 : comp === 'ecl' ? C.eclMax : C.elMax;
   // In Europa trifft man keine Klubs aus der eigenen Liga; anderswo gibt es zu wenige spielbare Ligen dafür
-  const pool = Object.keys(S.clubs).filter(n => n !== club && confOf(clubLeague(n)) === conf
+  // Global Champions League (2100-Modus): Klubs aus Europa und Südamerika gemeinsam
+  const confs = typeof globalCL === 'function' && globalCL(conf, comp) ? GLOBAL_CONFS : [conf];
+  const pool = Object.keys(S.clubs).filter(n => n !== club && confs.includes(confOf(clubLeague(n)))
     && (conf !== 'UEFA' || S.clubs[n].league !== L.id) && clubStr(n) >= min && clubStr(n) <= maxS)
     .map(n => ({ name: n, str: clubStr(n) }));
-  for (const [n, str] of EXTRA_OPPONENTS[conf] || []) if (comp === 'cl' || str <= maxS) pool.push({ name: n, str });
+  for (const cf of confs) for (const [n, str] of EXTRA_OPPONENTS[cf] || []) if (comp === 'cl' || str <= maxS) pool.push({ name: n, str });
   return pool;
 }
 
@@ -3143,7 +3170,7 @@ function awards(res, L, leagueGoals) {
     : grp === 'mid' ? Math.min(6, (res.goals + res.assists) / 6)
       : clamp((3 - (res.note || 4)) * 3, 0, 5);
   let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? -1.5 : grp === 'gk' ? -3 : 0);
-  const uefa = confOf(L) === 'UEFA';
+  const uefa = confOf(L) === 'UEFA' || (typeof globalCL === 'function' && globalCL(confOf(L), 'cl'));
   if (res.euroRes && res.euroRes.won && S.europe === 'cl') score += uefa ? 4 : 1.5;
   else if (res.euroRes && S.europe === 'cl' && uefa && ['Halbfinale', 'Finale'].includes(res.euroRes.reached)) score += 1.5;
   if (res.titles.includes(L.champion)) score += 1.5;
@@ -8523,8 +8550,8 @@ function trophyType(name) {
   if (/Landesmeister/.test(name)) return 'bigears';
   if (/der Pokalsieger/.test(name)) return 'cwc';
   if (/UEFA-Pokal/.test(name)) return 'europa';
-  if (/Copa-América|Afrikameister|Asienmeister|Gold-Cup|Libertadores|CONCACAF/.test(name)) return 'euro-gold';
-  if (/Champions/.test(name)) return 'bigears';
+  if (/Copa-América|Afrikameister|Asienmeister|Gold-Cup|Libertadores|CONCACAF|Copa-Cóndor|Copa Continental/.test(name)) return 'euro-gold';
+  if (/Champions|Copa-Galáctica/.test(name)) return 'bigears';
   if (/Conference|Orbit/.test(name)) return 'conference';
   if (/Europa/.test(name)) return 'europa';
   if (/^(Deutscher|Zweitliga)-? ?Meister$/.test(name)) return 'shale';
@@ -9485,7 +9512,7 @@ function videoGameRating() {
   const ballon = S.awards.some(a => a.endsWith(last) && a.startsWith("Ballon d'Or"));
   const toty = S.awards.some(a => a.endsWith(last) && a.startsWith('Spieler der Saison'));
   const rttf = S.titles.some(t => t.endsWith(last) && isCLTitle(t));
-  const el = S.titles.some(t => t.endsWith(last) && /^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t));
+  const el = S.titles.some(t => t.endsWith(last) && /^(Europa[- ]League|UEFA-Pokal|Europa-Star-League|Copa-Cóndor)-Sieger/.test(t));
   const ecl = S.titles.some(t => t.endsWith(last) && /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t));
   const afc = S.titles.some(t => t.endsWith(last) && /^AFC[- ]Champions[- ]League/.test(t));
   // Turniere mit der Nationalmannschaft werden mit der Jahreszahl des Sommers gespeichert (z. B. „Weltmeister 2034“)
@@ -11032,8 +11059,8 @@ function futureCard(v) {
   const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
   const card = (cls, top, bot, icon = '', style = '') => `<div class="vg-card r-card f-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${icon ? `<span class="f-ico">${icon}</span>` : ''}<span class="r-top">${esc(top)}</span><b>${v.rating}</b><small>${pos}</small><span class="r-bot">${esc(bot)}</span></div>`;
   if (!sp) return card('f-holo', `NEURO-KICK ${y}`, 'BASISKARTE', '', '--a:#7df9ff');
-  if (sp === 'rttf') return card('f-crystal', 'ULTRA CL', `SIEGER ${y}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
-  if (sp === 'rttf-el') return card('f-glitch', 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
+  if (sp === 'rttf') return card('f-crystal', isGlobalYear(y - 1) ? 'GLOBAL CL' : S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA GALÁCTICA' : 'ULTRA CL', `SIEGER ${y - 1}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
+  if (sp === 'rttf-el') return card('f-glitch', S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA CÓNDOR' : 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
   if (sp === 'rttf-ecl') return card('f-orbit', 'ORBIT LEAGUE', 'SIEGER', '🛸', '--a:#39ff88;--b:#0b4a3a');
   if (sp === 'rttf-afc') return card('f-orbit', 'ASIEN-CUP', 'SIEGER', '🏆', '--a:#e3a21a;--b:#3a0d4a');
   if (sp === 'wm') return card('f-orbit', `WELT-CUP ${y}`, 'WELTMEISTER', '🌍', '--a:#ffd200;--b:#0a3a8a');
@@ -11129,5 +11156,27 @@ FUTURE_SCENES.att.push(q => ({
     { label: 'Den Kontakt suchen, diesmal mit Sensor-Beweis', p: 0.15, kind: 'goal', risky: true, okText: 'Diesmal erkennen die Sensoren das Foul. Elfmeter – du verwandelst!', failText: 'Der Robo-Schiri bleibt stumm. Und du liegst im Gras.' },
   ],
 }));
+
+// ---------- Superliga Sudamericana und Global Champions League ----------
+EVENTS.push(
+  {
+    id: 'fSuperliga', title: 'Südamerika greift an', weight: () => 4,
+    cond: () => isFuture() && !S.youth && !hasFlag('superliga'),
+    text: () => 'Die Superliga Sudamericana lockt Stars mit riesigen Gehältern: Flamengo, Boca, River und Palmeiras wollen Europa die Stirn bieten. Alle vier Jahre treffen sich die Besten beider Kontinente in der Global Champions League.',
+    options: [
+      { label: '„Irgendwann spiele ich auch mal in Rio“', run: () => { setFlag('superliga'); return 'Dein Berater notiert sich das. Die südamerikanischen Fans lieben dich jetzt schon.' + mod({ popularity: 2 }); } },
+      { label: '„Europa bleibt die Nummer eins“', run: () => { setFlag('superliga'); return 'In Buenos Aires wird dein Interview ausgepfiffen. Dein Verein freut sich.' + mod({ trust: 2 }); } },
+    ],
+  },
+  {
+    id: 'fGlobalCL', title: 'Die Global Champions League', weight: () => 20,
+    cond: () => isFuture() && !S.youth && isGlobalYear(S.year) && S.europe === 'cl' && !hasFlag(`global${S.year}`),
+    text: () => `In dieser Saison gibt es keine ${clubLeague(S.clubId).conf === 'CONMEBOL' ? 'Copa Galáctica' : 'Ultra Champions League'}: Die besten Klubs aus Europa und Südamerika spielen gemeinsam die Global Champions League. Die Auslosung läuft live in allen Neuro-Feeds.`,
+    options: [
+      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); return `Ihr bekommt ${pick(clubLeague(S.clubId).conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
+      { label: 'Ruhig bleiben – erst kommt die Liga', run: () => { setFlag(`global${S.year}`); return 'Dein Trainer mag deine Einstellung.' + mod({ trust: 2 }); } },
+    ],
+  },
+);
 
 </script>

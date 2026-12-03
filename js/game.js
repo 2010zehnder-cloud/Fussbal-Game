@@ -36,12 +36,12 @@ const clubLeague = name => leagueById(S.clubs[name].league);
 const clubsIn = id => Object.keys(S.clubs).filter(n => S.clubs[n].league === id);
 const nation = () => NATIONS.find(n => n.name === S.player.nation);
 const confOf = L => L.conf || 'UEFA';
-const euroName = (club = S.clubId, comp = S.europe) => comp ? CLUB_COMPS[confOf(clubLeague(club))][comp] : null;
+const euroName = (club = S.clubId, comp = S.europe) => !comp ? null : typeof globalCL === 'function' && globalCL(confOf(clubLeague(club)), comp) ? 'Global Champions League' : CLUB_COMPS[confOf(clubLeague(club))][comp];
 // Titel internationaler Wettbewerbe einheitlich mit Bindestrichen (z. B. „Champions-League-Sieger“)
 const compTitle = name => (typeof COMP_TITLES !== 'undefined' && COMP_TITLES[name]) || `${name.replace(/ /g, '-')}-Sieger`;
 // Erkennt CL-Titel – auch alte Spielstände, in denen „Champions League-Sieger“ gespeichert ist
 // … und im 1990-Modus den Europapokal der Landesmeister
-const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister|Ultra-Champions-League-Sieger)/.test(t);
+const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister|Ultra-Champions-League-Sieger|Global-Champions-League-Sieger|Copa-Galáctica-Sieger)/.test(t);
 const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
@@ -914,10 +914,12 @@ function euroPool(club, comp) {
   const L = clubLeague(club), conf = confOf(L), C = CLUB_COMPS[conf];
   const min = comp === 'cl' ? C.clMin : comp === 'ecl' ? C.eclMin : C.elMin, maxS = comp === 'cl' ? 99 : comp === 'ecl' ? C.eclMax : C.elMax;
   // In Europa trifft man keine Klubs aus der eigenen Liga; anderswo gibt es zu wenige spielbare Ligen dafür
-  const pool = Object.keys(S.clubs).filter(n => n !== club && confOf(clubLeague(n)) === conf
+  // Global Champions League (2100-Modus): Klubs aus Europa und Südamerika gemeinsam
+  const confs = typeof globalCL === 'function' && globalCL(conf, comp) ? GLOBAL_CONFS : [conf];
+  const pool = Object.keys(S.clubs).filter(n => n !== club && confs.includes(confOf(clubLeague(n)))
     && (conf !== 'UEFA' || S.clubs[n].league !== L.id) && clubStr(n) >= min && clubStr(n) <= maxS)
     .map(n => ({ name: n, str: clubStr(n) }));
-  for (const [n, str] of EXTRA_OPPONENTS[conf] || []) if (comp === 'cl' || str <= maxS) pool.push({ name: n, str });
+  for (const cf of confs) for (const [n, str] of EXTRA_OPPONENTS[cf] || []) if (comp === 'cl' || str <= maxS) pool.push({ name: n, str });
   return pool;
 }
 
@@ -956,7 +958,7 @@ function awards(res, L, leagueGoals) {
     : grp === 'mid' ? Math.min(6, (res.goals + res.assists) / 6)
       : clamp((3 - (res.note || 4)) * 3, 0, 5);
   let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? -1.5 : grp === 'gk' ? -3 : 0);
-  const uefa = confOf(L) === 'UEFA';
+  const uefa = confOf(L) === 'UEFA' || (typeof globalCL === 'function' && globalCL(confOf(L), 'cl'));
   if (res.euroRes && res.euroRes.won && S.europe === 'cl') score += uefa ? 4 : 1.5;
   else if (res.euroRes && S.europe === 'cl' && uefa && ['Halbfinale', 'Finale'].includes(res.euroRes.reached)) score += 1.5;
   if (res.titles.includes(L.champion)) score += 1.5;

@@ -84,10 +84,22 @@ const FUTURE_LEAGUES = [
       ['Willem II Tilburg', 64], ['FC Den Haag', 64],
     ],
   },
+  {
+    // Die Superliga Sudamericana: Südamerikas Topklubs bieten Europa die Stirn
+    id: 'sud', name: 'Superliga Sudamericana', country: 'br', conf: 'CONMEBOL', cup: 'Copa Continental', champion: 'Superliga-Meister',
+    cl: 6, el: 4, topScorer: 'Torschützenkönig der Superliga', scorerBase: 23, top5: false,
+    clubs: [
+      ['Flamengo', 88], ['Palmeiras', 87], ['Boca Juniors', 86], ['River Plate', 86], ['Rio Galáctico', 84],
+      ['Corinthians', 83], ['Porto Alegre Unidos', 82], ['São Paulo FC', 82], ['Atlético Mineiro', 82], ['Racing Club', 80],
+      ['FC Santos', 79], ['Independiente', 78], ['Peñarol', 78], ['Club Nacional', 77], ['Colo-Colo', 77],
+      ['Atlético Nacional', 76], ['LDU Quito', 75], ['Club Olimpia', 74], ['Universitario', 73], ['Bogotá Andes FC', 72],
+    ],
+  },
 ];
 
 // Fusionen, neue und verschwundene Vereine (für Texte und Wappen)
 const FUTURE_MERGERS = {
+  'Rio Galáctico': ['Fluminense', 'Botafogo', 'Vasco da Gama'], 'Porto Alegre Unidos': ['Grêmio Porto Alegre', 'Internacional Porto Alegre'],
   'Rhein-Köln 04': ['1. FC Köln', 'Bayer 04 Leverkusen'], 'Berlin United': ['Hertha BSC', '1. FC Union Berlin'],
   'Ruhr 04/48': ['FC Schalke 04', 'VfL Bochum'], 'Energie Leipzig': ['BSG Chemie Leipzig', '1. FC Lokomotive Leipzig'],
   'Merseyside FC': ['FC Liverpool', 'FC Everton'], 'Real Sevilla Betis': ['FC Sevilla', 'Real Betis'],
@@ -95,7 +107,7 @@ const FUTURE_MERGERS = {
   'Côte d\'Azur FC': ['AS Monaco', 'OGC Nizza'], 'Paris 2100': ['Paris Saint-Germain', 'Paris FC'],
   'Rotterdam United': ['Feyenoord Rotterdam', 'Sparta Rotterdam', 'Excelsior Rotterdam'],
 };
-const FUTURE_NEW = ['FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
+const FUTURE_NEW = ['Bogotá Andes FC', 'FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
 
 // Nationalmannschaften 2100: viele Länder aus Afrika, Asien und Amerika sind stärker geworden
 const FUTURE_NATION_STR = {
@@ -117,7 +129,14 @@ const isFuture = () => !!(S && S.era === '2100');
 // Wettbewerbe mit Zukunftsnamen
 function futureComps() {
   Object.assign(CLUB_COMPS.UEFA, { cl: 'Ultra Champions League', el: 'Europa Star League', ecl: 'Orbit League' });
+  // Südamerikas eigene Wettbewerbe für die Superliga
+  Object.assign(CLUB_COMPS.CONMEBOL, { cl: 'Copa Galáctica', el: 'Copa Cóndor', clMin: 76, elMin: 70, elMax: 82 });
+  EXTRA_OPPONENTS.CONMEBOL = [['Cerro Porteño', 76], ['Independiente del Valle', 78], ['Bolívar', 72], ['Barcelona SC', 74], ['Sporting Cristal', 72], ['Deportivo Cali', 71]];
 }
+// Alle 4 Jahre spielen Europa und Südamerika statt ihrer Champions Leagues eine gemeinsame Global Champions League
+const GLOBAL_CONFS = ['UEFA', 'CONMEBOL'];
+const isGlobalYear = y => isFuture() && (y - FUTURE_YEAR) % 4 === 3;
+const globalCL = (conf, comp, y = S.year) => comp === 'cl' && GLOBAL_CONFS.includes(conf) && isGlobalYear(y);
 
 // Geld in Euro-Credits
 function futureMoney(mio) {
@@ -137,6 +156,8 @@ const futureText = s => (typeof s === 'string' && isFuture() ? FUTURE_WORDS.redu
 // ---------- Zukunfts-Herausforderungen ----------
 const FCH_KEY = 'fussballkarriere-herausforderungen-2100';
 const FUTURE_CHALLENGES = [
+  { id: 'f-global', level: 'Mittel', name: 'Herr der Welt', text: 'Gewinne die Global Champions League.', nation: 'Brasilien', pos: 'ST', club: 'Flamengo', age: 19, rating: 68, test: () => S.titles.some(t => t.startsWith('Global-Champions-League-Sieger')) },
+  { id: 'f-superliga', level: 'Einfach', name: 'Die Stirn bieten', text: 'Werde mit Boca Juniors Superliga-Meister.', nation: 'Argentinien', pos: 'ZOM', club: 'Boca Juniors', age: 19, rating: 68, test: () => titleAt('Boca Juniors', 'Superliga-Meister') },
   { id: 'f-rk04', level: 'Einfach', name: 'Die Rhein-Fusion', text: 'Werde mit Rhein-Köln 04 Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'Rhein-Köln 04', age: 19, rating: 68, test: () => titleAt('Rhein-Köln 04', 'Deutscher Meister') },
   { id: 'f-energie', level: 'Mittel', name: 'Volle Energie', text: 'Gewinne mit Energie Leipzig die Ultra Champions League.', nation: 'Deutschland', pos: 'ZOM', club: 'Energie Leipzig', age: 19, rating: 67, test: () => titleIn('Energie Leipzig', isCLTitle) },
   { id: 'f-lausitz', level: 'Schwer', name: 'Strom aus der Lausitz', text: 'Werde mit dem FC Lausitz Energie Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'FC Lausitz Energie', age: 19, rating: 65, test: () => titleAt('FC Lausitz Energie', 'Deutscher Meister') },

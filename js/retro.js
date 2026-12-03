@@ -13,6 +13,8 @@ const ERA_MODERN = {
   leagues: JSON.parse(JSON.stringify(LEAGUES)),
   nations: JSON.parse(JSON.stringify(NATIONS)),
   uefa: { ...CLUB_COMPS.UEFA },
+  conmebol: { ...CLUB_COMPS.CONMEBOL },
+  extraConmebol: EXTRA_OPPONENTS.CONMEBOL.slice(),
 };
 
 const RETRO_LEAGUES = [
@@ -199,6 +201,8 @@ function applyEra(era) {
   NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from)
     : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })).concat(FUTURE_EXTRA_NATIONS) : ERA_MODERN.nations));
   Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
+  Object.assign(CLUB_COMPS.CONMEBOL, ERA_MODERN.conmebol);
+  EXTRA_OPPONENTS.CONMEBOL = ERA_MODERN.extraConmebol.slice();
   if (future) futureComps();
   delete PROMOTION.down;
 }

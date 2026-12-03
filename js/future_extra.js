@@ -107,8 +107,8 @@ function futureCard(v) {
   const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
   const card = (cls, top, bot, icon = '', style = '') => `<div class="vg-card r-card f-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${icon ? `<span class="f-ico">${icon}</span>` : ''}<span class="r-top">${esc(top)}</span><b>${v.rating}</b><small>${pos}</small><span class="r-bot">${esc(bot)}</span></div>`;
   if (!sp) return card('f-holo', `NEURO-KICK ${y}`, 'BASISKARTE', '', '--a:#7df9ff');
-  if (sp === 'rttf') return card('f-crystal', 'ULTRA CL', `SIEGER ${y}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
-  if (sp === 'rttf-el') return card('f-glitch', 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
+  if (sp === 'rttf') return card('f-crystal', isGlobalYear(y - 1) ? 'GLOBAL CL' : S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA GALÁCTICA' : 'ULTRA CL', `SIEGER ${y - 1}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
+  if (sp === 'rttf-el') return card('f-glitch', S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA CÓNDOR' : 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
   if (sp === 'rttf-ecl') return card('f-orbit', 'ORBIT LEAGUE', 'SIEGER', '🛸', '--a:#39ff88;--b:#0b4a3a');
   if (sp === 'rttf-afc') return card('f-orbit', 'ASIEN-CUP', 'SIEGER', '🏆', '--a:#e3a21a;--b:#3a0d4a');
   if (sp === 'wm') return card('f-orbit', `WELT-CUP ${y}`, 'WELTMEISTER', '🌍', '--a:#ffd200;--b:#0a3a8a');
@@ -204,3 +204,25 @@ FUTURE_SCENES.att.push(q => ({
     { label: 'Den Kontakt suchen, diesmal mit Sensor-Beweis', p: 0.15, kind: 'goal', risky: true, okText: 'Diesmal erkennen die Sensoren das Foul. Elfmeter – du verwandelst!', failText: 'Der Robo-Schiri bleibt stumm. Und du liegst im Gras.' },
   ],
 }));
+
+// ---------- Superliga Sudamericana und Global Champions League ----------
+EVENTS.push(
+  {
+    id: 'fSuperliga', title: 'Südamerika greift an', weight: () => 4,
+    cond: () => isFuture() && !S.youth && !hasFlag('superliga'),
+    text: () => 'Die Superliga Sudamericana lockt Stars mit riesigen Gehältern: Flamengo, Boca, River und Palmeiras wollen Europa die Stirn bieten. Alle vier Jahre treffen sich die Besten beider Kontinente in der Global Champions League.',
+    options: [
+      { label: '„Irgendwann spiele ich auch mal in Rio“', run: () => { setFlag('superliga'); return 'Dein Berater notiert sich das. Die südamerikanischen Fans lieben dich jetzt schon.' + mod({ popularity: 2 }); } },
+      { label: '„Europa bleibt die Nummer eins“', run: () => { setFlag('superliga'); return 'In Buenos Aires wird dein Interview ausgepfiffen. Dein Verein freut sich.' + mod({ trust: 2 }); } },
+    ],
+  },
+  {
+    id: 'fGlobalCL', title: 'Die Global Champions League', weight: () => 20,
+    cond: () => isFuture() && !S.youth && isGlobalYear(S.year) && S.europe === 'cl' && !hasFlag(`global${S.year}`),
+    text: () => `In dieser Saison gibt es keine ${clubLeague(S.clubId).conf === 'CONMEBOL' ? 'Copa Galáctica' : 'Ultra Champions League'}: Die besten Klubs aus Europa und Südamerika spielen gemeinsam die Global Champions League. Die Auslosung läuft live in allen Neuro-Feeds.`,
+    options: [
+      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); return `Ihr bekommt ${pick(clubLeague(S.clubId).conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
+      { label: 'Ruhig bleiben – erst kommt die Liga', run: () => { setFlag(`global${S.year}`); return 'Dein Trainer mag deine Einstellung.' + mod({ trust: 2 }); } },
+    ],
+  },
+);
