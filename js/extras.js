@@ -105,7 +105,7 @@ function continueFinal() {
     if (chance(sigmoid((f.ownStr - f.oppStr) / 8))) {
       f.us++;
       const mine = chance(0.35);
-      if (mine) finalStat(f, 'goals');
+      if (mine) { finalStat(f, 'goals'); S.goldenGoalsMine = (S.goldenGoalsMine || 0) + 1; }
       f.log.push(`${minute}'. ⚽ GOLDEN GOAL${mine ? ' – durch dich!' : '!'} Das Spiel ist sofort aus. (${f.us}:${f.them})`);
     } else { f.them++; f.log.push(`${minute}'. Golden Goal für ${f.opp} – das Spiel ist sofort aus. (${f.us}:${f.them})`); }
     f.golden = true;

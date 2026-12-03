@@ -1348,7 +1348,7 @@ function renderCreate() {
   const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
   const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
-  const posOpts = Object.entries(POSITIONS).filter(([, v]) => !v.retro || ((S.era || (h && h.era)) === '1990' && !dl)).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
+  const posOpts = Object.entries(POSITIONS).filter(([, v]) => !v.retro || (S.era || (h && h.era)) === '1990').map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>

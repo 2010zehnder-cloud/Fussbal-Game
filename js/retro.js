@@ -83,6 +83,17 @@ const RETRO_LEAGUES = [
     ],
   },
   {
+    id: 'ered', name: 'Eredivisie', country: 'nl', cup: 'KNVB-Beker', champion: 'Niederländischer Meister',
+    cl: 1, el: 2, topScorer: 'Torschützenkönig der Eredivisie', scorerBase: 22, top5: false,
+    clubs: [
+      ['PSV Eindhoven', 82], ['Ajax Amsterdam', 82], ['Feyenoord Rotterdam', 77], ['FC Twente', 73],
+      ['Vitesse Arnheim', 73], ['FC Groningen', 72], ['FC Utrecht', 71], ['Roda JC Kerkrade', 71],
+      ['Willem II Tilburg', 69], ['Sparta Rotterdam', 69], ['MVV Maastricht', 68], ['FC Den Haag', 68],
+      ['RKC Waalwijk', 67], ['Fortuna Sittard', 67], ['FC Volendam', 67], ['NEC Nijmegen', 66],
+      ['FC Den Bosch', 65], ['SVV Schiedam', 64],
+    ],
+  },
+  {
     // Dritte Liga: heißt bis 2008 Regionalliga, danach 3. Liga
     id: 'rl', name: 'Regionalliga', country: 'de', cup: 'DFB-Pokal', champion: 'Regionalliga-Meister',
     cl: 0, el: 0, topScorer: 'Torschützenkönig der Regionalliga', scorerBase: 18, top5: false,
@@ -209,7 +220,7 @@ function syncEra() {
   U.el = y >= 2009 ? 'Europa League' : 'UEFA-Pokal';
   U.ecl = y < 1999 ? 'Europapokal der Pokalsieger' : y >= 2021 ? 'Conference League' : null;
   // Plätze: anfangs nur der Meister, ab 1997 auch der Zweite, ab 1999 mehrere
-  const elOld = { bl: 3, pl: y >= 1995 ? 3 : y >= 1991 ? 2 : 1, laliga: 3, seriea: 4, ligue1: 3, bl2: 0 };
+  const elOld = { bl: 3, pl: y >= 1995 ? 3 : y >= 1991 ? 2 : 1, laliga: 3, seriea: 4, ligue1: 3, ered: 2, bl2: 0 };
   for (const id of Object.keys(elOld)) {
     const lg = L(id);
     if (!lg) continue;
@@ -314,6 +325,14 @@ const RETRO_CHALLENGES = [
   { id: 'r-hansa', level: 'Schwer', name: 'Hansa an die Spitze', text: 'Werde mit Hansa Rostock Deutscher Meister. Du startest 1991, wenn Hansa in die Bundesliga kommt.', nation: 'Deutschland', pos: 'ST', club: 'FC Hansa Rostock', age: 19, rating: 64, year: 1991, test: () => titleAt('FC Hansa Rostock', 'Deutscher Meister') },
   { id: 'r-wimbledon', level: 'Schwer', name: 'Die Crazy Gang', text: 'Werde mit dem FC Wimbledon englischer Meister.', nation: 'England', pos: 'ST', club: 'FC Wimbledon', age: 19, rating: 64, test: () => titleAt('FC Wimbledon', 'Englischer Meister') },
   { id: 'r-sampdoria', level: 'Schwer', name: 'Wembley 1992', text: 'Gewinne mit Sampdoria Genua den Europapokal der Landesmeister – nur bis 1992 möglich, danach heißt er Champions League.', nation: 'Italien', pos: 'ST', club: 'Sampdoria Genua', age: 20, rating: 74, test: () => titleIn('Sampdoria Genua', t => t.startsWith('Europapokalsieger der Landesmeister')) },
+  { id: 'r-ajax', level: 'Mittel', name: 'Die Ajax-Wunderkinder', text: 'Gewinne mit Ajax Amsterdam vor dem Jahr 2000 die Champions League – wie die jungen Wilden von 1995.', nation: 'Niederlande', pos: 'ZOM', club: 'Ajax Amsterdam', age: 18, rating: 65, test: () => titleWithBefore('Ajax Amsterdam', isCLTitle, 2000) },
+  { id: 'r-feyenoord', level: 'Mittel', name: 'Hand in Hand, Kameraden', text: 'Werde mit Feyenoord Rotterdam niederländischer Meister.', nation: 'Niederlande', pos: 'ST', club: 'Feyenoord Rotterdam', age: 19, rating: 65, test: () => titleAt('Feyenoord Rotterdam', 'Niederländischer Meister') },
+  { id: 'r-golden', level: 'Mittel', name: 'Der goldene Moment', text: 'Entscheide ein Finale mit einem Golden Goal – das gibt es nur von 1996 bis 2004.', nation: 'Deutschland', pos: 'ST', club: null, age: 17, rating: 58, test: () => (S.goldenGoalsMine || 0) >= 1 },
+  { id: 'r-sommer', level: 'Mittel', name: 'Das Sommermärchen', text: 'Werde 2006 bei der Heim-WM mit Deutschland Weltmeister. Du startest 1998 als 17-Jähriger.', nation: 'Deutschland', pos: 'ZOM', club: null, age: 17, rating: 60, year: 1998, test: () => S.titles.includes('Weltmeister 2006') },
+  { id: 'r-depor', level: 'Schwer', name: 'Super Depor', text: 'Werde mit Deportivo La Coruña spanischer Meister. Du startest 1991, wenn Depor in die Primera División kommt.', nation: 'Spanien', pos: 'ST', club: 'Deportivo La Coruña', age: 19, rating: 64, year: 1991, test: () => titleAt('Deportivo La Coruña', 'Spanischer Meister') },
+  { id: 'r-blackburn', level: 'Schwer', name: 'Die Rose von Blackburn', text: 'Werde mit den Blackburn Rovers englischer Meister. Du startest 1992 in der neuen Premier League.', nation: 'England', pos: 'ST', club: 'Blackburn Rovers', age: 19, rating: 65, year: 1992, test: () => titleAt('Blackburn Rovers', 'Englischer Meister') },
+  { id: 'r-libero', level: 'Schwer', name: 'Der letzte Libero', text: "Gewinne als Libero den Ballon d'Or – bevor die Position im Jahr 2000 ausstirbt.", nation: 'Deutschland', pos: 'LIB', club: null, age: 17, rating: 58, test: () => S.history.some(h => !h.youth && h.year < 2000 && S.awards.includes(`Ballon d'Or (${seasonLabel(h.year)})`)) },
+  { id: 'r-loewen', level: 'Schwer', name: 'Die Löwen brüllen wieder', text: 'Steig mit 1860 München aus der Regionalliga auf und werde Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'TSV 1860 München', age: 19, rating: 62, test: () => titleAt('TSV 1860 München', 'Deutscher Meister') },
   { id: 'r-ussr', level: 'Schwer', name: 'Ein Land, das es nicht mehr gibt', text: 'Spiele für die Sowjetunion und werde später mit Russland Europameister.', nation: 'Sowjetunion', pos: 'ZM', club: null, age: 17, rating: 58, test: () => S.player.nation === 'Russland' && S.titles.some(t => /^Europameister \d{4}$/.test(t)) },
 ];
 function doneRetroChallenges() { try { return JSON.parse(localStorage.getItem(RCH_KEY) || '[]').filter(id => RETRO_CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
@@ -380,6 +399,7 @@ function renderPress() {
 const RETRO_LEAGUE_COLORS = {
   bl: ['#1b1b1b', '#dd0000', '#ffce00'], bl2: ['#3a3a3a', '#b5121b', '#ffffff'], pl: ['#1a2a6c', '#d0021b', '#ffffff'],
   laliga: ['#a50021', '#ffc400', '#ffffff'], seriea: ['#003f8a', '#009246', '#ffffff'], ligue1: ['#002395', '#ed2939', '#ffffff'],
+  ered: ['#f36c21', '#21468b', '#ffffff'],
 };
 function retroCard(v) {
   const sp = v.special, y = v.year || (S ? S.year : 1991), yy = String(y % 100).padStart(2, '0');
@@ -405,7 +425,7 @@ function retroCard(v) {
 
 // ---------- Regeln und Geld der Zeit ----------
 // 2-Punkte-Regel: Ab wann gibt es 3 Punkte für einen Sieg? (Saisonbeginn)
-const THREE_POINTS = { en: 1981, it: 1994, fr: 1994, de: 1995, es: 1995 };
+const THREE_POINTS = { en: 1981, it: 1994, fr: 1994, de: 1995, es: 1995, nl: 1995 };
 const twoPoints = L => isRetro() && S.year < (THREE_POINTS[L.country] || 1995);
 // Gehälter und Ablösen waren 1990 viel niedriger und steigen bis 2020 auf heutiges Niveau
 const retroMoneyScale = () => (isRetro() ? clamp(0.3 + (S.year - 1990) * 0.0235, 0.3, 1) : 1);
@@ -418,7 +438,7 @@ const goldenGoalYear = y => isRetro() && y >= 1996 && y <= 2004;
 const ballonEuropeOnly = () => isRetro() && S.year < 1995 && nation() && nation().conf !== 'UEFA';
 
 // Landeswährungen vor dem Euro (England bleibt beim Pfund)
-const CURRENCIES = { de: ['DM', 1.95583], it: ['Lire', 1936.27], es: ['Peseten', 166.386], fr: ['Francs', 6.55957], en: ['£', 0.68] };
+const CURRENCIES = { nl: ['Gulden', 2.20371], de: ['DM', 1.95583], it: ['Lire', 1936.27], es: ['Peseten', 166.386], fr: ['Francs', 6.55957], en: ['£', 0.68] };
 function retroMoney(mio) {
   if (!isRetro() || !S.player) return null;
   const c = S.clubId && S.clubs[S.clubId] ? clubLeague(S.clubId).country : nation() && nation().country;
