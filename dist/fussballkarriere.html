@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <title>Fußballkarriere</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&family=VT323&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700&family=VT323&family=Press+Start+2P&family=Orbitron:wght@700;900&display=swap">
 <style>
 :root {
   --bg: #0d1a13;
@@ -953,6 +953,23 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .r-neon .r-top, .r-neon .r-bot { color: #ffd23f; text-shadow: 0 0 4px #ffd23f; }
 .r-neon .r-l { top: 55%; background: repeating-linear-gradient(90deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px), repeating-linear-gradient(0deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px); }
 
+/* 2100-Modus: Knopf im Hauptmenü (Chrom & Plasma) und eigener Bildschirm (Hologramm) */
+.btn.future-btn { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; border: 2px solid #fff; color: #13203a;
+  background: linear-gradient(180deg, #f4f7fb, #aab4c3 48%, #7d8796 52%, #dfe5ee); box-shadow: 0 0 0 1px #7d8796, 0 4px 14px rgba(122, 60, 255, .25); }
+.btn.future-btn > span { display: block; }
+.btn.future-btn .fb-title { font: 900 26px/1.1 "Orbitron", "Barlow Condensed", sans-serif; letter-spacing: .03em;
+  background: linear-gradient(90deg, #00a6e0, #7a3cff, #ff2d95); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn.future-btn .fb-sub { margin-top: 4px; font-size: 13px; font-weight: 600; color: #1d2a44; }
+.future-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 16px 16px 18px; margin-bottom: 14px; color: #fff; border: 2px solid #7df9ff;
+  background: radial-gradient(circle at 80% 20%, rgba(255, 77, 255, .33), transparent 45%), linear-gradient(160deg, #060a24, #22104a); box-shadow: 0 0 18px rgba(125, 249, 255, .25); }
+.future-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(125, 249, 255, .2) 45%, rgba(255, 77, 255, .2) 55%, transparent 70%); }
+.future-hero .fh-orb { position: absolute; right: -24px; bottom: -36px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(125, 249, 255, .55); box-shadow: 0 0 30px rgba(125, 249, 255, .4); }
+.future-hero .fh-orb::before { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 2px dashed rgba(255, 77, 255, .6); }
+.future-hero .fh-tag { display: inline-block; font: 700 11px "Orbitron", sans-serif; letter-spacing: .15em; padding: 3px 8px; border-radius: 6px; color: #7df9ff; background: rgba(125, 249, 255, .13); border: 1px solid #7df9ff; }
+.future-hero h1 { position: relative; margin: 8px 0 6px; font: 900 44px/1 "Orbitron", "Barlow Condensed", sans-serif; color: #fff; text-shadow: 0 0 12px #7df9ff, 0 0 24px #ff4dff; }
+.future-hero p { position: relative; margin: 0; font-size: 15px; line-height: 1.35; max-width: 74%; }
+
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
 <main id="app"></main>
@@ -1899,8 +1916,8 @@ function startFutureCareer() {
 }
 function renderFutureHome() {
   return `
-  <section class="future-hero"><div class="fh-tag">SAISON 2100/01</div><h1>2100-MODUS</h1>
-    <p>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans.<br>Die Zukunft des Fußballs.</p></section>
+  <section class="future-hero"><span class="fh-orb" aria-hidden="true"></span><span class="fh-tag">SAISON 2100/01</span><h1>2100</h1>
+    <p>Willkommen in der Zukunft. Fusionen, Robo-Schiri, Ultra Champions League und Welt-Cup.</p></section>
   ${renderSlots('2100')}
   <section class="card"><div class="actions">${btn('Neue 2100-Karriere starten', startFutureCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiFuture = false; render(); })}</div></section>
   ${renderPrestige('2100')}
@@ -3443,7 +3460,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
-  <section class="card">${btn('🚀 2100-Modus<small>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</small>', () => { uiFuture = true; render(); }, 'primary future-btn')}</section>
+  <section class="card">${btn('<span class="fb-title">🚀 2100-MODUS</span><span class="fb-sub">Fusionen, Robo-Schiri, Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</span>', () => { uiFuture = true; render(); }, 'future-btn')}</section>
   <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>

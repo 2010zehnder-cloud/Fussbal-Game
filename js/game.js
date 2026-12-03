@@ -1325,7 +1325,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
-  <section class="card">${btn('🚀 2100-Modus<small>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</small>', () => { uiFuture = true; render(); }, 'primary future-btn')}</section>
+  <section class="card">${btn('<span class="fb-title">🚀 2100-MODUS</span><span class="fb-sub">Fusionen, Robo-Schiri, Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</span>', () => { uiFuture = true; render(); }, 'future-btn')}</section>
   <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>

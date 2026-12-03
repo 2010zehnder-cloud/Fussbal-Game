@@ -155,8 +155,8 @@ function startFutureCareer() {
 }
 function renderFutureHome() {
   return `
-  <section class="future-hero"><div class="fh-tag">SAISON 2100/01</div><h1>2100-MODUS</h1>
-    <p>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans.<br>Die Zukunft des Fußballs.</p></section>
+  <section class="future-hero"><span class="fh-orb" aria-hidden="true"></span><span class="fh-tag">SAISON 2100/01</span><h1>2100</h1>
+    <p>Willkommen in der Zukunft. Fusionen, Robo-Schiri, Ultra Champions League und Welt-Cup.</p></section>
   ${renderSlots('2100')}
   <section class="card"><div class="actions">${btn('Neue 2100-Karriere starten', startFutureCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiFuture = false; render(); })}</div></section>
   ${renderPrestige('2100')}

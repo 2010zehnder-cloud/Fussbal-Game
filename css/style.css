@@ -947,3 +947,20 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .vg-card.r-neon b { text-shadow: 0 0 6px #ffd23f, 0 0 12px #ffd23f; }
 .r-neon .r-top, .r-neon .r-bot { color: #ffd23f; text-shadow: 0 0 4px #ffd23f; }
 .r-neon .r-l { top: 55%; background: repeating-linear-gradient(90deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px), repeating-linear-gradient(0deg, rgba(255,210,63,.18) 0 1px, transparent 1px 9px); }
+
+/* 2100-Modus: Knopf im Hauptmenü (Chrom & Plasma) und eigener Bildschirm (Hologramm) */
+.btn.future-btn { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; border: 2px solid #fff; color: #13203a;
+  background: linear-gradient(180deg, #f4f7fb, #aab4c3 48%, #7d8796 52%, #dfe5ee); box-shadow: 0 0 0 1px #7d8796, 0 4px 14px rgba(122, 60, 255, .25); }
+.btn.future-btn > span { display: block; }
+.btn.future-btn .fb-title { font: 900 26px/1.1 "Orbitron", "Barlow Condensed", sans-serif; letter-spacing: .03em;
+  background: linear-gradient(90deg, #00a6e0, #7a3cff, #ff2d95); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn.future-btn .fb-sub { margin-top: 4px; font-size: 13px; font-weight: 600; color: #1d2a44; }
+.future-hero { position: relative; overflow: hidden; border-radius: 18px; padding: 16px 16px 18px; margin-bottom: 14px; color: #fff; border: 2px solid #7df9ff;
+  background: radial-gradient(circle at 80% 20%, rgba(255, 77, 255, .33), transparent 45%), linear-gradient(160deg, #060a24, #22104a); box-shadow: 0 0 18px rgba(125, 249, 255, .25); }
+.future-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(125, 249, 255, .2) 45%, rgba(255, 77, 255, .2) 55%, transparent 70%); }
+.future-hero .fh-orb { position: absolute; right: -24px; bottom: -36px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(125, 249, 255, .55); box-shadow: 0 0 30px rgba(125, 249, 255, .4); }
+.future-hero .fh-orb::before { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 2px dashed rgba(255, 77, 255, .6); }
+.future-hero .fh-tag { display: inline-block; font: 700 11px "Orbitron", sans-serif; letter-spacing: .15em; padding: 3px 8px; border-radius: 6px; color: #7df9ff; background: rgba(125, 249, 255, .13); border: 1px solid #7df9ff; }
+.future-hero h1 { position: relative; margin: 8px 0 6px; font: 900 44px/1 "Orbitron", "Barlow Condensed", sans-serif; color: #fff; text-shadow: 0 0 12px #7df9ff, 0 0 24px #ff4dff; }
+.future-hero p { position: relative; margin: 0; font-size: 15px; line-height: 1.35; max-width: 74%; }
