@@ -100,3 +100,24 @@ EVENTS.push(
     ],
   },
 );
+
+// ---------- KICK-Karten im 2100-Stil ----------
+function futureCard(v) {
+  const sp = v.special, y = v.year || (S ? S.year : FUTURE_YEAR);
+  const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
+  const card = (cls, top, bot, icon = '', style = '') => `<div class="vg-card r-card f-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${icon ? `<span class="f-ico">${icon}</span>` : ''}<span class="r-top">${esc(top)}</span><b>${v.rating}</b><small>${pos}</small><span class="r-bot">${esc(bot)}</span></div>`;
+  if (!sp) return card('f-holo', `NEURO-KICK ${y}`, 'BASISKARTE', '', '--a:#7df9ff');
+  if (sp === 'rttf') return card('f-crystal', 'ULTRA CL', `SIEGER ${y}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
+  if (sp === 'rttf-el') return card('f-glitch', 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
+  if (sp === 'rttf-ecl') return card('f-orbit', 'ORBIT LEAGUE', 'SIEGER', '🛸', '--a:#39ff88;--b:#0b4a3a');
+  if (sp === 'rttf-afc') return card('f-orbit', 'ASIEN-CUP', 'SIEGER', '🏆', '--a:#e3a21a;--b:#3a0d4a');
+  if (sp === 'wm') return card('f-orbit', `WELT-CUP ${y}`, 'WELTMEISTER', '🌍', '--a:#ffd200;--b:#0a3a8a');
+  if (sp === 'euro') return card('f-crystal', `EURO ${y}`, 'EUROPAMEISTER', '⭐', '--a:#001a6b;--b:#0033cc;--c:#ffd200');
+  if (sp === 'cont') return card('f-crystal', String(v.contTitle || 'Turnier').replace(/-Sieger$/, '').toUpperCase(), 'TURNIERSIEGER', '🏆', '--a:#0a5a2a;--b:#0a9a4a;--c:#ffd200');
+  if (sp === 'ballon') return card('f-crown', "BALLON D'OR", 'QUANTUM', '⚽');
+  if (sp === 'toty') return card('f-glitch', 'TEAM DES JAHRES', `ELF ${y}`, '✦', '--a:#ff4dff;--b:#7df9ff');
+  if (sp === 'potm') { const [a, b, c] = RETRO_LEAGUE_COLORS[v.league] || ['#0c5a43', '#1fa37a', '#ffffff']; return card('f-crystal', String(v.leagueName || 'LIGA').toUpperCase(), 'MEISTER', '🥇', `--a:${a};--b:${b};--c:${c}`); }
+  if (sp === 'cup') return card('f-chip', String(v.leagueName || 'POKAL').toUpperCase(), 'POKALSIEGER', '🏆', '--a:#c0c8d8');
+  if (sp === 'icon') return card('f-glitch', 'HALL OF FAME', 'IKONE', '👑', '--a:#ffd200;--b:#ff2d95');
+  return card('f-holo', `NEURO-KICK ${y}`, 'SONDERKARTE', '', '--a:#ff4dff');
+}

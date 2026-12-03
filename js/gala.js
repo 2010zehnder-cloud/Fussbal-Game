@@ -85,11 +85,11 @@ function videoGameRating() {
   const special = wm ? 'wm' : ballon ? 'ballon' : cont ? (cont.startsWith('Europameister') ? 'euro' : 'cont') : toty ? 'toty' : rttf ? 'rttf' : afc ? 'rttf-afc' : el ? 'rttf-el' : ecl ? 'rttf-ecl' : champ ? 'potm' : cupL ? 'cup' : null;
   const bonus = { wm: 3, ballon: 3, euro: 2, cont: 2, toty: 2, rttf: 2, 'rttf-afc': 2, 'rttf-el': 2, 'rttf-ecl': 1, potm: 1, cup: 1 }[special] || 0;
   S.vg = { rating: Math.min(99, r + bonus), base: r, special, contTitle: cont ? cont.replace(/ \d{4}$/, '') : null, league: champ ? champ.id : special === 'cup' ? cupL.country : null, leagueName: champ ? champ.name : special === 'cup' ? cupL.cup : null,
-    year: S.year, old, reacted: false, title: `KICK ${String((S.year + 1) % 100).padStart(2, '0')}`, ...(isRetro() ? { retro: true } : {}) };
+    year: S.year, old, reacted: false, title: `KICK ${String((S.year + 1) % 100).padStart(2, '0')}`, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) };
   // Sonderkarten im Karten-Album sammeln
   if (special) {
     S.cardAlbum = (S.cardAlbum || []).filter(c => c.year !== S.year || c.special === 'icon');
-    S.cardAlbum.push({ special, rating: S.vg.rating, year: S.year, league: S.vg.league, leagueName: S.vg.leagueName, contTitle: S.vg.contTitle, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}) });
+    S.cardAlbum.push({ special, rating: S.vg.rating, year: S.year, league: S.vg.league, leagueName: S.vg.leagueName, contTitle: S.vg.contTitle, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) });
   }
 }
 
@@ -124,6 +124,8 @@ const CL_STARBALL = [[0, 1], [0.55, 6], [0.95, 10]].flatMap(([r, n]) => Array.fr
 function vgCard(v) {
   // Im 1990-Modus Karten im 90er-Stil
   if (v.retro || (v.retro === undefined && isRetro())) return retroCard(v);
+  // Im 2100-Modus futuristische Karten
+  if (v.future || (v.future === undefined && !v.retro && isFuture())) return futureCard(v);
   const sp = v.special;
   const cls = sp === 'cup' ? `cup cup-${CUP_COUNTRIES.includes(v.league) ? v.league : 'other'}` : sp === 'potm' ? `potm potm-${POTM_LEAGUES.includes(v.league) ? v.league : 'other'}` : sp && sp.startsWith('rttf-') ? `rttf ${sp}` : sp || 'base';
   return `<div class="vg-card ${cls}">
@@ -238,7 +240,7 @@ function medicalCheck(o) {
 function awardIconCard() {
   if (!S.player || (S.cardAlbum || []).some(c => c.special === 'icon')) return;
   if (!['G.O.A.T.', 'Legende'].includes(legacy()[1])) return;
-  S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}) }];
+  S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) }];
   toast('🃏 Du bekommst eine Ikonen-Karte!');
 }
 

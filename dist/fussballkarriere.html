@@ -970,6 +970,36 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .future-hero h1 { position: relative; margin: 8px 0 6px; font: 900 44px/1 "Orbitron", "Barlow Condensed", sans-serif; color: #fff; text-shadow: 0 0 12px #7df9ff, 0 0 24px #ff4dff; }
 .future-hero p { position: relative; margin: 0; font-size: 15px; line-height: 1.35; max-width: 74%; }
 
+/* KICK-Karten im 2100-Stil */
+.vg-card.f-card { color: #fff; }
+.vg-card.f-card b { font: 900 25px/1 "Orbitron", var(--font-display); margin-top: 2px; }
+.vg-card.f-card small { font: 700 9px/1 "Orbitron", var(--font-display); margin-top: 3px; }
+.f-card .r-top, .f-card .r-bot { font: 700 5px/1 "Orbitron", var(--font-display); letter-spacing: .2px; }
+.f-card .f-ico { position: absolute; z-index: 2; left: 0; right: 0; bottom: 15px; text-align: center; font-size: 13px; line-height: 1; }
+.f-holo { background: linear-gradient(150deg, #0b1030, #2a0f55); border: 1.5px solid var(--a); box-shadow: 0 0 10px var(--a) inset, 0 4px 12px rgba(0,0,0,.3); }
+.f-holo .r-l { background: linear-gradient(120deg, transparent 25%, rgba(255,255,255,.2) 40%, rgba(255,77,255,.2) 50%, rgba(125,249,255,.2) 60%, transparent 75%); }
+.f-holo b { color: var(--a); text-shadow: 0 0 8px var(--a); }
+.f-crystal { background: linear-gradient(135deg, var(--a) 0 33%, var(--b) 33% 66%, var(--c) 66%); border-radius: 4px;
+  clip-path: polygon(50% 0, 100% 10%, 100% 90%, 50% 100%, 0 90%, 0 10%); }
+.f-crystal .r-l { background: linear-gradient(45deg, transparent 45%, rgba(255,255,255,.35) 50%, transparent 55%); }
+.f-crystal b, .f-crystal small { text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.f-crystal .r-top { top: 9px; } .f-crystal .r-bot { bottom: 9px; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.f-crystal .f-ico { bottom: 18px; }
+.f-glitch { background: #0a0a14; border: 1.5px solid var(--a); }
+.f-glitch .r-l { background: linear-gradient(transparent 30%, var(--a) 30% 32%, transparent 32% 58%, var(--b) 58% 59%, transparent 59%); opacity: .6; }
+.f-glitch b { text-shadow: -2px 0 var(--a), 2px 0 var(--b); }
+.f-orbit { background: radial-gradient(circle at 50% 42%, var(--b), #05030f 70%); border: 1.5px solid var(--a); }
+.f-orbit .r-l { background: radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 80% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 70% 80%, #fff, transparent), radial-gradient(1px 1px at 30% 75%, #fff, transparent); }
+.f-orbit::after { content: ""; position: absolute; left: -14px; right: -14px; top: 26px; height: 32px; border-radius: 50%; border: 1.5px solid var(--a); transform: rotate(-18deg); pointer-events: none; }
+.f-orbit b { text-shadow: 0 0 10px var(--a); }
+.f-crown { background: linear-gradient(#1a0530, #4a0f6a); border: 1.5px solid #ffd200; }
+.f-crown .r-l { background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255,210,0,.1) 0 10deg, transparent 10deg 20deg); }
+.f-crown b { color: #ffd200; text-shadow: 0 0 12px #ffd200; }
+.f-crown .r-top, .f-crown .r-bot { color: #ffe680; }
+.f-chip { background: #0d1117; border: 1.5px solid var(--a); clip-path: polygon(0 0, 82% 0, 100% 12%, 100% 100%, 18% 100%, 0 88%); border-radius: 0; }
+.f-chip .r-l { background: repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 1px, transparent 1px 8px), repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 8px); }
+.f-chip b { color: var(--a); }
+
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
 <main id="app"></main>
@@ -9440,11 +9470,11 @@ function videoGameRating() {
   const special = wm ? 'wm' : ballon ? 'ballon' : cont ? (cont.startsWith('Europameister') ? 'euro' : 'cont') : toty ? 'toty' : rttf ? 'rttf' : afc ? 'rttf-afc' : el ? 'rttf-el' : ecl ? 'rttf-ecl' : champ ? 'potm' : cupL ? 'cup' : null;
   const bonus = { wm: 3, ballon: 3, euro: 2, cont: 2, toty: 2, rttf: 2, 'rttf-afc': 2, 'rttf-el': 2, 'rttf-ecl': 1, potm: 1, cup: 1 }[special] || 0;
   S.vg = { rating: Math.min(99, r + bonus), base: r, special, contTitle: cont ? cont.replace(/ \d{4}$/, '') : null, league: champ ? champ.id : special === 'cup' ? cupL.country : null, leagueName: champ ? champ.name : special === 'cup' ? cupL.cup : null,
-    year: S.year, old, reacted: false, title: `KICK ${String((S.year + 1) % 100).padStart(2, '0')}`, ...(isRetro() ? { retro: true } : {}) };
+    year: S.year, old, reacted: false, title: `KICK ${String((S.year + 1) % 100).padStart(2, '0')}`, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) };
   // Sonderkarten im Karten-Album sammeln
   if (special) {
     S.cardAlbum = (S.cardAlbum || []).filter(c => c.year !== S.year || c.special === 'icon');
-    S.cardAlbum.push({ special, rating: S.vg.rating, year: S.year, league: S.vg.league, leagueName: S.vg.leagueName, contTitle: S.vg.contTitle, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}) });
+    S.cardAlbum.push({ special, rating: S.vg.rating, year: S.year, league: S.vg.league, leagueName: S.vg.leagueName, contTitle: S.vg.contTitle, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) });
   }
 }
 
@@ -9479,6 +9509,8 @@ const CL_STARBALL = [[0, 1], [0.55, 6], [0.95, 10]].flatMap(([r, n]) => Array.fr
 function vgCard(v) {
   // Im 1990-Modus Karten im 90er-Stil
   if (v.retro || (v.retro === undefined && isRetro())) return retroCard(v);
+  // Im 2100-Modus futuristische Karten
+  if (v.future || (v.future === undefined && !v.retro && isFuture())) return futureCard(v);
   const sp = v.special;
   const cls = sp === 'cup' ? `cup cup-${CUP_COUNTRIES.includes(v.league) ? v.league : 'other'}` : sp === 'potm' ? `potm potm-${POTM_LEAGUES.includes(v.league) ? v.league : 'other'}` : sp && sp.startsWith('rttf-') ? `rttf ${sp}` : sp || 'base';
   return `<div class="vg-card ${cls}">
@@ -9593,7 +9625,7 @@ function medicalCheck(o) {
 function awardIconCard() {
   if (!S.player || (S.cardAlbum || []).some(c => c.special === 'icon')) return;
   if (!['G.O.A.T.', 'Legende'].includes(legacy()[1])) return;
-  S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}) }];
+  S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) }];
   toast('🃏 Du bekommst eine Ikonen-Karte!');
 }
 
@@ -10830,5 +10862,26 @@ EVENTS.push(
     ],
   },
 );
+
+// ---------- KICK-Karten im 2100-Stil ----------
+function futureCard(v) {
+  const sp = v.special, y = v.year || (S ? S.year : FUTURE_YEAR);
+  const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
+  const card = (cls, top, bot, icon = '', style = '') => `<div class="vg-card r-card f-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${icon ? `<span class="f-ico">${icon}</span>` : ''}<span class="r-top">${esc(top)}</span><b>${v.rating}</b><small>${pos}</small><span class="r-bot">${esc(bot)}</span></div>`;
+  if (!sp) return card('f-holo', `NEURO-KICK ${y}`, 'BASISKARTE', '', '--a:#7df9ff');
+  if (sp === 'rttf') return card('f-crystal', 'ULTRA CL', `SIEGER ${y}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
+  if (sp === 'rttf-el') return card('f-glitch', 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
+  if (sp === 'rttf-ecl') return card('f-orbit', 'ORBIT LEAGUE', 'SIEGER', '🛸', '--a:#39ff88;--b:#0b4a3a');
+  if (sp === 'rttf-afc') return card('f-orbit', 'ASIEN-CUP', 'SIEGER', '🏆', '--a:#e3a21a;--b:#3a0d4a');
+  if (sp === 'wm') return card('f-orbit', `WELT-CUP ${y}`, 'WELTMEISTER', '🌍', '--a:#ffd200;--b:#0a3a8a');
+  if (sp === 'euro') return card('f-crystal', `EURO ${y}`, 'EUROPAMEISTER', '⭐', '--a:#001a6b;--b:#0033cc;--c:#ffd200');
+  if (sp === 'cont') return card('f-crystal', String(v.contTitle || 'Turnier').replace(/-Sieger$/, '').toUpperCase(), 'TURNIERSIEGER', '🏆', '--a:#0a5a2a;--b:#0a9a4a;--c:#ffd200');
+  if (sp === 'ballon') return card('f-crown', "BALLON D'OR", 'QUANTUM', '⚽');
+  if (sp === 'toty') return card('f-glitch', 'TEAM DES JAHRES', `ELF ${y}`, '✦', '--a:#ff4dff;--b:#7df9ff');
+  if (sp === 'potm') { const [a, b, c] = RETRO_LEAGUE_COLORS[v.league] || ['#0c5a43', '#1fa37a', '#ffffff']; return card('f-crystal', String(v.leagueName || 'LIGA').toUpperCase(), 'MEISTER', '🥇', `--a:${a};--b:${b};--c:${c}`); }
+  if (sp === 'cup') return card('f-chip', String(v.leagueName || 'POKAL').toUpperCase(), 'POKALSIEGER', '🏆', '--a:#c0c8d8');
+  if (sp === 'icon') return card('f-glitch', 'HALL OF FAME', 'IKONE', '👑', '--a:#ffd200;--b:#ff2d95');
+  return card('f-holo', `NEURO-KICK ${y}`, 'SONDERKARTE', '', '--a:#ff4dff');
+}
 
 </script>
