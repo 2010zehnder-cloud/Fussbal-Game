@@ -11,7 +11,7 @@ function trophyLook(name) {
   if (/Jaschin/.test(name)) return ['🧤', 'gold'];
   if (/Spieler der Saison/.test(name)) return ['🎖️', 'silver'];
   if (/Weltmeister|Europameister|Copa-América|Afrikameister|Asienmeister|Gold-Cup|CONCACAF-Meister/.test(name)) return ['🌍', 'gold'];
-  if (/Champions|Europa|Conference|Libertadores|CONCACAF|Klub-WM/.test(name)) return ['🏆', 'gold'];
+  if (/Champions|Europa|Conference|Libertadores|CONCACAF|Klub-WM|UEFA-Pokal/.test(name)) return ['🏆', 'gold'];
   if (/Meister$/.test(name)) return ['🏆', 'silver'];
   return ['🏆', 'bronze'];
 }
@@ -65,6 +65,17 @@ const TROPHY_SVG = {
     <rect x="34" y="6" width="6" height="24" rx="3" fill="url(#tg-gold)"/><rect x="41" y="11" width="5.5" height="20" rx="2.75" fill="url(#tg-gold)"/>
     <path d="M20 24 H46.5 V42 C46.5 48 41 51 33 51 C25 51 20 47 20 41 Z" fill="url(#tg-gold)" stroke="#94660f"/>
     <path d="M21 34 C14 30 11 22 15 20 C18 19 21 26 24 30 Z" fill="url(#tg-gold)" stroke="#94660f"/>`,
+  // 1990-Modus: Europapokal der Pokalsieger (schlanker Pokal auf hohem Fuß)
+  cwc: `${BASE}<path d="M30.5 49 L31 31 H33 L33.5 49 Z" fill="url(#tg-silver)"/><circle cx="32" cy="39" r="2.6" fill="url(#tg-silver)" stroke="#00000033"/>
+    <path d="M23 6 H41 C41 18 37.5 27 32 31 C26.5 27 23 18 23 6 Z" fill="url(#tg-silver)" stroke="#00000033"/>
+    <path d="M23.5 9 C15 8 15 21 26 22 M40.5 9 C49 8 49 21 38 22" fill="none" stroke="url(#tg-silver)" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="25" y="14" width="14" height="2.2" rx="1" fill="#2f5fc8" opacity=".8"/><ellipse cx="32" cy="6" rx="9" ry="1.8" fill="#fff" opacity=".7"/>`,
+  // 1990-Modus: EM-Pokal vor 2008 mit Marmorsockel
+  euroold: `<rect x="19" y="49" width="26" height="12" rx="1.5" fill="#1f3d2b"/><path d="M21 52 L29 58 M33 51 L41 59 M38 51 L44 55" stroke="#6fa383" stroke-width="1" opacity=".8"/>
+    <rect x="29" y="43" width="6" height="7" fill="url(#tg-silver)"/>
+    <path d="M22 8 H42 L40.5 13 C40.5 26 38.5 38 32 43 C25.5 38 23.5 26 23.5 13 Z" fill="url(#tg-silver)" stroke="#00000033"/>
+    <path d="M23.5 13 C16 13 16 24 24.5 26 M40.5 13 C48 13 48 24 39.5 26" fill="none" stroke="url(#tg-silver)" stroke-width="2.5"/>
+    <ellipse cx="32" cy="8" rx="10" ry="1.9" fill="#fff" opacity=".6"/>`,
   medal: m => `<path d="M20 3 H30 L36 24 H26 Z" fill="#c8342f"/><path d="M44 3 H34 L28 24 H38 Z" fill="#2f5fc8"/>
     <circle cx="32" cy="40" r="17" fill="url(#tg-${m})" stroke="#00000040"/><circle cx="32" cy="40" r="12" fill="none" stroke="#00000030"/>
     <path d="M32 31 L34.6 37.2 L41.2 37.6 L36.1 41.8 L37.8 48.2 L32 44.6 L26.2 48.2 L27.9 41.8 L22.8 37.6 L29.4 37.2 Z" fill="#fff" opacity=".85"/>`,
@@ -77,7 +88,12 @@ function trophyType(name) {
   if (/Golden Boy/.test(name)) return 'medal-gold';
   if (/Spieler der Saison/.test(name)) return 'medal-silver';
   if (/Weltmeister|Klub-WM/.test(name)) return 'worldcup';
-  if (/Europameister/.test(name)) return 'euro-silver';
+  // 1990-Modus: der EM-Pokal vor 2008 stand auf einem Marmorsockel
+  if (/Europameister/.test(name)) return typeof isRetro === 'function' && isRetro() ? 'euroold' : 'euro-silver';
+  // Alte Europapokale: Landesmeister = Henkelpott, Pokalsieger-Pokal, UEFA-Pokal = Pokal der Europa League
+  if (/Landesmeister/.test(name)) return 'bigears';
+  if (/der Pokalsieger/.test(name)) return 'cwc';
+  if (/UEFA-Pokal/.test(name)) return 'europa';
   if (/Copa-América|Afrikameister|Asienmeister|Gold-Cup|Libertadores|CONCACAF/.test(name)) return 'euro-gold';
   if (/Champions/.test(name)) return 'bigears';
   if (/Conference/.test(name)) return 'conference';
