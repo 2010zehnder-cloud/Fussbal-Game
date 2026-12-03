@@ -971,7 +971,7 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .vg-card.f-card small { font: 700 9px/1 "Orbitron", var(--font-display); margin-top: 3px; }
 .f-card .r-top, .f-card .r-bot { font: 700 5px/1 "Orbitron", var(--font-display); letter-spacing: .2px; }
 .f-card .f-ico { position: absolute; z-index: 2; left: 0; right: 0; bottom: 15px; text-align: center; font-size: 13px; line-height: 1; }
-.f-holo { background: linear-gradient(150deg, #0b1030, #2a0f55); border: 1.5px solid var(--a); box-shadow: 0 0 10px var(--a) inset, 0 4px 12px rgba(0,0,0,.3); }
+.f-holo { background: linear-gradient(150deg, var(--bg1, #0b1030), var(--bg2, #2a0f55)); border: 1.5px solid var(--a); box-shadow: 0 0 10px var(--a) inset, 0 4px 12px rgba(0,0,0,.3); }
 .f-holo .r-l { background: linear-gradient(120deg, transparent 25%, rgba(255,255,255,.2) 40%, rgba(255,77,255,.2) 50%, rgba(125,249,255,.2) 60%, transparent 75%); }
 .f-holo b { color: var(--a); text-shadow: 0 0 8px var(--a); }
 .f-crystal { background: linear-gradient(135deg, var(--a) 0 33%, var(--b) 33% 66%, var(--c) 66%); border-radius: 4px;
@@ -992,5 +992,18 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .f-crown b { color: #ffd200; text-shadow: 0 0 12px #ffd200; }
 .f-crown .r-top, .f-crown .r-bot { color: #ffe680; }
 .f-chip { background: #0d1117; border: 1.5px solid var(--a); clip-path: polygon(0 0, 82% 0, 100% 12%, 100% 100%, 18% 100%, 0 88%); border-radius: 0; }
-.f-chip .r-l { background: repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 1px, transparent 1px 8px), repeating-linear-gradient(0deg, rgba(255,255,255,.08) 0 1px, transparent 1px 8px); }
+.f-chip .r-l { background: repeating-linear-gradient(90deg, var(--g, rgba(255,255,255,.08)) 0 1px, transparent 1px 8px), repeating-linear-gradient(0deg, var(--g, rgba(255,255,255,.08)) 0 1px, transparent 1px 8px); }
 .f-chip b { color: var(--a); }
+
+/* KICK-Karten Südamerika 2100 */
+.f-galaxy { border: 1.5px solid #ffd200;
+  background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.4) 0 3%, transparent 12%), conic-gradient(from 0deg at 50% 42%, #0a3a1a, #ffd200, #0a3a1a, #009c3b, #0a1a40, #ffd200, #0a3a1a); }
+.f-galaxy .r-l { background: radial-gradient(1px 1px at 15% 20%, #fff, transparent), radial-gradient(1px 1px at 85% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 75% 85%, #fff, transparent), radial-gradient(circle at 50% 42%, transparent 30%, rgba(0,0,0,.5) 75%); }
+.f-galaxy b, .f-galaxy small, .f-galaxy .r-top, .f-galaxy .r-bot { text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.f-andes { border: 1.5px solid #fff; background: linear-gradient(#ff8a3d, #ffcf6b 45%, #2a1a4a 45%); }
+.f-andes .r-l { background: linear-gradient(135deg, transparent 52%, #3a2a6a 52%) 0 100% / 60% 55% no-repeat, linear-gradient(225deg, transparent 52%, #2a1f55 52%) 100% 100% / 70% 65% no-repeat; }
+.f-andes b, .f-andes small, .f-andes .r-top { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.f-planets { border: 1.5px solid #7df9ff;
+  background: radial-gradient(circle at 30% 38%, #2fa8ff 0 17%, transparent 18%), radial-gradient(circle at 70% 58%, #ffd200 0 17%, transparent 18%), #05030f; }
+.f-planets::after { content: ""; position: absolute; left: -8px; right: -8px; top: 34px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); transform: rotate(-20deg); pointer-events: none; }
+.f-planets b { text-shadow: 0 0 8px #000, 0 0 3px #000; }

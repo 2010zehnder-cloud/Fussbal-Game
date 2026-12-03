@@ -107,6 +107,13 @@ function futureCard(v) {
   const pos = esc(v.pos || (S && S.player ? S.player.pos : ''));
   const card = (cls, top, bot, icon = '', style = '') => `<div class="vg-card r-card f-card ${cls}"${style ? ` style="${style}"` : ''}><span class="r-l"></span>${icon ? `<span class="f-ico">${icon}</span>` : ''}<span class="r-top">${esc(top)}</span><b>${v.rating}</b><small>${pos}</small><span class="r-bot">${esc(bot)}</span></div>`;
   if (!sp) return card('f-holo', `NEURO-KICK ${y}`, 'BASISKARTE', '', '--a:#7df9ff');
+  // Südamerika: eigene Karten für Copa Galáctica, Copa Cóndor, Global CL, Superliga und Copa Continental
+  const won = t => S && S.titles && S.titles.includes(`${t} (${seasonLabel(y - 1)})`);
+  if (sp === 'rttf' && (isGlobalYear(y - 1) || won('Global-Champions-League-Sieger'))) return card('f-planets', 'GLOBAL CL', `SIEGER ${y - 1}`, '🌍');
+  if (sp === 'rttf' && won('Copa-Galáctica-Sieger')) return card('f-galaxy', 'COPA GALÁCTICA', `SIEGER ${y - 1}`, '🏆');
+  if (sp === 'rttf-el' && won('Copa-Cóndor-Sieger')) return card('f-andes', 'COPA CÓNDOR', 'SIEGER', '🦅');
+  if (sp === 'potm' && v.league === 'sud') return card('f-holo', 'SUPERLIGA', 'MEISTER', '🥇', '--a:#ffd200;--bg1:#0a3a1a;--bg2:#05030f');
+  if (sp === 'cup' && v.league === 'sud') return card('f-chip', 'COPA CONTINENTAL', 'POKALSIEGER', '🏆', '--a:#ffd200;--g:rgba(57,255,136,.14)');
   if (sp === 'rttf') return card('f-crystal', isGlobalYear(y - 1) ? 'GLOBAL CL' : S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA GALÁCTICA' : 'ULTRA CL', `SIEGER ${y - 1}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
   if (sp === 'rttf-el') return card('f-glitch', S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA CÓNDOR' : 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
   if (sp === 'rttf-ecl') return card('f-orbit', 'ORBIT LEAGUE', 'SIEGER', '🛸', '--a:#39ff88;--b:#0b4a3a');
