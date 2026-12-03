@@ -9,7 +9,7 @@ const NATION_ISO = {
   'Ukraine': 'UA', 'Schweden': 'SE', 'Tschechien': 'CZ', 'Griechenland': 'GR', 'Ungarn': 'HU', 'Albanien': 'AL',
   'Bosnien und Herzegowina': 'BA', 'Kosovo': 'XK', 'Argentinien': 'AR', 'Brasilien': 'BR', 'Uruguay': 'UY', 'Kolumbien': 'CO',
   'Ecuador': 'EC', 'Marokko': 'MA', 'Senegal': 'SN', 'Nigeria': 'NG', 'Elfenbeinküste': 'CI', 'Ghana': 'GH', 'Ägypten': 'EG',
-  'Kamerun': 'CM', 'Japan': 'JP', 'Südkorea': 'KR', 'Iran': 'IR', 'Australien': 'AU', 'Saudi-Arabien': 'SA', 'USA': 'US', 'Mexiko': 'MX', 'Kanada': 'CA',
+  'Kamerun': 'CM', 'Japan': 'JP', 'Irland': 'IE', 'Rumänien': 'RO', 'Bulgarien': 'BG', 'Chile': 'CL', 'Paraguay': 'PY', 'Russland': 'RU', 'Südkorea': 'KR', 'Iran': 'IR', 'Australien': 'AU', 'Saudi-Arabien': 'SA', 'USA': 'US', 'Mexiko': 'MX', 'Kanada': 'CA',
 };
 function flagOf(nation) {
   if (nation === 'England') return '🏴󠁧󠁢󠁥󠁮󠁧󠁿';
