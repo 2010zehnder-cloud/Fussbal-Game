@@ -114,7 +114,8 @@ function socialSeason(res) {
   const before = so.followers;
   addFollowers({ mul: 1 + (p.popularity - 35) / 150 + res.titles.length * 0.08 + (res.goals >= 20 ? 0.1 : 0), add: Math.exp((p.rating - 60) / 8) * 300 });
   const diffF = so.followers - before;
-  if (Math.abs(diffF) > 1000) res.lines.push(pressEra() ? `📰 Presse: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Fans (jetzt ${fmtFollowers(so.followers)}).` : `📱 Social Media: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
+  if (Math.abs(diffF) > 1000 && isFuture()) res.lines.push(`🧠 Neuro-Feed: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
+  else if (Math.abs(diffF) > 1000) res.lines.push(pressEra() ? `📰 Presse: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Fans (jetzt ${fmtFollowers(so.followers)}).` : `📱 Social Media: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
 }
 function shitstorm() {
   addFollowers({ mul: 0.88 });
@@ -125,7 +126,7 @@ function renderSocial() {
   const so = social();
   const dealSum = Math.round(clamp(so.followers / 1e6 * 0.15, 0, 20) * 1000) / 1000;
   return `
-    <h3>📱 Social Media · ${fmtFollowers(so.followers)} Follower</h3>
+    <h3>${isFuture() ? '🧠 Neuro-Feed' : '📱 Social Media'} · ${fmtFollowers(so.followers)} Follower</h3>
     <div class="lifeacts">
       ${actBtn('postTraining', 'Trainingsvideo posten', 'Sicher, bringt Follower', () => { addFollowers({ mul: 1.06, add: 300 }); return 'Die Fans lieben deinen Einsatz.' + mod({ popularity: 1 }); })}
       ${actBtn('postLuxury', 'Luxus-Post', 'Viele Follower, etwas riskant', () => {

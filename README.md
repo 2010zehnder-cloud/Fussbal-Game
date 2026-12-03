@@ -118,6 +118,8 @@ Internationale Wettbewerbe: Champions League, Europa League, Copa Libertadores, 
 - `js/vielfalt.js` – mehr Abwechslung: neue Ereignisse, neue Spielszenen, Geschichten über mehrere Saisons und Interviews
 - `js/retro.js`: 1990-Modus mit den Ligen, Vereinen, Nationalmannschaften und Wettbewerben von damals; die Geschichte läuft mit (Premier League, Champions League, Wiedervereinigung, Zerfall von Ländern)
 - `js/retro_extra.js`: Spielszenen und Ereignisse aus der Zeit für den 1990-Modus (Rückpass, Grätsche von hinten, Libero, Silvester 1999, Euro-Einführung …)
+- `js/future.js`: 2100-Modus mit Fusionen, neuen Vereinen, Zukunfts-Wettbewerben, Credits, eigenen Herausforderungen und eigenem Bereich
+- `js/future_extra.js`: Spielszenen und Ereignisse der Zukunft (Robo-Schiri, KI-Co-Trainer, Bionik, Hyperloop, Hologramm-Fans)
 - `js/variety.js` – Geschichten, Karrierephasen, Saison-Themen, Weltereignisse, seltene Momente, Szenen-Abwechslung
 - `js/career.js` – Saisonziele, Traumverein, Nationalmannschaft, Social Media, Wohnort, Haustiere, Reha, Gericht
 - `js/game.js` – Spiellogik und Oberfläche

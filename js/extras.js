@@ -442,12 +442,12 @@ function renderRecords(era = null) {
   seedRecordsFromHof(rec, era);
   saveRecords(rec, era);
   const rows = RECORDS.filter(([k]) => rec[k]);
-  if (!rows.length) return era ? `<section class="card"><details><summary>📖 Rekordbuch 1990 · noch keine Rekorde</summary></details></section>` : '';
+  if (!rows.length) return era ? `<section class="card"><details><summary>📖 Rekordbuch ${era} · noch keine Rekorde</summary></details></section>` : '';
   return `
   <section class="card">
-    <details><summary>📖 Rekordbuch${era ? ' 1990' : ''} · ${rows.length} Rekorde</summary>
-      <p class="muted small">Deine Bestwerte über alle ${era ? '1990er-' : ''}Karrieren. Wer knackt den Rekord?</p>
-      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(era && k === 'followers' ? 'Größte Fangemeinde' : label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
+    <details><summary>📖 Rekordbuch${era ? ` ${era}` : ''} · ${rows.length} Rekorde</summary>
+      <p class="muted small">Deine Bestwerte über alle ${era ? `${era}er-` : ''}Karrieren. Wer knackt den Rekord?</p>
+      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(era === '1990' && k === 'followers' ? 'Größte Fangemeinde' : label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;
 }

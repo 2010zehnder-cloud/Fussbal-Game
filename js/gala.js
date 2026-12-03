@@ -72,8 +72,8 @@ function videoGameRating() {
   const ballon = S.awards.some(a => a.endsWith(last) && a.startsWith("Ballon d'Or"));
   const toty = S.awards.some(a => a.endsWith(last) && a.startsWith('Spieler der Saison'));
   const rttf = S.titles.some(t => t.endsWith(last) && isCLTitle(t));
-  const el = S.titles.some(t => t.endsWith(last) && /^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t));
-  const ecl = S.titles.some(t => t.endsWith(last) && /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t));
+  const el = S.titles.some(t => t.endsWith(last) && /^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t));
+  const ecl = S.titles.some(t => t.endsWith(last) && /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t));
   const afc = S.titles.some(t => t.endsWith(last) && /^AFC[- ]Champions[- ]League/.test(t));
   // Turniere mit der Nationalmannschaft werden mit der Jahreszahl des Sommers gespeichert (z. B. „Weltmeister 2034“)
   const wm = S.titles.includes(`Weltmeister ${S.year}`);

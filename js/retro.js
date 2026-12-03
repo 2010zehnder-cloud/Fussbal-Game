@@ -186,6 +186,7 @@ const COMP_TITLES = {
 };
 
 let eraApplied = 'now';
+const ERA_ICON = { '1990': '📼', '2100': '🚀' };
 const isRetro = () => !!(S && S.era === '1990');
 const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -193,17 +194,19 @@ const clone = x => JSON.parse(JSON.stringify(x));
 function applyEra(era) {
   if (era === eraApplied) return;
   eraApplied = era;
-  const retro = era === '1990';
-  LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : ERA_MODERN.leagues));
-  NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from) : ERA_MODERN.nations));
+  const retro = era === '1990', future = era === '2100';
+  LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : future ? FUTURE_LEAGUES : ERA_MODERN.leagues));
+  NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from)
+    : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })) : ERA_MODERN.nations));
   Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
+  if (future) futureComps();
   delete PROMOTION.down;
 }
 
 // Jedes Jahr: Namen, Europapokal-Plätze, Länder und Vereine passend zur Geschichte
 function syncEra() {
   if (!S || !S.player || S.phase === 'create') { applyEra(S && S.era ? S.era : S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
-  applyEra(S.era === '1990' ? '1990' : 'now');
+  applyEra(S.era === '1990' || S.era === '2100' ? S.era : 'now');
   if (!isRetro()) return;
   const y = S.year, summer = y + 1;
   const L = id => leagueById(id);
@@ -353,8 +356,8 @@ function renderRetroHome() {
     <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
   ${renderSlots('1990')}
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div></section>
-  ${renderPrestige(true)}
-  ${renderChallenges(true)}
+  ${renderPrestige('1990')}
+  ${renderChallenges('1990')}
   ${renderHallOfFame('1990')}
   ${renderRecords('1990')}`;
 }
@@ -373,7 +376,7 @@ const ERA_WORDS = [
   [/ein Selfie machen/g, 'ein Autogramm geben'], [/Selfies?/g, 'Autogramm'],
   [/Handys/g, 'Telefone'], [/Handy/g, 'Telefon'], [/WhatsApp/g, 'Brief'], [/Smartphone/g, 'Telefon'],
 ];
-const eraText = s => (typeof s === 'string' && pressEra() ? ERA_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : s);
+const eraText = s => (typeof s !== 'string' ? s : pressEra() ? ERA_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : futureText(s));
 
 function renderPress() {
   const so = social();

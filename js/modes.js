@@ -328,7 +328,7 @@ const CHALLENGES = [
   { id: 'worldclass', level: 'Schwer', name: 'Weltklasse im Weltklasse-Modus', text: "Gewinne den Ballon d'Or im Schwierigkeitsgrad Weltklasse.", nation: 'Deutschland', pos: 'ST', club: null, age: 17, rating: 52, diff: 'world', test: () => S.diff === 'world' && S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'fifty', level: 'Schwer', name: 'Die 50-Tore-Saison', text: 'Schieße in einer einzigen Saison mindestens 50 Tore.', nation: 'Norwegen', pos: 'ST', club: null, age: 17, rating: 53, test: () => S.history.some(h => !h.youth && h.goals >= 50) },
   { id: 'napoleon', level: 'Schwer', name: 'Napoleon', text: 'Erobere Europa: Gewinne in einer Karriere die Champions League, die Europa League und die Conference League.', nation: 'Frankreich', pos: null, club: null, age: 17, rating: 54,
-    test: () => S.titles.some(isCLTitle) && S.titles.some(t => /^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t)) && S.titles.some(t => /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t)) },
+    test: () => S.titles.some(isCLTitle) && S.titles.some(t => /^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t)) && S.titles.some(t => /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t)) },
   { id: 'defballon', level: 'Schwer', name: 'Die Mauer gewinnt Gold', text: "Gewinne als Innenverteidiger den Ballon d'Or.", nation: 'Italien', pos: 'IV', club: null, age: 17, rating: 54, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'elversberg', level: 'Schwer', name: 'Das Dorf-Double', text: 'Gewinne mit der SV Elversberg in derselben Saison die Deutsche Meisterschaft und den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'SV Elversberg', age: 19, rating: 62,
     test: () => S.history.some(h => h.club === 'SV Elversberg' && S.titles.includes(`Deutscher Meister (${seasonLabel(h.year)})`) && S.titles.includes(`DFB-Pokal-Sieger (${seasonLabel(h.year)})`)) },
@@ -382,11 +382,11 @@ function hasTriple() {
 // Nur Herausforderungen zählen, die es noch gibt
 function doneChallenges() { try { return JSON.parse(localStorage.getItem(CH_KEY) || '[]').filter(id => CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
 // Im 1990-Modus gibt es eigene Herausforderungen
-const challengeList = () => (S && S.era === '1990' ? RETRO_CHALLENGES : CHALLENGES);
+const challengeList = () => (S && S.era === '1990' ? RETRO_CHALLENGES : S && S.era === '2100' ? FUTURE_CHALLENGES : CHALLENGES);
 const findChallenge = id => challengeList().find(c => c.id === id);
 function startChallenge(ch) {
   pendingSlot = SLOT_COUNT;
-  S = { phase: 'create', challenge: ch.id, ...(RETRO_CHALLENGES.includes(ch) ? { era: '1990' } : {}) };
+  S = { phase: 'create', challenge: ch.id, ...(RETRO_CHALLENGES.includes(ch) ? { era: '1990' } : FUTURE_CHALLENGES.includes(ch) ? { era: '2100' } : {}) };
 }
 function applyChallenge(id) {
   const ch = findChallenge(id);
@@ -419,21 +419,22 @@ function checkChallenge() {
   const ch = findChallenge(S.challenge.id);
   if (!ch || !ch.test()) return;
   S.challenge.done = true;
-  const retro = isRetro(), key = retro ? RCH_KEY : CH_KEY;
-  const d = retro ? doneRetroChallenges() : doneChallenges();
+  const era = S.era || null, key = era === '1990' ? RCH_KEY : era === '2100' ? FCH_KEY : CH_KEY;
+  const d = era === '1990' ? doneRetroChallenges() : era === '2100' ? doneFutureChallenges() : doneChallenges();
   if (!d.includes(ch.id)) try { localStorage.setItem(key, JSON.stringify([...d, ch.id])); } catch (e) { /* ignorieren */ }
   toast(`🏅 Herausforderung geschafft: ${ch.name}!`);
   queueFx('fanfare', 'confetti');
 }
 // Reihenfolge und Farben der Schwierigkeitsstufen
 const CHALLENGE_LEVELS = [['Einfach', '🟢', 'good'], ['Mittel', '🟡', 'mid'], ['Schwer', '🔴', 'bad']];
-function renderChallenges(retro = false) {
-  const done = retro ? doneRetroChallenges() : doneChallenges();
-  const all = retro ? RETRO_CHALLENGES : CHALLENGES;
+function renderChallenges(era = null) {
+  const retro = !!era;
+  const done = era === '1990' ? doneRetroChallenges() : era === '2100' ? doneFutureChallenges() : doneChallenges();
+  const all = era === '1990' ? RETRO_CHALLENGES : era === '2100' ? FUTURE_CHALLENGES : CHALLENGES;
   return `
   <section class="card">
-    <details${retro ? ' open' : ''}><summary>🎯 ${retro ? 'Retro-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
-      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen ${retro ? '1990er-' : ''}Spielstand ${SLOT_COUNT}.</p>
+    <details${retro ? ' open' : ''}><summary>🎯 ${era === '1990' ? 'Retro-Herausforderungen' : era === '2100' ? 'Zukunfts-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
+      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ` im Jahr ${era}` : ''}. Sie nutzen ${retro ? `${era}er-` : ''}Spielstand ${SLOT_COUNT}.</p>
       ${CHALLENGE_LEVELS.map(([lv, icon, cls]) => {
         const list = all.filter(ch => ch.level === lv);
         return `<h3 class="ch-level">${icon} ${lv} <span class="muted">· ${list.filter(ch => done.includes(ch.id)).length} von ${list.length}</span></h3>

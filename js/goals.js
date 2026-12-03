@@ -26,8 +26,8 @@ function cardsFromRecord(titles, awards, legacyTitle) {
     if (y) {
       if (isCLTitle(t)) put(y, { special: 'rttf' });
       else if (/^AFC[- ]Champions[- ]League/.test(t)) put(y, { special: 'rttf-afc' });
-      else if (/^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t)) put(y, { special: 'rttf-el' });
-      else if (/^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t)) put(y, { special: 'rttf-ecl' });
+      else if (/^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t)) put(y, { special: 'rttf-el' });
+      else if (/^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t)) put(y, { special: 'rttf-ecl' });
       else {
         const L = LEAGUES.find(l => t.startsWith(`${l.champion} (`));
         const C = LEAGUES.find(l => t.startsWith(`${l.cup}-Sieger (`));
@@ -127,20 +127,26 @@ const PRESTIGE = [
   { id: 'gold', name: 'Gold', icon: '🥇', need: 'Schaffe alle schweren Herausforderungen.', test: d => CHALLENGES.filter(c => c.level === 'Schwer').every(c => d.includes(c.id)) },
   { id: 'diamond', name: 'Diamant', icon: '💎', need: 'Schaffe alle Sammelziele.', test: () => loadCollection().goals.length >= COLLECTION_GOALS.length },
 ];
-// Eigene Prestige-Stufen im 1990-Modus (starten bei null)
-const PRESTIGE_RETRO = [
-  { id: 'bronze', name: 'Bronze', icon: '🥉', need: 'Schaffe alle einfachen Retro-Herausforderungen.', test: d => RETRO_CHALLENGES.filter(c => c.level === 'Einfach').every(c => d.includes(c.id)) },
-  { id: 'silver', name: 'Silber', icon: '🥈', need: 'Schaffe alle mittleren Retro-Herausforderungen.', test: d => RETRO_CHALLENGES.filter(c => c.level === 'Mittel').every(c => d.includes(c.id)) },
-  { id: 'gold', name: 'Gold', icon: '🥇', need: 'Schaffe alle schweren Retro-Herausforderungen.', test: d => RETRO_CHALLENGES.filter(c => c.level === 'Schwer').every(c => d.includes(c.id)) },
-  { id: 'diamond', name: 'Diamant', icon: '💎', need: 'Beende eine 1990er-Karriere als G.O.A.T.', test: () => loadHallOfFame().some(e => e.era && e.title === 'G.O.A.T.') },
+// Eigene Prestige-Stufen im 1990- und im 2100-Modus (starten bei null)
+const eraPrestige = (era, list) => [
+  { id: 'bronze', name: 'Bronze', icon: '🥉', need: `Schaffe alle einfachen ${era}er-Herausforderungen.`, test: d => list().filter(c => c.level === 'Einfach').every(c => d.includes(c.id)) },
+  { id: 'silver', name: 'Silber', icon: '🥈', need: `Schaffe alle mittleren ${era}er-Herausforderungen.`, test: d => list().filter(c => c.level === 'Mittel').every(c => d.includes(c.id)) },
+  { id: 'gold', name: 'Gold', icon: '🥇', need: `Schaffe alle schweren ${era}er-Herausforderungen.`, test: d => list().filter(c => c.level === 'Schwer').every(c => d.includes(c.id)) },
+  { id: 'diamond', name: 'Diamant', icon: '💎', need: `Beende eine ${era}er-Karriere als G.O.A.T.`, test: () => loadHallOfFame().some(e => e.era === era && e.title === 'G.O.A.T.') },
 ];
-const prestigeSet = (retro = isRetro()) => retro
-  ? { list: PRESTIGE_RETRO, key: `${PRESTIGE_KEY}-1990`, done: doneRetroChallenges(), chal: RETRO_CHALLENGES, retro }
-  : { list: PRESTIGE, key: PRESTIGE_KEY, done: doneChallenges(), chal: CHALLENGES, retro };
+const PRESTIGE_RETRO = eraPrestige('1990', () => RETRO_CHALLENGES);
+const PRESTIGE_FUTURE = eraPrestige('2100', () => FUTURE_CHALLENGES);
+// era: null (heute), '1990' oder '2100'. Ohne Angabe gilt der Modus der laufenden Karriere.
+const curEra = () => (S && S.era) || null;
+const prestigeSet = (era = curEra()) => era === '1990'
+  ? { list: PRESTIGE_RETRO, key: `${PRESTIGE_KEY}-1990`, done: doneRetroChallenges(), chal: RETRO_CHALLENGES, era }
+  : era === '2100'
+    ? { list: PRESTIGE_FUTURE, key: `${PRESTIGE_KEY}-2100`, done: doneFutureChallenges(), chal: FUTURE_CHALLENGES, era }
+    : { list: PRESTIGE, key: PRESTIGE_KEY, done: doneChallenges(), chal: CHALLENGES, era: null };
 const prestigeOn = () => !prefs().noPrestige;
 // Die Stufen bauen aufeinander auf: Silber gibt es erst nach Bronze usw.
-function prestigeLevel(retro = isRetro()) {
-  const P = prestigeSet(retro);
+function prestigeLevel(era = curEra()) {
+  const P = prestigeSet(era);
   // Einmal erreicht, bleibt die Stufe – auch wenn später neue Herausforderungen dazukommen.
   // Von der erreichten Stufe aus geht es weiter nach oben.
   let seen = -1;
@@ -151,32 +157,32 @@ function prestigeLevel(retro = isRetro()) {
 }
 function checkPrestige() {
   const P = prestigeSet();
-  const lv = prestigeLevel(P.retro);
+  const lv = prestigeLevel(P.era);
   let seen = -1;
   try { seen = parseInt(localStorage.getItem(P.key) || '-1', 10); } catch (e) { /* ignorieren */ }
   if (lv <= seen) return;
   try { localStorage.setItem(P.key, String(lv)); } catch (e) { /* ignorieren */ }
-  if (prestigeOn()) { toast(`${P.list[lv].icon} Neue ${P.retro ? '1990-' : ''}Prestige-Stufe: ${P.list[lv].name}!`); queueFx('fanfare', 'confetti'); }
+  if (prestigeOn()) { toast(`${P.list[lv].icon} Neue ${P.era ? `${P.era}-` : ''}Prestige-Stufe: ${P.list[lv].name}!`); queueFx('fanfare', 'confetti'); }
 }
-const prestigeClass = (retro = isRetro()) => { const lv = prestigeLevel(retro), L = prestigeSet(retro).list; return prestigeOn() && lv >= 0 ? ` prestige prestige-${L[lv].id}` : ''; };
-const prestigeChip = (retro = isRetro()) => { const lv = prestigeLevel(retro), L = prestigeSet(retro).list; return prestigeOn() && lv >= 0 ? `<span class="prestige-chip p-${L[lv].id}">${L[lv].icon} ${L[lv].name}</span>` : ''; };
+const prestigeClass = (era = curEra()) => { const lv = prestigeLevel(era), L = prestigeSet(era).list; return prestigeOn() && lv >= 0 ? ` prestige prestige-${L[lv].id}` : ''; };
+const prestigeChip = (era = curEra()) => { const lv = prestigeLevel(era), L = prestigeSet(era).list; return prestigeOn() && lv >= 0 ? `<span class="prestige-chip p-${L[lv].id}">${L[lv].icon} ${L[lv].name}</span>` : ''; };
 
-function renderPrestige(retro = false) {
+function renderPrestige(era = null) {
   if (!prestigeOn()) return '';
   checkCollection();
-  const P = prestigeSet(retro);
-  const lv = prestigeLevel(retro);
+  const P = prestigeSet(era);
+  const lv = prestigeLevel(era);
   const d = P.done;
   return `
-  <section class="card prestige-card${prestigeClass(retro)}">
-    <h2>${retro ? 'Prestige 1990' : 'Prestige'} ${prestigeChip(retro) || '<span class="muted">· noch keine Stufe</span>'}</h2>
+  <section class="card prestige-card${prestigeClass(era)}">
+    <h2>${era ? `Prestige ${era}` : 'Prestige'} ${prestigeChip(era) || '<span class="muted">· noch keine Stufe</span>'}</h2>
     <div class="prestige-steps">${P.list.map((p, i) => {
       const lvl = ['Einfach', 'Mittel', 'Schwer'][i];
       const prog = lvl ? `${P.chal.filter(c => c.level === lvl && d.includes(c.id)).length} von ${P.chal.filter(c => c.level === lvl).length}`
-        : retro ? 'noch nicht' : `${loadCollection().goals.length} von ${COLLECTION_GOALS.length}`;
+        : era ? 'noch nicht' : `${loadCollection().goals.length} von ${COLLECTION_GOALS.length}`;
       return `<div class="pstep ${i <= lv ? 'got' : i === lv + 1 ? 'next' : ''}"><b>${p.icon} ${p.name}</b><small>${esc(p.need)}</small><small class="ach-prog">${i <= lv ? '✅ erreicht' : prog}</small></div>`;
     }).join('')}</div>
-    <p class="muted small">${retro ? 'Gilt nur für den 1990-Modus und zeigt sich als Rahmen um deinen 1990er-Spieler.' : 'Deine Stufe zeigt sich als Rahmen um deinen Spieler.'} In den Einstellungen kannst du das ausschalten.</p>
+    <p class="muted small">${era ? `Gilt nur für den ${era}-Modus und zeigt sich als Rahmen um deinen ${era}er-Spieler.` : 'Deine Stufe zeigt sich als Rahmen um deinen Spieler.'} In den Einstellungen kannst du das ausschalten.</p>
   </section>`;
 }
 

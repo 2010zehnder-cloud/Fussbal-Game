@@ -1449,6 +1449,7 @@ const COMP_TITLES = {
 };
 
 let eraApplied = 'now';
+const ERA_ICON = { '1990': '📼', '2100': '🚀' };
 const isRetro = () => !!(S && S.era === '1990');
 const clone = x => JSON.parse(JSON.stringify(x));
 
@@ -1456,17 +1457,19 @@ const clone = x => JSON.parse(JSON.stringify(x));
 function applyEra(era) {
   if (era === eraApplied) return;
   eraApplied = era;
-  const retro = era === '1990';
-  LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : ERA_MODERN.leagues));
-  NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from) : ERA_MODERN.nations));
+  const retro = era === '1990', future = era === '2100';
+  LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : future ? FUTURE_LEAGUES : ERA_MODERN.leagues));
+  NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from)
+    : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })) : ERA_MODERN.nations));
   Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
+  if (future) futureComps();
   delete PROMOTION.down;
 }
 
 // Jedes Jahr: Namen, Europapokal-Plätze, Länder und Vereine passend zur Geschichte
 function syncEra() {
   if (!S || !S.player || S.phase === 'create') { applyEra(S && S.era ? S.era : S && S.heir && S.heir.era ? S.heir.era : 'now'); return; }
-  applyEra(S.era === '1990' ? '1990' : 'now');
+  applyEra(S.era === '1990' || S.era === '2100' ? S.era : 'now');
   if (!isRetro()) return;
   const y = S.year, summer = y + 1;
   const L = id => leagueById(id);
@@ -1616,8 +1619,8 @@ function renderRetroHome() {
     <p class="tt-c">Bundesliga, First Division, Serie A &amp; Co. wie damals.</p><p class="tt-g">Die Geschichte läuft mit ▶</p></section>
   ${renderSlots('1990')}
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div></section>
-  ${renderPrestige(true)}
-  ${renderChallenges(true)}
+  ${renderPrestige('1990')}
+  ${renderChallenges('1990')}
   ${renderHallOfFame('1990')}
   ${renderRecords('1990')}`;
 }
@@ -1636,7 +1639,7 @@ const ERA_WORDS = [
   [/ein Selfie machen/g, 'ein Autogramm geben'], [/Selfies?/g, 'Autogramm'],
   [/Handys/g, 'Telefone'], [/Handy/g, 'Telefon'], [/WhatsApp/g, 'Brief'], [/Smartphone/g, 'Telefon'],
 ];
-const eraText = s => (typeof s === 'string' && pressEra() ? ERA_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : s);
+const eraText = s => (typeof s !== 'string' ? s : pressEra() ? ERA_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : futureText(s));
 
 function renderPress() {
   const so = social();
@@ -1738,6 +1741,173 @@ LEAGUE_WAGE.rl = 0.25;
 // Der Libero: nur im 1990-Modus bis 2000
 POSITIONS.LIB = { name: 'Libero', group: 'def', goals: 0.07, assists: 0.08, retro: true };
 POSITION_SWITCH.LIB = ['IV', 'ZDM'];
+
+'use strict';
+
+// ---------- 2100-Modus ----------
+// Start in der Saison 2100/01. Einige Vereine haben fusioniert, andere gibt es nicht mehr,
+// dazu kommen neue Vereine. Die Wettbewerbe haben neue Namen. Stärkewerte sind ausgedacht.
+
+const FUTURE_YEAR = 2100;
+
+const FUTURE_LEAGUES = [
+  {
+    id: 'bl', name: 'Bundesliga', country: 'de', cup: 'DFB-Pokal', champion: 'Deutscher Meister',
+    cl: 4, el: 2, topScorer: 'Torjägerkanone', scorerBase: 24, top5: true,
+    clubs: [
+      ['FC Bayern München', 91], ['Borussia Dortmund', 86], ['Rhein-Köln 04', 85], ['Energie Leipzig', 82],
+      ['Eintracht Frankfurt', 81], ['VfB Stuttgart', 80], ['Ruhr 04/48', 79], ['Berlin United', 79],
+      ['SC Freiburg', 77], ['Hamburger SV', 76], ['SV Werder Bremen', 75], ['Borussia Mönchengladbach', 75],
+      ['FC Lausitz Energie', 74], ['VfL Wolfsburg', 74], ['1. FSV Mainz 05', 73], ['FC St. Pauli', 72],
+      ['FC Augsburg', 71], ['1. FC Heidenheim', 69],
+    ],
+  },
+  {
+    id: 'bl2', name: '2. Bundesliga', country: 'de', cup: 'DFB-Pokal', champion: 'Zweitliga-Meister',
+    cl: 0, el: 0, topScorer: 'Torschützenkönig der 2. Bundesliga', scorerBase: 18, top5: false,
+    clubs: [
+      ['Hannover 96', 67], ['Fortuna Düsseldorf', 66], ['Kiel Nordstern', 66], ['1. FC Kaiserslautern', 65],
+      ['1. FC Nürnberg', 65], ['Karlsruher SC', 64], ['SC Paderborn 07', 64], ['SV Darmstadt 98', 63],
+      ['Arminia Bielefeld', 63], ['1. FC Magdeburg', 63], ['Dynamo Dresden', 63], ['FC Hansa Rostock', 62],
+      ['Eintracht Braunschweig', 62], ['SV Elversberg', 61], ['Preußen Münster', 61], ['SpVgg Greuther Fürth', 60],
+      ['FC Ingolstadt 04', 60], ['SSV Ulm 1846', 59],
+    ],
+  },
+  {
+    id: 'pl', name: 'Premier League', country: 'en', cup: 'FA Cup', champion: 'Englischer Meister',
+    cl: 5, el: 2, topScorer: 'Torschützenkönig der Premier League', scorerBase: 22, top5: true,
+    clubs: [
+      ['Manchester City', 89], ['FC Arsenal', 88], ['Merseyside FC', 88], ['FC Chelsea', 85],
+      ['Newcastle United', 84], ['Manchester United', 83], ['London Thames FC', 81], ['Tottenham Hotspur', 81],
+      ['Aston Villa', 80], ['Cambridge Quantum', 78], ['Brighton & Hove Albion', 78], ['Nottingham Forest', 76],
+      ['Crystal Palace', 76], ['West Ham United', 75], ['FC Brentford', 74], ['FC Fulham', 74],
+      ['Wolverhampton Wanderers', 73], ['Leeds United', 73], ['AFC Sunderland', 72], ['FC Southampton', 71],
+    ],
+  },
+  {
+    id: 'laliga', name: 'LaLiga', country: 'es', cup: 'Copa del Rey', champion: 'Spanischer Meister',
+    cl: 4, el: 2, topScorer: 'Pichichi', scorerBase: 22, top5: true,
+    clubs: [
+      ['Real Madrid', 90], ['FC Barcelona', 89], ['Atlético Madrid', 84], ['Real Sevilla Betis', 82],
+      ['Athletic Bilbao', 80], ['FC Villarreal', 79], ['Real Sociedad', 78], ['Canarias Atlántico', 77],
+      ['FC Valencia', 76], ['Celta Vigo', 75], ['FC Girona', 74], ['CA Osasuna', 73],
+      ['RCD Mallorca', 72], ['Rayo Vallecano', 72], ['Espanyol Barcelona', 72], ['Deportivo La Coruña', 71],
+      ['Real Saragossa', 70], ['FC Elche', 69], ['UD Levante', 68], ['Real Oviedo', 68],
+    ],
+  },
+  {
+    id: 'seriea', name: 'Serie A', country: 'it', cup: 'Coppa Italia', champion: 'Italienischer Meister',
+    cl: 4, el: 2, topScorer: 'Capocannoniere', scorerBase: 22, top5: true,
+    clubs: [
+      ['Milano FC', 89], ['SSC Neapel', 85], ['Juventus Turin', 84], ['Atalanta Bergamo', 81],
+      ['AS Rom', 81], ['Lazio Rom', 78], ['FC Bologna', 78], ['AC Florenz', 77],
+      ['Como 1907', 77], ['Genova 1893', 75], ['FC Turin', 74], ['Sardegna Mare', 73],
+      ['Udinese Calcio', 72], ['Parma Calcio', 71], ['Venezia FC', 70], ['US Lecce', 69],
+      ['Hellas Verona', 69], ['AS Bari', 68],
+    ],
+  },
+  {
+    id: 'ligue1', name: 'Ligue 1', country: 'fr', cup: 'Coupe de France', champion: 'Französischer Meister',
+    cl: 3, el: 2, topScorer: 'Torschützenkönig der Ligue 1', scorerBase: 20, top5: true,
+    clubs: [
+      ['Paris 2100', 89], ['Olympique Marseille', 82], ['Côte d\'Azur FC', 82], ['OSC Lille', 79],
+      ['Olympique Lyon', 78], ['Grand Lyon Métropole', 76], ['RC Lens', 77], ['RC Straßburg', 76],
+      ['Stade Rennes', 76], ['Girondins Bordeaux', 74], ['AS Saint-Étienne', 74], ['Stade Brest', 72],
+      ['FC Toulouse', 72], ['FC Nantes', 71], ['AJ Auxerre', 70], ['SCO Angers', 68],
+      ['FC Metz', 67], ['Montpellier HSC', 67],
+    ],
+  },
+  {
+    id: 'ered', name: 'Eredivisie', country: 'nl', cup: 'KNVB-Beker', champion: 'Niederländischer Meister',
+    cl: 2, el: 1, topScorer: 'Torschützenkönig der Eredivisie', scorerBase: 22, top5: false,
+    clubs: [
+      ['PSV Eindhoven', 81], ['Ajax Amsterdam', 81], ['Rotterdam United', 80], ['AZ Alkmaar', 76],
+      ['FC Twente', 74], ['Almere Futura', 73], ['FC Utrecht', 72], ['NEC Nijmegen', 70],
+      ['Go Ahead Eagles', 69], ['SC Heerenveen', 69], ['FC Groningen', 68], ['Vitesse Arnheim', 68],
+      ['Fortuna Sittard', 66], ['PEC Zwolle', 66], ['Heracles Almelo', 65], ['NAC Breda', 65],
+      ['Willem II Tilburg', 64], ['FC Den Haag', 64],
+    ],
+  },
+];
+
+// Fusionen, neue und verschwundene Vereine (für Texte und Wappen)
+const FUTURE_MERGERS = {
+  'Rhein-Köln 04': ['1. FC Köln', 'Bayer 04 Leverkusen'], 'Berlin United': ['Hertha BSC', '1. FC Union Berlin'],
+  'Ruhr 04/48': ['FC Schalke 04', 'VfL Bochum'], 'Energie Leipzig': ['BSG Chemie Leipzig', '1. FC Lokomotive Leipzig'],
+  'Merseyside FC': ['FC Liverpool', 'FC Everton'], 'Real Sevilla Betis': ['FC Sevilla', 'Real Betis'],
+  'Milano FC': ['Inter Mailand', 'AC Mailand'], 'Genova 1893': ['CFC Genua', 'Sampdoria Genua'],
+  'Côte d\'Azur FC': ['AS Monaco', 'OGC Nizza'], 'Paris 2100': ['Paris Saint-Germain', 'Paris FC'],
+  'Rotterdam United': ['Feyenoord Rotterdam', 'Sparta Rotterdam', 'Excelsior Rotterdam'],
+};
+const FUTURE_NEW = ['FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
+
+// Nationalmannschaften 2100: viele Länder aus Afrika, Asien und Amerika sind stärker geworden
+const FUTURE_NATION_STR = {
+  'Deutschland': 86, 'Frankreich': 89, 'Spanien': 88, 'England': 88, 'Italien': 85, 'Portugal': 84, 'Niederlande': 85, 'Belgien': 80,
+  'Kroatien': 79, 'Norwegen': 83, 'Dänemark': 81, 'Schweiz': 80, 'Österreich': 80, 'Türkei': 81, 'Polen': 78, 'Ukraine': 79,
+  'Brasilien': 89, 'Argentinien': 87, 'Uruguay': 80, 'Kolumbien': 83, 'Ecuador': 82, 'Marokko': 86, 'Senegal': 84, 'Nigeria': 85,
+  'Elfenbeinküste': 83, 'Ghana': 81, 'Ägypten': 80, 'Kamerun': 80, 'Japan': 86, 'Südkorea': 83, 'Iran': 77, 'Australien': 79,
+  'Saudi-Arabien': 79, 'USA': 87, 'Mexiko': 81, 'Kanada': 84,
+};
+
+const isFuture = () => !!(S && S.era === '2100');
+
+// Wettbewerbe mit Zukunftsnamen
+function futureComps() {
+  Object.assign(CLUB_COMPS.UEFA, { cl: 'Ultra Champions League', el: 'Europa Star League', ecl: 'Orbit League' });
+}
+
+// Geld in Euro-Credits
+function futureMoney(mio) {
+  if (!isFuture()) return null;
+  const neg = mio < 0 ? '−' : '', a = Math.abs(mio);
+  if (a < 1) return `${neg}${Math.max(1, Math.round(a * 1000))} Tsd. Credits`;
+  return `${neg}${a < 10 ? fmt1(a) : Math.round(a)} Mio. Credits`;
+}
+
+// Neuro-Feed statt Social Media
+const FUTURE_WORDS = [
+  [/Social[- ]Media/g, 'Neuro-Feed'], [/Handys/g, 'Neuro-Links'], [/Handy/g, 'Neuro-Link'], [/Smartphone/g, 'Neuro-Link'],
+  [/Podcast/g, 'Holo-Cast'], [/Streaming-Dienst/g, 'Holo-Sender'], [/WhatsApp/g, 'Gedankennachricht'],
+];
+const futureText = s => (typeof s === 'string' && isFuture() ? FUTURE_WORDS.reduce((t, [a, b]) => t.replace(a, b), s) : s);
+
+// ---------- Zukunfts-Herausforderungen ----------
+const FCH_KEY = 'fussballkarriere-herausforderungen-2100';
+const FUTURE_CHALLENGES = [
+  { id: 'f-rk04', level: 'Einfach', name: 'Die Rhein-Fusion', text: 'Werde mit Rhein-Köln 04 Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'Rhein-Köln 04', age: 19, rating: 68, test: () => titleAt('Rhein-Köln 04', 'Deutscher Meister') },
+  { id: 'f-energie', level: 'Mittel', name: 'Volle Energie', text: 'Gewinne mit Energie Leipzig die Ultra Champions League.', nation: 'Deutschland', pos: 'ZOM', club: 'Energie Leipzig', age: 19, rating: 67, test: () => titleIn('Energie Leipzig', isCLTitle) },
+  { id: 'f-lausitz', level: 'Schwer', name: 'Strom aus der Lausitz', text: 'Werde mit dem FC Lausitz Energie Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'FC Lausitz Energie', age: 19, rating: 65, test: () => titleAt('FC Lausitz Energie', 'Deutscher Meister') },
+  { id: 'f-merseyside', level: 'Einfach', name: 'Eine Stadt, ein Verein', text: 'Werde mit Merseyside FC englischer Meister.', nation: 'England', pos: 'FL', club: 'Merseyside FC', age: 19, rating: 68, test: () => titleAt('Merseyside FC', 'Englischer Meister') },
+  { id: 'f-quantum', level: 'Schwer', name: 'Quantensprung', text: 'Gewinne mit Cambridge Quantum die Ultra Champions League.', nation: 'England', pos: 'ZOM', club: 'Cambridge Quantum', age: 19, rating: 66, test: () => titleIn('Cambridge Quantum', isCLTitle) },
+  { id: 'f-milano', level: 'Mittel', name: 'Milano unita', text: 'Gewinne mit Milano FC das Triple aus Meisterschaft, Coppa Italia und Ultra Champions League.', nation: 'Italien', pos: 'ST', club: 'Milano FC', age: 19, rating: 68, test: () => hasTriple() && S.clubsPlayed.includes('Milano FC') },
+  { id: 'f-almere', level: 'Mittel', name: 'Die Stadt der Zukunft', text: 'Werde mit Almere Futura niederländischer Meister.', nation: 'Niederlande', pos: 'FL', club: 'Almere Futura', age: 19, rating: 64, test: () => titleAt('Almere Futura', 'Niederländischer Meister') },
+  { id: 'f-cyborg', level: 'Schwer', name: 'Ganz ohne Chip', text: "Gewinne den Ballon d'Or, ohne jemals ein Bionik-Implantat zu nehmen.", nation: 'USA', pos: 'ST', club: null, age: 17, rating: 58, test: () => !hasFlag('bionik') && S.awards.some(a => a.startsWith("Ballon d'Or")) },
+  { id: 'f-afrika', level: 'Mittel', name: 'Afrikas Jahrhundert', text: 'Werde mit Nigeria Weltmeister.', nation: 'Nigeria', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Weltmeister')) },
+];
+function doneFutureChallenges() { try { return JSON.parse(localStorage.getItem(FCH_KEY) || '[]').filter(id => FUTURE_CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
+
+// ---------- Eigener Bildschirm ----------
+let uiFuture = false;
+function startFutureCareer() {
+  let slot = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n, '2100')) { slot = n; break; }
+  if (!slot) { toast('Alle 2100er-Spielstände sind belegt. Lösche zuerst einen.'); return; }
+  pendingSlot = slot;
+  S = { phase: 'create', era: '2100' };
+  render();
+}
+function renderFutureHome() {
+  return `
+  <section class="future-hero"><div class="fh-tag">SAISON 2100/01</div><h1>2100-MODUS</h1>
+    <p>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans.<br>Die Zukunft des Fußballs.</p></section>
+  ${renderSlots('2100')}
+  <section class="card"><div class="actions">${btn('Neue 2100-Karriere starten', startFutureCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiFuture = false; render(); })}</div></section>
+  ${renderPrestige('2100')}
+  ${renderChallenges('2100')}
+  ${renderHallOfFame('2100')}
+  ${renderRecords('2100')}`;
+}
 
 'use strict';
 
@@ -1989,7 +2159,7 @@ const euroName = (club = S.clubId, comp = S.europe) => comp ? CLUB_COMPS[confOf(
 const compTitle = name => (typeof COMP_TITLES !== 'undefined' && COMP_TITLES[name]) || `${name.replace(/ /g, '-')}-Sieger`;
 // Erkennt CL-Titel – auch alte Spielstände, in denen „Champions League-Sieger“ gespeichert ist
 // … und im 1990-Modus den Europapokal der Landesmeister
-const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister)/.test(t);
+const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister|Ultra-Champions-League-Sieger)/.test(t);
 const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
@@ -1997,7 +2167,7 @@ function marketValue(p = S.player) {
   return Math.min(250, 5 * Math.exp((p.rating - 70) / 5.9) * ageF) * retroMoneyScale();
 }
 function money(mio) {
-  const old = typeof retroMoney === 'function' ? retroMoney(mio) : null;
+  const old = typeof retroMoney === 'function' ? retroMoney(mio) || futureMoney(mio) : null;
   if (old) return old;
   const neg = mio < 0 ? '−' : '';
   const a = Math.abs(mio);
@@ -2027,10 +2197,13 @@ function ownedCount(id) { return (S.owned && S.owned[id]) || 0; }
 const CLUB_LOGOS = (typeof window !== 'undefined' && window.CLUB_LOGOS) || {};
 // Im 1990-Modus die damaligen Wappen
 const RETRO_LOGOS = (typeof window !== 'undefined' && window.RETRO_LOGOS) || {};
+// Im 2100-Modus neu gezeichnete Zukunfts-Wappen (die heutigen Wappen gibt es dort nicht)
+const FUTURE_LOGOS = (typeof window !== 'undefined' && window.FUTURE_LOGOS) || {};
 
 function crest(name) {
   if (RETRO_LOGOS[name] && isRetro()) return `<img class="crest logo" src="${RETRO_LOGOS[name]}" alt="" loading="lazy">`;
-  if (CLUB_LOGOS[name]) return `<img class="crest logo" src="${CLUB_LOGOS[name]}" alt="" loading="lazy">`;
+  if (FUTURE_LOGOS[name] && isFuture()) return `<img class="crest logo" src="${FUTURE_LOGOS[name]}" alt="" loading="lazy">`;
+  if (CLUB_LOGOS[name] && !isFuture()) return `<img class="crest logo" src="${CLUB_LOGOS[name]}" alt="" loading="lazy">`;
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   const words = name.replace(/[0-9.]/g, '').split(/\s+/).filter(w => w.length > 2 && !['FC', 'SC', 'SV', 'AC', 'AS', 'CF'].includes(w));
@@ -2936,7 +3109,7 @@ function tournament(res) {
   if (summer % 2 !== 0) return null;
   const nat = nation();
   const wm = summer % 4 === 2;
-  const name = wm ? 'Weltmeisterschaft' : CONTINENTAL[nat.conf].name;
+  const name = wm ? (isFuture() ? 'Welt-Cup' : 'Weltmeisterschaft') : CONTINENTAL[nat.conf].name;
   const title = wm ? 'Weltmeister' : CONTINENTAL[nat.conf].title;
   const p = S.player;
   const out = { name, summer, lines: [] };
@@ -3229,7 +3402,7 @@ function render(keepScroll = false) {
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
-  else if (!S) html = uiRetro ? renderRetroHome() : renderStart();
+  else if (!S) html = uiRetro ? renderRetroHome() : uiFuture ? renderFutureHome() : renderStart();
   else if (S.phase === 'create') html = renderCreate();
   else if (S.phase === 'academy') html = renderAcademy();
   else if (['coachOffers', 'coach', 'coachEnd'].includes(S.phase)) html = renderCoach();
@@ -3270,6 +3443,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
+  <section class="card">${btn('🚀 2100-Modus<small>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</small>', () => { uiFuture = true; render(); }, 'primary future-btn')}</section>
   <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
@@ -3307,6 +3481,7 @@ function renderCreate() {
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
     ${h || dl ? '' : `<label>Startszenario<select id="f-origin">${Object.entries(ORIGINS).map(([k, o]) => `<option value="${k}">${o.name} – ${o.desc}</option>`).join('')}</select></label>`}
+    ${S.era === '2100' && !h ? '<p class="note">🚀 2100-Modus: Du startest in der Saison 2100/01 – mit Fusionen, neuen Vereinen und Zukunfts-Wettbewerben.</p>' : ''}
     ${S.era === '1990' && !h ? '<p class="note">📼 1990-Modus: Du startest in der Saison 1990/91 mit den Ligen, Vereinen und Nationalmannschaften von damals.</p>' : ''}
     ${h ? '' : `<label>Schwierigkeit<select id="f-diff">${Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}"${k === 'normal' ? ' selected' : ''}>${d.name} – ${d.desc}</option>`).join('')}</select></label>`}
     ${rulesOn() && !dl ? '<p class="note">🃏 Verrückte Regeln sind an: Deine Karriere bekommt eine zufällige Regel.</p>' : ''}
@@ -3325,6 +3500,7 @@ function renderCreate() {
         applyEra(era);
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
         if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }
+        if (era === '2100' && !h) { S.era = '2100'; S.year = FUTURE_YEAR; }
         if (dl0 && !chalId) applyDaily(dl0);
         if (chalId) applyChallenge(chalId);
         if (dl0 || chalId) S.rule = null;
@@ -5346,8 +5522,8 @@ function saveHallOfFame() {
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
-  // Heutige Karrieren und 1990er-Karrieren haben je 50 Plätze
-  const keep = [...list.filter(e => !e.era).slice(0, 50), ...list.filter(e => e.era).slice(0, 50)].sort((a, b) => b.score - a.score);
+  // Jeder Modus (heute, 1990, 2100) hat 50 Plätze
+  const keep = [null, '1990', '2100'].flatMap(era => list.filter(e => (e.era || null) === era).slice(0, 50)).sort((a, b) => b.score - a.score);
   try { localStorage.setItem(HOF_KEY, JSON.stringify(keep)); } catch (e) { /* ignorieren */ }
 }
 
@@ -5533,11 +5709,11 @@ function renderBestKeeper(list) {
 function renderHallOfFame(era = null) {
   // Die Ruhmeshalle des 1990-Modus ist getrennt
   const list = recoverHallOfFame().filter(e => (e.era || null) === era);
-  if (!list.length) return era ? `<section class="card"><h2>🏛️ Ruhmeshalle 1990</h2><p class="muted">Noch keine beendete 1990er-Karriere.</p></section>` : '';
+  if (!list.length) return era ? `<section class="card"><h2>🏛️ Ruhmeshalle ${era}</h2><p class="muted">Noch keine beendete ${era}er-Karriere.</p></section>` : '';
   return `
   <section class="card">
-    <h2>${era ? '🏛️ Ruhmeshalle 1990' : 'Ruhmeshalle'}</h2>
-    <p class="muted">Deine besten beendeten ${era ? '1990er-' : ''}Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
+    <h2>${era ? `🏛️ Ruhmeshalle ${era}` : 'Ruhmeshalle'}</h2>
+    <p class="muted">Deine besten beendeten ${era ? `${era}er-` : ''}Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
     ${renderBestCoach(list)}
     ${renderBestKeeper(list)}
     <div class="scroll"><table class="hof">
@@ -5767,7 +5943,7 @@ function clearSlot(n, era = null) { try { localStorage.removeItem(slotKey(n, era
 // Alle Spielstände beider Modi (für Sammlung und Ruhmeshalle)
 function allSaves() {
   const out = [];
-  for (const era of [null, '1990']) for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n, era); if (d) out.push(d); }
+  for (const era of [null, '1990', '2100']) for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n, era); if (d) out.push(d); }
   return out;
 }
 // Ältere 1990er-Spielstände lagen in den normalen Plätzen: einmalig in die 1990er-Plätze umziehen
@@ -5808,7 +5984,7 @@ function renderSlots(era = null) {
       ${confirm ? `<p class="slotwarn">Achtung: Der alte Spielstand wird gelöscht. Zum Bestätigen nochmal auf „Neu“ tippen.</p>` : ''}
     </div>`);
   }
-  return `<section class="card"><h2>${era ? '📼 Spielstände 1990' : 'Spielstände'}</h2><div class="slots">${rows.join('')}</div></section>`;
+  return `<section class="card"><h2>${era ? `${ERA_ICON[era]} Spielstände ${era}` : 'Spielstände'}</h2><div class="slots">${rows.join('')}</div></section>`;
 }
 
 // ---------- Schwierigkeitsgrad ----------
@@ -6184,7 +6360,8 @@ function socialSeason(res) {
   const before = so.followers;
   addFollowers({ mul: 1 + (p.popularity - 35) / 150 + res.titles.length * 0.08 + (res.goals >= 20 ? 0.1 : 0), add: Math.exp((p.rating - 60) / 8) * 300 });
   const diffF = so.followers - before;
-  if (Math.abs(diffF) > 1000) res.lines.push(pressEra() ? `📰 Presse: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Fans (jetzt ${fmtFollowers(so.followers)}).` : `📱 Social Media: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
+  if (Math.abs(diffF) > 1000 && isFuture()) res.lines.push(`🧠 Neuro-Feed: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
+  else if (Math.abs(diffF) > 1000) res.lines.push(pressEra() ? `📰 Presse: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Fans (jetzt ${fmtFollowers(so.followers)}).` : `📱 Social Media: ${diffF > 0 ? '+' : '−'}${fmtFollowers(Math.abs(diffF))} Follower (jetzt ${fmtFollowers(so.followers)}).`);
 }
 function shitstorm() {
   addFollowers({ mul: 0.88 });
@@ -6195,7 +6372,7 @@ function renderSocial() {
   const so = social();
   const dealSum = Math.round(clamp(so.followers / 1e6 * 0.15, 0, 20) * 1000) / 1000;
   return `
-    <h3>📱 Social Media · ${fmtFollowers(so.followers)} Follower</h3>
+    <h3>${isFuture() ? '🧠 Neuro-Feed' : '📱 Social Media'} · ${fmtFollowers(so.followers)} Follower</h3>
     <div class="lifeacts">
       ${actBtn('postTraining', 'Trainingsvideo posten', 'Sicher, bringt Follower', () => { addFollowers({ mul: 1.06, add: 300 }); return 'Die Fans lieben deinen Einsatz.' + mod({ popularity: 1 }); })}
       ${actBtn('postLuxury', 'Luxus-Post', 'Viele Follower, etwas riskant', () => {
@@ -6778,12 +6955,12 @@ function renderRecords(era = null) {
   seedRecordsFromHof(rec, era);
   saveRecords(rec, era);
   const rows = RECORDS.filter(([k]) => rec[k]);
-  if (!rows.length) return era ? `<section class="card"><details><summary>📖 Rekordbuch 1990 · noch keine Rekorde</summary></details></section>` : '';
+  if (!rows.length) return era ? `<section class="card"><details><summary>📖 Rekordbuch ${era} · noch keine Rekorde</summary></details></section>` : '';
   return `
   <section class="card">
-    <details><summary>📖 Rekordbuch${era ? ' 1990' : ''} · ${rows.length} Rekorde</summary>
-      <p class="muted small">Deine Bestwerte über alle ${era ? '1990er-' : ''}Karrieren. Wer knackt den Rekord?</p>
-      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(era && k === 'followers' ? 'Größte Fangemeinde' : label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
+    <details><summary>📖 Rekordbuch${era ? ` ${era}` : ''} · ${rows.length} Rekorde</summary>
+      <p class="muted small">Deine Bestwerte über alle ${era ? `${era}er-` : ''}Karrieren. Wer knackt den Rekord?</p>
+      <ul class="facts">${rows.map(([k, label, f]) => `<li><span>${esc(era === '1990' && k === 'followers' ? 'Größte Fangemeinde' : label)}</span><b>${esc(f(rec[k].v))}<small class="sub">${esc(rec[k].who)}</small></b></li>`).join('')}</ul>
     </details>
   </section>`;
 }
@@ -7756,7 +7933,7 @@ const CHALLENGES = [
   { id: 'worldclass', level: 'Schwer', name: 'Weltklasse im Weltklasse-Modus', text: "Gewinne den Ballon d'Or im Schwierigkeitsgrad Weltklasse.", nation: 'Deutschland', pos: 'ST', club: null, age: 17, rating: 52, diff: 'world', test: () => S.diff === 'world' && S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'fifty', level: 'Schwer', name: 'Die 50-Tore-Saison', text: 'Schieße in einer einzigen Saison mindestens 50 Tore.', nation: 'Norwegen', pos: 'ST', club: null, age: 17, rating: 53, test: () => S.history.some(h => !h.youth && h.goals >= 50) },
   { id: 'napoleon', level: 'Schwer', name: 'Napoleon', text: 'Erobere Europa: Gewinne in einer Karriere die Champions League, die Europa League und die Conference League.', nation: 'Frankreich', pos: null, club: null, age: 17, rating: 54,
-    test: () => S.titles.some(isCLTitle) && S.titles.some(t => /^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t)) && S.titles.some(t => /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t)) },
+    test: () => S.titles.some(isCLTitle) && S.titles.some(t => /^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t)) && S.titles.some(t => /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t)) },
   { id: 'defballon', level: 'Schwer', name: 'Die Mauer gewinnt Gold', text: "Gewinne als Innenverteidiger den Ballon d'Or.", nation: 'Italien', pos: 'IV', club: null, age: 17, rating: 54, test: () => S.awards.some(a => a.startsWith("Ballon d'Or")) },
   { id: 'elversberg', level: 'Schwer', name: 'Das Dorf-Double', text: 'Gewinne mit der SV Elversberg in derselben Saison die Deutsche Meisterschaft und den DFB-Pokal.', nation: 'Deutschland', pos: 'ZOM', club: 'SV Elversberg', age: 19, rating: 62,
     test: () => S.history.some(h => h.club === 'SV Elversberg' && S.titles.includes(`Deutscher Meister (${seasonLabel(h.year)})`) && S.titles.includes(`DFB-Pokal-Sieger (${seasonLabel(h.year)})`)) },
@@ -7810,11 +7987,11 @@ function hasTriple() {
 // Nur Herausforderungen zählen, die es noch gibt
 function doneChallenges() { try { return JSON.parse(localStorage.getItem(CH_KEY) || '[]').filter(id => CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
 // Im 1990-Modus gibt es eigene Herausforderungen
-const challengeList = () => (S && S.era === '1990' ? RETRO_CHALLENGES : CHALLENGES);
+const challengeList = () => (S && S.era === '1990' ? RETRO_CHALLENGES : S && S.era === '2100' ? FUTURE_CHALLENGES : CHALLENGES);
 const findChallenge = id => challengeList().find(c => c.id === id);
 function startChallenge(ch) {
   pendingSlot = SLOT_COUNT;
-  S = { phase: 'create', challenge: ch.id, ...(RETRO_CHALLENGES.includes(ch) ? { era: '1990' } : {}) };
+  S = { phase: 'create', challenge: ch.id, ...(RETRO_CHALLENGES.includes(ch) ? { era: '1990' } : FUTURE_CHALLENGES.includes(ch) ? { era: '2100' } : {}) };
 }
 function applyChallenge(id) {
   const ch = findChallenge(id);
@@ -7847,21 +8024,22 @@ function checkChallenge() {
   const ch = findChallenge(S.challenge.id);
   if (!ch || !ch.test()) return;
   S.challenge.done = true;
-  const retro = isRetro(), key = retro ? RCH_KEY : CH_KEY;
-  const d = retro ? doneRetroChallenges() : doneChallenges();
+  const era = S.era || null, key = era === '1990' ? RCH_KEY : era === '2100' ? FCH_KEY : CH_KEY;
+  const d = era === '1990' ? doneRetroChallenges() : era === '2100' ? doneFutureChallenges() : doneChallenges();
   if (!d.includes(ch.id)) try { localStorage.setItem(key, JSON.stringify([...d, ch.id])); } catch (e) { /* ignorieren */ }
   toast(`🏅 Herausforderung geschafft: ${ch.name}!`);
   queueFx('fanfare', 'confetti');
 }
 // Reihenfolge und Farben der Schwierigkeitsstufen
 const CHALLENGE_LEVELS = [['Einfach', '🟢', 'good'], ['Mittel', '🟡', 'mid'], ['Schwer', '🔴', 'bad']];
-function renderChallenges(retro = false) {
-  const done = retro ? doneRetroChallenges() : doneChallenges();
-  const all = retro ? RETRO_CHALLENGES : CHALLENGES;
+function renderChallenges(era = null) {
+  const retro = !!era;
+  const done = era === '1990' ? doneRetroChallenges() : era === '2100' ? doneFutureChallenges() : doneChallenges();
+  const all = era === '1990' ? RETRO_CHALLENGES : era === '2100' ? FUTURE_CHALLENGES : CHALLENGES;
   return `
   <section class="card">
-    <details${retro ? ' open' : ''}><summary>🎯 ${retro ? 'Retro-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
-      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ' im Jahr 1990' : ''}. Sie nutzen ${retro ? '1990er-' : ''}Spielstand ${SLOT_COUNT}.</p>
+    <details${retro ? ' open' : ''}><summary>🎯 ${era === '1990' ? 'Retro-Herausforderungen' : era === '2100' ? 'Zukunfts-Herausforderungen' : 'Herausforderungen'} · ${done.length} von ${all.length} geschafft</summary>
+      <p class="muted small">Fertige Szenarien mit festem Start${retro ? ` im Jahr ${era}` : ''}. Sie nutzen ${retro ? `${era}er-` : ''}Spielstand ${SLOT_COUNT}.</p>
       ${CHALLENGE_LEVELS.map(([lv, icon, cls]) => {
         const list = all.filter(ch => ch.level === lv);
         return `<h3 class="ch-level">${icon} ${lv} <span class="muted">· ${list.filter(ch => done.includes(ch.id)).length} von ${list.length}</span></h3>
@@ -8187,7 +8365,7 @@ function trophyLook(name) {
   if (/Jaschin/.test(name)) return ['🧤', 'gold'];
   if (/Spieler der Saison/.test(name)) return ['🎖️', 'silver'];
   if (/Weltmeister|Europameister|Copa-América|Afrikameister|Asienmeister|Gold-Cup|CONCACAF-Meister/.test(name)) return ['🌍', 'gold'];
-  if (/Champions|Europa|Conference|Libertadores|CONCACAF|Klub-WM|UEFA-Pokal/.test(name)) return ['🏆', 'gold'];
+  if (/Champions|Europa|Conference|Orbit|Libertadores|CONCACAF|Klub-WM|UEFA-Pokal/.test(name)) return ['🏆', 'gold'];
   if (/Meister$/.test(name)) return ['🏆', 'silver'];
   return ['🏆', 'bronze'];
 }
@@ -8272,7 +8450,7 @@ function trophyType(name) {
   if (/UEFA-Pokal/.test(name)) return 'europa';
   if (/Copa-América|Afrikameister|Asienmeister|Gold-Cup|Libertadores|CONCACAF/.test(name)) return 'euro-gold';
   if (/Champions/.test(name)) return 'bigears';
-  if (/Conference/.test(name)) return 'conference';
+  if (/Conference|Orbit/.test(name)) return 'conference';
   if (/Europa/.test(name)) return 'europa';
   if (/^(Deutscher|Zweitliga)-? ?Meister$/.test(name)) return 'shale';
   if (/Meister$/.test(name)) return 'goblet-silver';
@@ -9232,8 +9410,8 @@ function videoGameRating() {
   const ballon = S.awards.some(a => a.endsWith(last) && a.startsWith("Ballon d'Or"));
   const toty = S.awards.some(a => a.endsWith(last) && a.startsWith('Spieler der Saison'));
   const rttf = S.titles.some(t => t.endsWith(last) && isCLTitle(t));
-  const el = S.titles.some(t => t.endsWith(last) && /^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t));
-  const ecl = S.titles.some(t => t.endsWith(last) && /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t));
+  const el = S.titles.some(t => t.endsWith(last) && /^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t));
+  const ecl = S.titles.some(t => t.endsWith(last) && /^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t));
   const afc = S.titles.some(t => t.endsWith(last) && /^AFC[- ]Champions[- ]League/.test(t));
   // Turniere mit der Nationalmannschaft werden mit der Jahreszahl des Sommers gespeichert (z. B. „Weltmeister 2034“)
   const wm = S.titles.includes(`Weltmeister ${S.year}`);
@@ -9795,8 +9973,8 @@ function cardsFromRecord(titles, awards, legacyTitle) {
     if (y) {
       if (isCLTitle(t)) put(y, { special: 'rttf' });
       else if (/^AFC[- ]Champions[- ]League/.test(t)) put(y, { special: 'rttf-afc' });
-      else if (/^(Europa[- ]League|UEFA-Pokal)-Sieger/.test(t)) put(y, { special: 'rttf-el' });
-      else if (/^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger)/.test(t)) put(y, { special: 'rttf-ecl' });
+      else if (/^(Europa[- ]League|UEFA-Pokal|Europa-Star-League)-Sieger/.test(t)) put(y, { special: 'rttf-el' });
+      else if (/^(Conference[- ]League-Sieger|Europapokalsieger der Pokalsieger|Orbit-League-Sieger)/.test(t)) put(y, { special: 'rttf-ecl' });
       else {
         const L = LEAGUES.find(l => t.startsWith(`${l.champion} (`));
         const C = LEAGUES.find(l => t.startsWith(`${l.cup}-Sieger (`));
@@ -9896,20 +10074,26 @@ const PRESTIGE = [
   { id: 'gold', name: 'Gold', icon: '🥇', need: 'Schaffe alle schweren Herausforderungen.', test: d => CHALLENGES.filter(c => c.level === 'Schwer').every(c => d.includes(c.id)) },
   { id: 'diamond', name: 'Diamant', icon: '💎', need: 'Schaffe alle Sammelziele.', test: () => loadCollection().goals.length >= COLLECTION_GOALS.length },
 ];
-// Eigene Prestige-Stufen im 1990-Modus (starten bei null)
-const PRESTIGE_RETRO = [
-  { id: 'bronze', name: 'Bronze', icon: '🥉', need: 'Schaffe alle einfachen Retro-Herausforderungen.', test: d => RETRO_CHALLENGES.filter(c => c.level === 'Einfach').every(c => d.includes(c.id)) },
-  { id: 'silver', name: 'Silber', icon: '🥈', need: 'Schaffe alle mittleren Retro-Herausforderungen.', test: d => RETRO_CHALLENGES.filter(c => c.level === 'Mittel').every(c => d.includes(c.id)) },
-  { id: 'gold', name: 'Gold', icon: '🥇', need: 'Schaffe alle schweren Retro-Herausforderungen.', test: d => RETRO_CHALLENGES.filter(c => c.level === 'Schwer').every(c => d.includes(c.id)) },
-  { id: 'diamond', name: 'Diamant', icon: '💎', need: 'Beende eine 1990er-Karriere als G.O.A.T.', test: () => loadHallOfFame().some(e => e.era && e.title === 'G.O.A.T.') },
+// Eigene Prestige-Stufen im 1990- und im 2100-Modus (starten bei null)
+const eraPrestige = (era, list) => [
+  { id: 'bronze', name: 'Bronze', icon: '🥉', need: `Schaffe alle einfachen ${era}er-Herausforderungen.`, test: d => list().filter(c => c.level === 'Einfach').every(c => d.includes(c.id)) },
+  { id: 'silver', name: 'Silber', icon: '🥈', need: `Schaffe alle mittleren ${era}er-Herausforderungen.`, test: d => list().filter(c => c.level === 'Mittel').every(c => d.includes(c.id)) },
+  { id: 'gold', name: 'Gold', icon: '🥇', need: `Schaffe alle schweren ${era}er-Herausforderungen.`, test: d => list().filter(c => c.level === 'Schwer').every(c => d.includes(c.id)) },
+  { id: 'diamond', name: 'Diamant', icon: '💎', need: `Beende eine ${era}er-Karriere als G.O.A.T.`, test: () => loadHallOfFame().some(e => e.era === era && e.title === 'G.O.A.T.') },
 ];
-const prestigeSet = (retro = isRetro()) => retro
-  ? { list: PRESTIGE_RETRO, key: `${PRESTIGE_KEY}-1990`, done: doneRetroChallenges(), chal: RETRO_CHALLENGES, retro }
-  : { list: PRESTIGE, key: PRESTIGE_KEY, done: doneChallenges(), chal: CHALLENGES, retro };
+const PRESTIGE_RETRO = eraPrestige('1990', () => RETRO_CHALLENGES);
+const PRESTIGE_FUTURE = eraPrestige('2100', () => FUTURE_CHALLENGES);
+// era: null (heute), '1990' oder '2100'. Ohne Angabe gilt der Modus der laufenden Karriere.
+const curEra = () => (S && S.era) || null;
+const prestigeSet = (era = curEra()) => era === '1990'
+  ? { list: PRESTIGE_RETRO, key: `${PRESTIGE_KEY}-1990`, done: doneRetroChallenges(), chal: RETRO_CHALLENGES, era }
+  : era === '2100'
+    ? { list: PRESTIGE_FUTURE, key: `${PRESTIGE_KEY}-2100`, done: doneFutureChallenges(), chal: FUTURE_CHALLENGES, era }
+    : { list: PRESTIGE, key: PRESTIGE_KEY, done: doneChallenges(), chal: CHALLENGES, era: null };
 const prestigeOn = () => !prefs().noPrestige;
 // Die Stufen bauen aufeinander auf: Silber gibt es erst nach Bronze usw.
-function prestigeLevel(retro = isRetro()) {
-  const P = prestigeSet(retro);
+function prestigeLevel(era = curEra()) {
+  const P = prestigeSet(era);
   // Einmal erreicht, bleibt die Stufe – auch wenn später neue Herausforderungen dazukommen.
   // Von der erreichten Stufe aus geht es weiter nach oben.
   let seen = -1;
@@ -9920,32 +10104,32 @@ function prestigeLevel(retro = isRetro()) {
 }
 function checkPrestige() {
   const P = prestigeSet();
-  const lv = prestigeLevel(P.retro);
+  const lv = prestigeLevel(P.era);
   let seen = -1;
   try { seen = parseInt(localStorage.getItem(P.key) || '-1', 10); } catch (e) { /* ignorieren */ }
   if (lv <= seen) return;
   try { localStorage.setItem(P.key, String(lv)); } catch (e) { /* ignorieren */ }
-  if (prestigeOn()) { toast(`${P.list[lv].icon} Neue ${P.retro ? '1990-' : ''}Prestige-Stufe: ${P.list[lv].name}!`); queueFx('fanfare', 'confetti'); }
+  if (prestigeOn()) { toast(`${P.list[lv].icon} Neue ${P.era ? `${P.era}-` : ''}Prestige-Stufe: ${P.list[lv].name}!`); queueFx('fanfare', 'confetti'); }
 }
-const prestigeClass = (retro = isRetro()) => { const lv = prestigeLevel(retro), L = prestigeSet(retro).list; return prestigeOn() && lv >= 0 ? ` prestige prestige-${L[lv].id}` : ''; };
-const prestigeChip = (retro = isRetro()) => { const lv = prestigeLevel(retro), L = prestigeSet(retro).list; return prestigeOn() && lv >= 0 ? `<span class="prestige-chip p-${L[lv].id}">${L[lv].icon} ${L[lv].name}</span>` : ''; };
+const prestigeClass = (era = curEra()) => { const lv = prestigeLevel(era), L = prestigeSet(era).list; return prestigeOn() && lv >= 0 ? ` prestige prestige-${L[lv].id}` : ''; };
+const prestigeChip = (era = curEra()) => { const lv = prestigeLevel(era), L = prestigeSet(era).list; return prestigeOn() && lv >= 0 ? `<span class="prestige-chip p-${L[lv].id}">${L[lv].icon} ${L[lv].name}</span>` : ''; };
 
-function renderPrestige(retro = false) {
+function renderPrestige(era = null) {
   if (!prestigeOn()) return '';
   checkCollection();
-  const P = prestigeSet(retro);
-  const lv = prestigeLevel(retro);
+  const P = prestigeSet(era);
+  const lv = prestigeLevel(era);
   const d = P.done;
   return `
-  <section class="card prestige-card${prestigeClass(retro)}">
-    <h2>${retro ? 'Prestige 1990' : 'Prestige'} ${prestigeChip(retro) || '<span class="muted">· noch keine Stufe</span>'}</h2>
+  <section class="card prestige-card${prestigeClass(era)}">
+    <h2>${era ? `Prestige ${era}` : 'Prestige'} ${prestigeChip(era) || '<span class="muted">· noch keine Stufe</span>'}</h2>
     <div class="prestige-steps">${P.list.map((p, i) => {
       const lvl = ['Einfach', 'Mittel', 'Schwer'][i];
       const prog = lvl ? `${P.chal.filter(c => c.level === lvl && d.includes(c.id)).length} von ${P.chal.filter(c => c.level === lvl).length}`
-        : retro ? 'noch nicht' : `${loadCollection().goals.length} von ${COLLECTION_GOALS.length}`;
+        : era ? 'noch nicht' : `${loadCollection().goals.length} von ${COLLECTION_GOALS.length}`;
       return `<div class="pstep ${i <= lv ? 'got' : i === lv + 1 ? 'next' : ''}"><b>${p.icon} ${p.name}</b><small>${esc(p.need)}</small><small class="ach-prog">${i <= lv ? '✅ erreicht' : prog}</small></div>`;
     }).join('')}</div>
-    <p class="muted small">${retro ? 'Gilt nur für den 1990-Modus und zeigt sich als Rahmen um deinen 1990er-Spieler.' : 'Deine Stufe zeigt sich als Rahmen um deinen Spieler.'} In den Einstellungen kannst du das ausschalten.</p>
+    <p class="muted small">${era ? `Gilt nur für den ${era}-Modus und zeigt sich als Rahmen um deinen ${era}er-Spieler.` : 'Deine Stufe zeigt sich als Rahmen um deinen Spieler.'} In den Einstellungen kannst du das ausschalten.</p>
   </section>`;
 }
 
@@ -10481,10 +10665,10 @@ RETRO_SCENES.att.push({ until: 1995, scene: q => ({
 }) });
 
 // Liste der möglichen Szenen: im 1990-Modus kommen die passenden Retro-Szenen dazu
-function sceneList(group) {
+let sceneList = function (group) {
   if (typeof isRetro !== 'function' || !isRetro()) return SCENES[group];
   return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until).map(s => s.scene));
-}
+};
 
 // Ereignisse aus der Zeit
 EVENTS.push(
@@ -10523,6 +10707,109 @@ EVENTS.push(
     options: [
       { label: 'Ihm beim Umrechnen helfen', run: () => { setFlag('euroCash'); return 'Ihr lacht viel. Die Stimmung in der Kabine ist super.' + mod({ trust: 2 }); } },
       { label: 'Mit dem neuen Geld shoppen gehen', run: () => { setFlag('euroCash'); return 'Alles kommt dir plötzlich so billig vor – bis die Rechnung kommt.' + mod({ money: -0.01, popularity: 1 }); } },
+    ],
+  },
+);
+
+'use strict';
+
+// 2100-Modus: Spielszenen und Ereignisse der Zukunft (wird als letzte Datei geladen)
+
+const FUTURE_SCENES = { att: [], mid: [], def: [], gk: [] };
+FUTURE_SCENES.att.push(q => ({
+  situation: 'Du gehst im Strafraum zu Boden. Der Robo-Schiri scannt die Szene in 0,3 Sekunden …',
+  options: [
+    { label: 'Ehrlich aufstehen und weiterspielen', p: 0.3 + q * 0.25, kind: 'goal', okText: 'Du rappelst dich auf und schießt – Tor! Der Robo-Schiri blinkt grün.', failText: 'Der Moment ist vorbei, die Abwehr ist zurück.' },
+    { label: 'Eine Schwalbe versuchen', p: 0.05, kind: 'goal', risky: true, okText: 'Unglaublich: Der Robo-Schiri hat einen Software-Fehler und gibt Elfmeter. Du verwandelst!', failText: '„SIMULATION ERKANNT“ leuchtet auf der Anzeigetafel. Gelb – und alle lachen.' },
+    { label: 'Querlegen zum Mitspieler', p: 0.35 + q * 0.2, kind: 'assist', okText: 'Dein Mitspieler schiebt ein.', failText: 'Der Pass wird abgefangen.' },
+  ],
+}));
+FUTURE_SCENES.att.push(q => ({
+  situation: 'Die Hologramm-Fans auf der leeren Tribüne flackern, das Stadion tobt in voller Lautstärke. Du bist frei vor dem Tor.',
+  options: [
+    { label: 'Abschluss mit dem Smart-Schuh', p: 0.4 + q * 0.25, kind: 'goal', okText: 'Der Sensor im Schuh gibt den perfekten Winkel vor – Tor!', failText: 'Das Signal ist gestört, der Ball geht vorbei.' },
+    { label: 'Den Torwart umkurven', p: 0.25 + q * 0.3, kind: 'goal', bonus: true, okText: 'Du lässt auch den Torwart stehen – die Hologramme jubeln in Zeitlupe!', failText: 'Der Torwart ahnt es.' },
+  ],
+}));
+FUTURE_SCENES.mid.push(q => ({
+  situation: 'Dein KI-Co-Trainer flüstert dir über den Ohrstöpsel eine Taktik zu: „Steilpass, 87 % Erfolg.“',
+  options: [
+    { label: 'Der KI vertrauen', p: 0.45 + q * 0.2, kind: 'assist', okText: 'Die KI hatte recht – perfekter Steilpass, Tor!', failText: 'Die KI hat den Gegner falsch berechnet. Ballverlust.' },
+    { label: 'Auf dein Bauchgefühl hören', p: 0.2 + q * 0.3, kind: 'goal', risky: true, okText: 'Du schießt selbst – ein Tor, das keine KI vorhersagen konnte!', failText: 'Der Schuss geht weit drüber. Die KI piept vorwurfsvoll.' },
+  ],
+}));
+FUTURE_SCENES.def.push(q => ({
+  situation: 'Unter der Klimakuppel sind es trotzdem 38 Grad. Der gegnerische Stürmer wirkt noch frisch.',
+  options: [
+    { label: 'Kühlweste-Pause nutzen und dann attackieren', p: 0.5 + q * 0.25, kind: 'stop', okText: 'Abgekühlt bist du schneller – Ball erobert!', failText: 'Du kommst einen Schritt zu spät, er trifft.' },
+    { label: 'Mit letzter Kraft grätschen', p: 0.35 + q * 0.3, kind: 'stop', risky: true, okText: 'Saubere Grätsche – der Robo-Schiri zeigt ein grünes Licht.', failText: 'Der Robo-Schiri erkennt das Foul sofort. Elfmeter, Tor.' },
+  ],
+}));
+FUTURE_SCENES.gk.push(q => ({
+  situation: 'Elfmeter gegen euch. Deine Torwart-Linsen zeigen dir die Lieblingsecke des Schützen aus 500 Spielen an.',
+  options: [
+    { label: 'Den Daten folgen', p: 0.45 + q * 0.25, kind: 'stop', okText: 'Die Daten lügen nicht – gehalten!', failText: 'Er hat seine Gewohnheit geändert. Tor.' },
+    { label: 'Stehen bleiben und abwarten', p: 0.3 + q * 0.3, kind: 'stop', okText: 'Er schießt in die Mitte – du hältst!', failText: 'Er schiebt locker ins Eck.' },
+  ],
+}));
+// Im 2100-Modus kommen die Zukunfts-Szenen in die Liste
+const sceneListBase = sceneList;
+sceneList = group => (isFuture() ? SCENES[group].concat(FUTURE_SCENES[group] || []) : sceneListBase(group));
+
+EVENTS.push(
+  {
+    id: 'fBionik', title: 'Das Bionik-Angebot',
+    cond: () => isFuture() && !S.youth && !hasFlag('bionik') && !hasFlag('bionikNein'),
+    text: () => 'Eine Klinik bietet dir ein Bionik-Implantat in der Wade an: 8 % schneller. Der Verband prüft gerade, ob das erlaubt ist.',
+    options: [
+      { label: 'Implantat einsetzen lassen', run: () => { setFlag('bionik'); return chance(0.3) ? 'Der Verband verbietet die Implantate! Du wirst für einige Spiele gesperrt.' + mod({ injuredGames: 8, popularity: -8, devBonus: 1 }) : 'Du bist spürbar schneller. Manche Fans nennen dich jetzt „Cyborg“.' + mod({ devBonus: 2, popularity: -2 }); } },
+      { label: 'Ablehnen – ich bleibe Mensch', run: () => { setFlag('bionikNein'); return 'Die Fans feiern dich als „letzten echten Fußballer“.' + mod({ popularity: 5 }); } },
+    ],
+  },
+  {
+    id: 'fHyperloop', title: 'Hyperloop-Panne',
+    cond: () => isFuture() && !S.youth,
+    text: () => 'Auf dem Weg zum Auswärtsspiel bleibt euer Hyperloop-Wagen im Tunnel stecken. Noch 2 Stunden bis zum Anpfiff.',
+    options: [
+      { label: 'Im Wagen Taktik-Hologramme studieren', run: () => 'Ihr kommt pünktlich und bestens vorbereitet an.' + mod({ form: 2, trust: 2 }) },
+      { label: 'Ein Lufttaxi rufen', run: () => 'Das Lufttaxi kostet ein Vermögen, aber du bist als Erster im Stadion.' + mod({ money: -0.02, form: 1 }) },
+      { label: 'Ein Nickerchen machen', run: () => 'Ausgeschlafen und entspannt – aber der Trainer findet dich zu locker.' + mod({ form: 1, trust: -2 }) },
+    ],
+  },
+  {
+    id: 'fHologramm', title: 'Hologramm-Fans',
+    cond: () => isFuture() && !S.youth,
+    text: () => 'Der Verein will Eintrittskarten sparen: Die Hälfte der Fans soll ab jetzt als Hologramm im Stadion sitzen.',
+    options: [
+      { label: 'Öffentlich für echte Fans eintreten', run: () => 'Die Ultras schreiben deinen Namen auf ein riesiges Banner.' + mod({ popularity: 6, trust: -3 }) },
+      { label: 'Ist doch egal, Hauptsache laut', run: () => 'Die Hologramme sind wirklich laut. Die echten Fans sind enttäuscht.' + mod({ popularity: -3 }) },
+    ],
+  },
+  {
+    id: 'fHitze', title: 'Hitzewelle',
+    cond: () => isFuture() && !S.youth,
+    text: () => 'Es ist so heiß, dass das Spiel auf 23 Uhr verlegt wird. Selbst nachts sind es noch 32 Grad.',
+    options: [
+      { label: 'Im Kälteraum vorbereiten', run: () => 'Du gehst topfit ins Spiel.' + mod({ form: 2 }) },
+      { label: 'Den Abend nutzen und früh schlafen gehen', run: () => 'Der Rhythmus ist durcheinander. Du bist nicht ganz frisch.' + mod({ form: -1 }) },
+    ],
+  },
+  {
+    id: 'fKI', title: 'Der KI-Co-Trainer',
+    cond: () => isFuture() && !S.youth,
+    text: () => 'Die Vereins-KI berechnet: Du solltest auf einer anderen Position spielen. Der menschliche Trainer ist skeptisch.',
+    options: [
+      { label: 'Der KI vertrauen', run: () => chance(0.5) ? 'Die KI lag richtig – du blühst auf!' + mod({ devBonus: 1, trust: 3 }) : 'Die KI hat sich verrechnet. Du wirkst verloren.' + mod({ form: -2, trust: -2 }) },
+      { label: 'Beim Trainer bleiben', run: () => 'Der Trainer schätzt deine Treue.' + mod({ trust: 4 }) },
+    ],
+  },
+  {
+    id: 'fMond', title: 'Freundschaftsspiel auf dem Mond', weight: () => 0.5,
+    cond: () => isFuture() && !S.youth && S.player.popularity >= 50 && !hasFlag('mond'),
+    text: () => 'Eine Weltraumfirma lädt die größten Stars zu einem Show-Spiel in der Mondbasis ein. Bei geringer Schwerkraft fliegt der Ball 100 Meter weit.',
+    options: [
+      { label: 'Mitfliegen!', run: () => { setFlag('mond'); return 'Du schießt ein Tor aus 80 Metern – auf dem Mond. Das ganze Sonnensystem schaut zu.' + mod({ popularity: 10, money: 0.5, form: -1 }); } },
+      { label: 'Lieber auf der Erde bleiben', run: () => { setFlag('mond'); return 'Du konzentrierst dich auf die Saison.' + mod({ form: 1 }); } },
     ],
   },
 );

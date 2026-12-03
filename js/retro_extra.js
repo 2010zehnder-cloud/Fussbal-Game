@@ -50,10 +50,10 @@ RETRO_SCENES.att.push({ until: 1995, scene: q => ({
 }) });
 
 // Liste der möglichen Szenen: im 1990-Modus kommen die passenden Retro-Szenen dazu
-function sceneList(group) {
+let sceneList = function (group) {
   if (typeof isRetro !== 'function' || !isRetro()) return SCENES[group];
   return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until).map(s => s.scene));
-}
+};
 
 // Ereignisse aus der Zeit
 EVENTS.push(

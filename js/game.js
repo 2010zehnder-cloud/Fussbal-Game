@@ -41,7 +41,7 @@ const euroName = (club = S.clubId, comp = S.europe) => comp ? CLUB_COMPS[confOf(
 const compTitle = name => (typeof COMP_TITLES !== 'undefined' && COMP_TITLES[name]) || `${name.replace(/ /g, '-')}-Sieger`;
 // Erkennt CL-Titel – auch alte Spielstände, in denen „Champions League-Sieger“ gespeichert ist
 // … und im 1990-Modus den Europapokal der Landesmeister
-const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister)/.test(t);
+const isCLTitle = t => /^(Champions[- ]League-Sieger|Europapokalsieger der Landesmeister|Ultra-Champions-League-Sieger)/.test(t);
 const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
@@ -49,7 +49,7 @@ function marketValue(p = S.player) {
   return Math.min(250, 5 * Math.exp((p.rating - 70) / 5.9) * ageF) * retroMoneyScale();
 }
 function money(mio) {
-  const old = typeof retroMoney === 'function' ? retroMoney(mio) : null;
+  const old = typeof retroMoney === 'function' ? retroMoney(mio) || futureMoney(mio) : null;
   if (old) return old;
   const neg = mio < 0 ? '−' : '';
   const a = Math.abs(mio);
@@ -79,10 +79,13 @@ function ownedCount(id) { return (S.owned && S.owned[id]) || 0; }
 const CLUB_LOGOS = (typeof window !== 'undefined' && window.CLUB_LOGOS) || {};
 // Im 1990-Modus die damaligen Wappen
 const RETRO_LOGOS = (typeof window !== 'undefined' && window.RETRO_LOGOS) || {};
+// Im 2100-Modus neu gezeichnete Zukunfts-Wappen (die heutigen Wappen gibt es dort nicht)
+const FUTURE_LOGOS = (typeof window !== 'undefined' && window.FUTURE_LOGOS) || {};
 
 function crest(name) {
   if (RETRO_LOGOS[name] && isRetro()) return `<img class="crest logo" src="${RETRO_LOGOS[name]}" alt="" loading="lazy">`;
-  if (CLUB_LOGOS[name]) return `<img class="crest logo" src="${CLUB_LOGOS[name]}" alt="" loading="lazy">`;
+  if (FUTURE_LOGOS[name] && isFuture()) return `<img class="crest logo" src="${FUTURE_LOGOS[name]}" alt="" loading="lazy">`;
+  if (CLUB_LOGOS[name] && !isFuture()) return `<img class="crest logo" src="${CLUB_LOGOS[name]}" alt="" loading="lazy">`;
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   const words = name.replace(/[0-9.]/g, '').split(/\s+/).filter(w => w.length > 2 && !['FC', 'SC', 'SV', 'AC', 'AS', 'CF'].includes(w));
@@ -988,7 +991,7 @@ function tournament(res) {
   if (summer % 2 !== 0) return null;
   const nat = nation();
   const wm = summer % 4 === 2;
-  const name = wm ? 'Weltmeisterschaft' : CONTINENTAL[nat.conf].name;
+  const name = wm ? (isFuture() ? 'Welt-Cup' : 'Weltmeisterschaft') : CONTINENTAL[nat.conf].name;
   const title = wm ? 'Weltmeister' : CONTINENTAL[nat.conf].title;
   const p = S.player;
   const out = { name, summer, lines: [] };
@@ -1281,7 +1284,7 @@ function render(keepScroll = false) {
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
-  else if (!S) html = uiRetro ? renderRetroHome() : renderStart();
+  else if (!S) html = uiRetro ? renderRetroHome() : uiFuture ? renderFutureHome() : renderStart();
   else if (S.phase === 'create') html = renderCreate();
   else if (S.phase === 'academy') html = renderAcademy();
   else if (['coachOffers', 'coach', 'coachEnd'].includes(S.phase)) html = renderCoach();
@@ -1322,6 +1325,7 @@ function renderStart() {
     <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
   </section>
   ${renderSlots()}
+  <section class="card">${btn('🚀 2100-Modus<small>Fusionen, neue Vereine, Robo-Schiri und Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</small>', () => { uiFuture = true; render(); }, 'primary future-btn')}</section>
   <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
   ${renderPrestige()}
   <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
@@ -1359,6 +1363,7 @@ function renderCreate() {
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
     ${h || dl ? '' : `<label>Startszenario<select id="f-origin">${Object.entries(ORIGINS).map(([k, o]) => `<option value="${k}">${o.name} – ${o.desc}</option>`).join('')}</select></label>`}
+    ${S.era === '2100' && !h ? '<p class="note">🚀 2100-Modus: Du startest in der Saison 2100/01 – mit Fusionen, neuen Vereinen und Zukunfts-Wettbewerben.</p>' : ''}
     ${S.era === '1990' && !h ? '<p class="note">📼 1990-Modus: Du startest in der Saison 1990/91 mit den Ligen, Vereinen und Nationalmannschaften von damals.</p>' : ''}
     ${h ? '' : `<label>Schwierigkeit<select id="f-diff">${Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}"${k === 'normal' ? ' selected' : ''}>${d.name} – ${d.desc}</option>`).join('')}</select></label>`}
     ${rulesOn() && !dl ? '<p class="note">🃏 Verrückte Regeln sind an: Deine Karriere bekommt eine zufällige Regel.</p>' : ''}
@@ -1377,6 +1382,7 @@ function renderCreate() {
         applyEra(era);
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
         if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }
+        if (era === '2100' && !h) { S.era = '2100'; S.year = FUTURE_YEAR; }
         if (dl0 && !chalId) applyDaily(dl0);
         if (chalId) applyChallenge(chalId);
         if (dl0 || chalId) S.rule = null;

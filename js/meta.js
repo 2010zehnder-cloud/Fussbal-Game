@@ -26,7 +26,7 @@ function clearSlot(n, era = null) { try { localStorage.removeItem(slotKey(n, era
 // Alle Spielstände beider Modi (für Sammlung und Ruhmeshalle)
 function allSaves() {
   const out = [];
-  for (const era of [null, '1990']) for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n, era); if (d) out.push(d); }
+  for (const era of [null, '1990', '2100']) for (let n = 1; n <= SLOT_COUNT; n++) { const d = readSlot(n, era); if (d) out.push(d); }
   return out;
 }
 // Ältere 1990er-Spielstände lagen in den normalen Plätzen: einmalig in die 1990er-Plätze umziehen
@@ -67,7 +67,7 @@ function renderSlots(era = null) {
       ${confirm ? `<p class="slotwarn">Achtung: Der alte Spielstand wird gelöscht. Zum Bestätigen nochmal auf „Neu“ tippen.</p>` : ''}
     </div>`);
   }
-  return `<section class="card"><h2>${era ? '📼 Spielstände 1990' : 'Spielstände'}</h2><div class="slots">${rows.join('')}</div></section>`;
+  return `<section class="card"><h2>${era ? `${ERA_ICON[era]} Spielstände ${era}` : 'Spielstände'}</h2><div class="slots">${rows.join('')}</div></section>`;
 }
 
 // ---------- Schwierigkeitsgrad ----------

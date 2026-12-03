@@ -99,8 +99,8 @@ function saveHallOfFame() {
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
   list.sort((a, b) => b.score - a.score);
-  // Heutige Karrieren und 1990er-Karrieren haben je 50 Plätze
-  const keep = [...list.filter(e => !e.era).slice(0, 50), ...list.filter(e => e.era).slice(0, 50)].sort((a, b) => b.score - a.score);
+  // Jeder Modus (heute, 1990, 2100) hat 50 Plätze
+  const keep = [null, '1990', '2100'].flatMap(era => list.filter(e => (e.era || null) === era).slice(0, 50)).sort((a, b) => b.score - a.score);
   try { localStorage.setItem(HOF_KEY, JSON.stringify(keep)); } catch (e) { /* ignorieren */ }
 }
 
@@ -286,11 +286,11 @@ function renderBestKeeper(list) {
 function renderHallOfFame(era = null) {
   // Die Ruhmeshalle des 1990-Modus ist getrennt
   const list = recoverHallOfFame().filter(e => (e.era || null) === era);
-  if (!list.length) return era ? `<section class="card"><h2>🏛️ Ruhmeshalle 1990</h2><p class="muted">Noch keine beendete 1990er-Karriere.</p></section>` : '';
+  if (!list.length) return era ? `<section class="card"><h2>🏛️ Ruhmeshalle ${era}</h2><p class="muted">Noch keine beendete ${era}er-Karriere.</p></section>` : '';
   return `
   <section class="card">
-    <h2>${era ? '🏛️ Ruhmeshalle 1990' : 'Ruhmeshalle'}</h2>
-    <p class="muted">Deine besten beendeten ${era ? '1990er-' : ''}Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
+    <h2>${era ? `🏛️ Ruhmeshalle ${era}` : 'Ruhmeshalle'}</h2>
+    <p class="muted">Deine besten beendeten ${era ? `${era}er-` : ''}Karrieren auf diesem Gerät. Tippe auf eine Karriere für alle Titel und Auszeichnungen.</p>
     ${renderBestCoach(list)}
     ${renderBestKeeper(list)}
     <div class="scroll"><table class="hof">
