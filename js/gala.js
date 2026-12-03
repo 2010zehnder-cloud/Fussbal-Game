@@ -241,7 +241,7 @@ function awardIconCard() {
   if (!S.player || (S.cardAlbum || []).some(c => c.special === 'icon')) return;
   if (!['G.O.A.T.', 'Legende'].includes(legacy()[1])) return;
   S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) }];
-  toast('🃏 Du bekommst eine Ikonen-Karte!');
+  toast(isFuture() ? '🃏 Ikonen-Karte! Und du wirst als Hologramm verewigt – künftige Talente trainieren mit dir.' : '🃏 Du bekommst eine Ikonen-Karte!');
 }
 
 function cardAlbumGrid(list) {

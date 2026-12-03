@@ -52,7 +52,7 @@ RETRO_SCENES.att.push({ until: 1995, scene: q => ({
 // Liste der möglichen Szenen: im 1990-Modus kommen die passenden Retro-Szenen dazu
 let sceneList = function (group) {
   if (typeof isRetro !== 'function' || !isRetro()) return SCENES[group];
-  return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until).map(s => s.scene));
+  return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until && S.year >= (s.from || 0)).map(s => s.scene));
 };
 
 // Ereignisse aus der Zeit
@@ -95,3 +95,137 @@ EVENTS.push(
     ],
   },
 );
+
+// ---------- Bolzplatz, Gelb-Rot und Rückpassregel ----------
+RETRO_SCENES.att.push({ until: 2008, scene: q => ({
+  situation: 'Trainingsspiel auf dem Bolzplatz hinter dem Stadion: Tore aus Jacken, kein Netz, und die Schienbeinschoner stecken lose in den runtergerollten Stutzen.',
+  options: [
+    { label: 'Hoch über den „Torwart“ lupfen', p: 0.35 + q * 0.25, kind: 'goal', okText: 'Der Ball fliegt genau zwischen die Jacken – „War drin!“, ruft die halbe Mannschaft.', failText: '„Pfosten!“ – „Nein, drüber!“ Ohne Latte gibt es zehn Minuten Streit, und das Tor zählt nicht.' },
+    { label: 'Tunnel beim Verteidiger', p: 0.25 + q * 0.3, kind: 'goal', bonus: true, okText: 'Tunnel! Alle lachen, und dein Schuss landet trotzdem zwischen den Jacken.', failText: 'Er macht die Beine zu, der Ball springt ins Gebüsch.' },
+  ],
+}) });
+RETRO_SCENES.def.push({ until: 2008, scene: q => ({
+  situation: 'Ascheplatz im Pokal. Wer hier grätscht, hat danach Schürfwunden bis zur Hüfte. Der Stürmer läuft allein auf dich zu.',
+  options: [
+    { label: 'Trotzdem grätschen', p: 0.5 + q * 0.25, kind: 'stop', risky: true, okText: 'Ball weg! Dein Oberschenkel sieht aus wie ein Reibeisen, aber das Spiel ist gerettet.', failText: 'Du rutschst auf der Asche weg, er trifft.' },
+    { label: 'Auf den Beinen bleiben', p: 0.4 + q * 0.3, kind: 'stop', okText: 'Du stellst ihn und spitzelt den Ball weg.', failText: 'Er ist zu schnell und schiebt ein.' },
+  ],
+}) });
+RETRO_SCENES.def.push({ from: 1991, until: 2008, scene: q => ({
+  situation: 'Du hast schon Gelb. Der Gegner kontert, und du bist der letzte Mann. Seit 1991 gibt es die Gelb-Rote Karte …',
+  options: [
+    { label: 'Taktisches Foul – egal was kommt', p: 0.25, kind: 'card', okText: 'Der Schiri lässt Gnade walten: nur Freistoß, keine zweite Gelbe. Konter gestoppt!', failText: 'Gelb-Rot! Du musst vom Platz, und die Mannschaft spielt zu zehn weiter.' },
+    { label: 'Fair hinterherlaufen', p: 0.4 + q * 0.3, kind: 'stop', okText: 'Du holst ihn noch ein und klärst sauber. Der Trainer atmet durch.', failText: 'Er ist weg und trifft – aber du stehst noch auf dem Platz.' },
+  ],
+}) });
+RETRO_SCENES.gk.push({ from: 1992, until: 2008, scene: q => ({
+  situation: 'Neue Regel seit 1992: Ein Rückpass darf nicht mehr in die Hand genommen werden. Dein Verteidiger spielt dir den Ball zu, ein Stürmer rennt auf dich zu!',
+  options: [
+    { label: 'Den Ball direkt weit wegdreschen', p: 0.75, kind: 'safe', okText: 'Mit dem Vollspann auf die Tribüne – nicht schön, aber sicher.', failText: 'Du triffst den Ball nicht richtig, der Stürmer schnappt ihn sich und trifft.' },
+    { label: 'Ihn cool mit dem Fuß ausspielen', p: 0.35 + q * 0.3, kind: 'safe', okText: 'Kleiner Haken, der Stürmer läuft ins Leere. Die Fans jubeln über ihren mitspielenden Torwart.', failText: 'Der Stürmer spitzelt dir den Ball weg und schiebt ins leere Tor.' },
+    { label: 'Aus Gewohnheit doch in die Hand nehmen', p: 0, kind: 'safe', okText: '', failText: 'Pfiff! Indirekter Freistoß im Strafraum – und der sitzt. Alte Gewohnheiten …' },
+  ],
+}) });
+
+EVENTS.push(
+  {
+    id: 'rGelbRot', title: 'Neue Karte: Gelb-Rot', weight: () => 25,
+    cond: () => isRetro() && S.year === 1991 && !S.youth && !hasFlag('gelbrot'),
+    text: () => 'Ab dieser Saison gibt es die Gelb-Rote Karte: Wer zweimal Gelb sieht, muss vom Platz, ist aber nur für ein Spiel gesperrt. In der Kabine wird heftig diskutiert.',
+    options: [
+      { label: '„Endlich – das ist fairer“', run: () => { setFlag('gelbrot'); return 'Der Schiri-Beobachter lobt dich im Interview. Die Kollegen finden dich streberhaft.' + mod({ trust: 1, popularity: 1 }); } },
+      { label: '„Jetzt muss man ja aufpassen!“', run: () => { setFlag('gelbrot'); return 'Du spielst ab jetzt einen Tick vorsichtiger.' + mod({ form: 1 }); } },
+    ],
+  },
+  {
+    id: 'rRueckpass', title: 'Die Rückpassregel', weight: () => 25,
+    cond: () => isRetro() && S.year === 1992 && !S.youth && !hasFlag('rueckpass'),
+    text: () => S.player.pos === 'TW'
+      ? 'Nach der langweiligen WM 1990 ändert die FIFA die Regeln: Rückpässe darfst du nicht mehr in die Hand nehmen. Als Torwart musst du plötzlich mit dem Fuß spielen können!'
+      : 'Nach der langweiligen WM 1990 ändert die FIFA die Regeln: Torhüter dürfen Rückpässe nicht mehr in die Hand nehmen. Zeitschinden wird schwerer.',
+    options: [
+      { label: 'Sich voll auf die neue Regel einstellen', run: () => { setFlag('rueckpass'); return S.player.pos === 'TW' ? 'Du kickst wochenlang mit den Feldspielern. Bald spielst du mit wie ein Libero.' + mod({ devBonus: 0.5, trust: 2 }) : 'Du jagst jeden Rückpass – und erzwingst den ersten Fehler.' + mod({ goals: 1, form: 1 }); } },
+      { label: '„Das setzt sich nie durch“', run: () => { setFlag('rueckpass'); return 'Es setzt sich durch. Bis heute.' + mod({ form: -1 }); } },
+    ],
+  },
+  {
+    id: 'rStadion', title: 'Das Stadion wird umgebaut', weight: () => 3,
+    cond: () => isRetro() && S.year >= 1993 && S.year <= 2000 && !S.youth && !hasFlag('stadionUmbau'),
+    text: () => `${S.clubId} baut das Stadion um: Die Stehplatzkurve soll Sitzplätzen und VIP-Logen weichen. Die Fans sind stinksauer und hängen Banner auf: „Stehplätze sind Kultur!“`,
+    options: [
+      { label: 'Dich öffentlich auf die Seite der Fans stellen', run: () => { setFlag('stadionUmbau'); return 'Die Kurve feiert dich mit Sprechchören. Der Präsident ist weniger begeistert.' + mod({ popularity: 6, trust: -3 }); } },
+      { label: 'Den Verein unterstützen – modernes Stadion, mehr Geld', run: () => { setFlag('stadionUmbau'); return 'Der Verein ist dir dankbar. Beim nächsten Spiel pfeift dich ein Teil der Kurve aus.' + mod({ trust: 4, popularity: -3 }); } },
+      { label: 'Einen Kompromiss vorschlagen: Stehplätze, die man umbauen kann', run: () => chance(0.5)
+        ? (setFlag('stadionUmbau'), 'Der Verein übernimmt deine Idee: Bei Ligaspielen wird gestanden, bei Europapokalspielen gesessen. Alle sind zufrieden.' + mod({ popularity: 4, trust: 3 }))
+        : (setFlag('stadionUmbau'), 'Niemand hört dir richtig zu. Die Kurve wird trotzdem abgerissen.' + mod({ form: -1 })) },
+    ],
+  },
+);
+
+// ---------- Tor des Monats ----------
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+function goalOfMonth(o) {
+  if (!isRetro() || S.youth || !chance(o.bonus ? 0.3 : 0.08)) return '';
+  const m = randInt(0, 9), month = [7, 8, 9, 10, 11, 0, 1, 2, 3, 4][m];
+  const year = S.year + (month <= 4 ? 1 : 0);
+  S.awards.push(`Tor des Monats (${MONTHS[month]} ${year})`);
+  const n = S.awards.filter(a => a.startsWith('Tor des Monats')).length;
+  return ` 📺 Die Zuschauer der Sportschau wählen deinen Treffer zum Tor des Monats ${MONTHS[month]}! ${n > 1 ? `Schon dein ${n}. Tor des Monats.` : 'Du bekommst die Medaille.'}`;
+}
+
+// ---------- Anrufbeantworter statt Handy ----------
+function answeringMachine(off) {
+  if (!isRetro() || S.year >= 1998 || off.list.length < 2 || !chance(0.3)) return;
+  const i = randInt(1, off.list.length - 1);
+  const [lost] = off.list.splice(i, 1);
+  off.msgs.push(`📞 Auf deinem Anrufbeantworter: „Hallo, hier ist ${lost.club}. Wir hätten großes Interesse an dir, bitte melde dich …“ Als du nach dem Training zurückrufst, haben sie schon einen anderen Spieler verpflichtet.`);
+}
+
+// ---------- Panini-Sammelalbum (über alle 1990er-Karrieren) ----------
+const ALBUM_KEY = 'fussballkarriere-album-1990';
+const ALBUM_PAGES = ['bl', 'bl2', 'pl', 'laliga', 'seriea', 'ligue1', 'ered'];
+function loadAlbum() { try { return JSON.parse(localStorage.getItem(ALBUM_KEY) || '{}'); } catch (e) { return {}; } }
+function saveAlbum(a) { try { localStorage.setItem(ALBUM_KEY, JSON.stringify(a)); } catch (e) { /* ignorieren */ } }
+function albumPages() { return ALBUM_PAGES.map(id => RETRO_LEAGUES.find(L => L.id === id)).filter(Boolean).map(L => ({ id: L.id, name: L.name, clubs: L.clubs.map(c => c[0]) })); }
+function albumAll() { return [...new Set(albumPages().flatMap(p => p.clubs))]; }
+function albumDone(a, page) { return page.clubs.every(c => (a[c] || 0) > 0); }
+function albumDoubles(a) { return Object.values(a).reduce((s, n) => s + Math.max(0, n - 1), 0); }
+// Nach jeder Saison gibt es eine Tüte Sticker, Titel bringen extra Tüten
+function albumSeason(res) {
+  const a = loadAlbum(), all = albumAll();
+  const before = albumPages().filter(p => albumDone(a, p)).map(p => p.id);
+  const n = 8 + Math.min(10, res.titles.length * 3);
+  let fresh = 0;
+  const got = [...Array.from({ length: n }, () => pick(all)), ...(all.includes(S.clubId) ? [S.clubId] : [])];
+  for (const c of got) { if (!a[c]) fresh++; a[c] = (a[c] || 0) + 1; }
+  saveAlbum(a);
+  res.lines.push(`📒 Panini: ${got.length} neue Sticker, davon ${fresh} neu fürs Album (${albumAll().filter(c => a[c]).length}/${all.length}).`);
+  for (const p of albumPages()) if (albumDone(a, p) && !before.includes(p.id)) { res.lines.push(`🎉 Album-Seite ${p.name} komplett!`); toast(`📒 Album-Seite ${p.name} komplett!`); }
+}
+const endSeasonBase = endSeason;
+endSeason = function () {
+  endSeasonBase();
+  if (isRetro() && S && S.seasonEnd && S.seasonEnd.year === S.year && !S.seasonEnd.album) { S.seasonEnd.album = true; albumSeason(S.seasonEnd); }
+};
+function albumTrade() {
+  const a = loadAlbum(), missing = albumAll().filter(c => !a[c]);
+  if (albumDoubles(a) < 3 || !missing.length) return;
+  let left = 3;
+  for (const c of Object.keys(a).sort((x, y) => a[y] - a[x])) { while (left && a[c] > 1) { a[c]--; left--; } }
+  const c = pick(missing); a[c] = 1;
+  saveAlbum(a);
+  const page = albumPages().find(p => p.clubs.includes(c));
+  toast(`🔄 Getauscht! Neu im Album: ${c}${page && albumDone(a, page) ? ` – Seite ${page.name} komplett!` : ''}`);
+  render();
+}
+function renderAlbum() {
+  const a = loadAlbum(), all = albumAll(), have = all.filter(c => a[c]).length, dbl = albumDoubles(a);
+  const pages = albumPages();
+  const done = pages.filter(p => albumDone(a, p));
+  return `<section class="card"><details><summary>📒 Panini-Album · ${have}/${all.length} Sticker${done.length ? ` · ${done.length} Seiten komplett` : ''}</summary>
+    <p class="muted small">Nach jeder Saison gibt es neue Sticker, für Titel extra Tüten. Doppelte kannst du tauschen: 3 doppelte gegen einen fehlenden.${have === all.length ? ' 🏅 Album komplett – du bist Sammler-Legende!' : ''}</p>
+    <ul class="facts">${pages.map(p => { const h = p.clubs.filter(c => a[c]).length; return `<li><span>${albumDone(a, p) ? '🏅' : '📄'} ${esc(p.name)}</span><b>${h}/${p.clubs.length}</b></li>`; }).join('')}</ul>
+    <p class="muted small">Doppelte Sticker: ${dbl}</p>
+    ${dbl >= 3 && have < all.length ? `<div class="actions">${btn('🔄 3 doppelte gegen 1 fehlenden tauschen', albumTrade)}</div>` : ''}
+  </details></section>`;
+}

@@ -594,7 +594,7 @@ function resolveMatch(i) {
   } else {
     const ok = c.forceFail ? false : chance(o.p);
     if (o.kind === 'goal') {
-      if (ok) { us++; text = `${goalCry()} ${pickText(o.okText) || 'Du triffst!'}${o.bonus ? crowdLine() : ''}${celebrationText()} Endstand ${us}:${them}.`; eff = { form: 3, trust: 3, popularity: o.bonus ? 7 : 4, goals: 1 }; }
+      if (ok) { us++; text = `${goalCry()} ${pickText(o.okText) || 'Du triffst!'}${o.bonus ? crowdLine() : ''}${celebrationText()} Endstand ${us}:${them}.`; eff = { form: 3, trust: 3, popularity: o.bonus ? 7 : 4, goals: 1 }; if (typeof goalOfMonth === 'function') text += goalOfMonth(o); }
       else { text = `${pickText(o.failText) || 'Knapp vorbei!'} Endstand ${us}:${them}.`; eff = { form: -1, trust: o.bonus ? -3 : -1 }; }
     } else if (o.kind === 'assist') {
       if (ok) { us++; text = `${pickText(o.okText) || 'Perfekter Pass – dein Mitspieler schiebt ein!'} Endstand ${us}:${them}.`; eff = { form: 2, trust: 4, popularity: 3, assists: 1 }; }
@@ -607,8 +607,8 @@ function resolveMatch(i) {
       else if (o.risky && chance(0.35)) { them++; text = `Zu spät! Rote Karte und Elfmeter – ${us}:${them}. Du bist für 3 Spiele gesperrt.`; eff = { form: -3, trust: -5, injuredGames: 3 }; }
       else { them++; text = `${pickText(o.failText) || 'Nicht zu verhindern – der Ball ist drin.'} Endstand ${us}:${them}.`; eff = { form: -2, trust: -2 }; }
     } else {
-      if (ok) { text = `Gelbe Karte – aber der Konter ist gestoppt. Endstand ${us}:${them}.`; eff = { trust: 1 }; }
-      else { text = `Der Schiri zeigt Rot! Du fliegst vom Platz. Endstand ${us}:${them}.`; eff = { trust: -4, injuredGames: 2 }; }
+      if (ok) { text = `${pickText(o.okText) || 'Gelbe Karte – aber der Konter ist gestoppt.'} Endstand ${us}:${them}.`; eff = { trust: 1 }; }
+      else { text = `${pickText(o.failText) || 'Der Schiri zeigt Rot! Du fliegst vom Platz.'} Endstand ${us}:${them}.`; eff = { trust: -4, injuredGames: 2 }; }
     }
   }
   const resultWord = us > them ? 'Sieg' : us < them ? 'Niederlage' : 'Unentschieden';
@@ -1126,6 +1126,7 @@ function openTransfer() {
   const spareClub = top.find(n => !chosen.includes(n) && !offers.some(o => o.club === n));
   const spare = spareClub && !blocked ? newOffer(spareClub) : null;
   S.offers = { list: offers, released, msgs, extension, raiseTried: false, spare };
+  if (!blocked && typeof answeringMachine === 'function') answeringMachine(S.offers);
   if (!blocked) maybeDeadline(S.offers, newOffer);
   S.lifeMsg = null; S.peopleMsg = null; S.bizMsg = null;
   S.phase = 'transfer';
@@ -1351,14 +1352,15 @@ function renderCreate() {
   const h = S.heir, dl0 = S.daily;
   const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
-  const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
+  const anc = S.ancestor;
+  const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : anc ? anc.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
   const posOpts = Object.entries(POSITIONS).filter(([, v]) => !v.retro || (S.era || (h && h.era)) === '1990').map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>
     ${dl ? `<p><b>Ziel: ${esc(dl.goal.text.replace(/\.$/, ""))}.</b> ${dl.pos ? 'Nationalität und Position sind vorgegeben' : 'Die Nationalität ist vorgegeben, die Position wählst du selbst'}, du startest in der Jugend von ${esc(dl.club)}.</p>` : ''}
     ${h ? `<p>Du spielst jetzt als Kind von ${esc(h.parentName)}. Es ist das Jahr ${h.year}, du bist 17 und hast das Talent geerbt${h.talent > 0 ? ' – die Scouts sind begeistert' : ''}. Dazu erbst du ${money(h.money)} und den berühmten Nachnamen.</p>` : ''}
-    <label>Name<input id="f-name" maxlength="30" placeholder="z. B. Max Müller" value="${h ? esc(`${h.childName} ${h.surname}`) : ''}"></label>
+    <label>Name<input id="f-name" maxlength="30" placeholder="z. B. Max Müller" value="${h ? esc(`${h.childName} ${h.surname}`) : anc ? esc(` ${anc.surname}`) : ''}"></label>${anc ? `<p class="note">🧬 Zeitreise: Du bist ein Nachfahre von <b>${esc(anc.name)}</b> (${esc(anc.title)}, Stärke ${anc.peak}). Gib vor dem Nachnamen deinen Vornamen ein.</p>` : ''}
     <label>Nationalität<select id="f-nation"${dl ? ' disabled' : ''}>${natOpts}</select></label>
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
@@ -1383,6 +1385,7 @@ function renderCreate() {
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
         if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }
         if (era === '2100' && !h) { S.era = '2100'; S.year = FUTURE_YEAR; }
+        if (anc) applyAncestor(anc);
         if (dl0 && !chalId) applyDaily(dl0);
         if (chalId) applyChallenge(chalId);
         if (dl0 || chalId) S.rule = null;

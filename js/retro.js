@@ -197,7 +197,7 @@ function applyEra(era) {
   const retro = era === '1990', future = era === '2100';
   LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : future ? FUTURE_LEAGUES : ERA_MODERN.leagues));
   NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from)
-    : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })) : ERA_MODERN.nations));
+    : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })).concat(FUTURE_EXTRA_NATIONS) : ERA_MODERN.nations));
   Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
   if (future) futureComps();
   delete PROMOTION.down;
@@ -357,6 +357,7 @@ function renderRetroHome() {
   ${renderSlots('1990')}
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div></section>
   ${renderPrestige('1990')}
+  ${typeof renderAlbum === 'function' ? renderAlbum() : ''}
   ${renderChallenges('1990')}
   ${renderHallOfFame('1990')}
   ${renderRecords('1990')}`;

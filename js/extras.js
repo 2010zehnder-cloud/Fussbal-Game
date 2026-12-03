@@ -387,6 +387,7 @@ const RECORDS = [
   ['intGoals', 'Meiste Länderspieltore', v => `${v} Tore`],
   ['derbyWins', 'Meiste Derbysiege', v => `${v} Siege`],
   ['finalHattricks', 'Meiste Finale mit Hattrick', v => `${v}×`],
+  ['totm', 'Meiste Tore des Monats', v => `${v}×`],
   ['money', 'Größtes Vermögen', v => money(v)],
   ['followers', 'Meiste Follower', v => fmtFollowers(v)],
   ['seasons', 'Längste Karriere', v => `${v} Profisaisons`],
@@ -420,6 +421,7 @@ function updateRecords(res) {
     intGoals: S.player.intGoals || 0, cl: clCount(S.titles), derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0,
     money: S.money, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length,
     followers: S.social ? S.social.followers : 0, seasons: t.seasons,
+    totm: S.awards.filter(a => a.startsWith('Tor des Monats')).length,
   };
   if (h && !h.youth) { vals.assistsSeason = h.assists; vals.cleanSheets = h.cleanSheets || 0; }
   if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;

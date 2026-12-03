@@ -3,6 +3,18 @@
 // Namens-Datenbank: typische Vor- und Nachnamen je Land, jedes Mal zufällig kombiniert
 
 const NAME_GROUPS = {
+  in: {
+    first: ['Arjun', 'Rohan', 'Vikram', 'Sunil', 'Aarav', 'Kabir', 'Ishaan', 'Dev', 'Rahul', 'Anil', 'Sandesh', 'Lallian'],
+    last: ['Sharma', 'Singh', 'Chhetri', 'Patel', 'Kumar', 'Gupta', 'Nair', 'Reddy', 'Bhutia', 'Das', 'Menon', 'Iyer'],
+  },
+  cn: {
+    first: ['Wei', 'Lei', 'Hao', 'Jun', 'Yu', 'Chen', 'Bo', 'Tao', 'Long', 'Ming', 'Xin', 'Zhi'],
+    last: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Wu', 'Zhao', 'Huang', 'Zhou', 'Sun', 'Ma'],
+  },
+  id: {
+    first: ['Egy', 'Witan', 'Pratama', 'Rizky', 'Asnawi', 'Marselino', 'Budi', 'Dimas', 'Arhan', 'Elkan'],
+    last: ['Maulana', 'Sulaeman', 'Arhan', 'Mangkualam', 'Ferdinan', 'Saputra', 'Hidayat', 'Nugroho', 'Wibowo', 'Santoso'],
+  },
   de: {
     first: ['Lukas', 'Jonas', 'Leon', 'Felix', 'Tim', 'Niklas', 'Julian', 'Maximilian', 'Paul', 'Moritz', 'Jan', 'Florian', 'Kai', 'Tobias', 'Marvin', 'Jannik', 'Finn', 'Luca', 'David', 'Simon', 'Fabian', 'Benedikt', 'Robin', 'Dennis'],
     last: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Schulz', 'Hoffmann', 'Koch', 'Richter', 'Klein', 'Wolf', 'Neumann', 'Schwarz', 'Krüger', 'Hartmann', 'Lange', 'Werner', 'Krause', 'Brandt', 'Vogel', 'Kuhn', 'Hofmann', 'Baumann'],
@@ -181,7 +193,7 @@ const NATION_NAMES = {
   'Ungarn': 'hu', 'Albanien': 'al', 'Bosnien und Herzegowina': 'ba', 'Kosovo': 'xk', 'Argentinien': 'latam', 'Brasilien': 'br',
   'Uruguay': 'latam', 'Kolumbien': 'latam', 'Ecuador': 'latam', 'Marokko': 'ma', 'Senegal': 'sn', 'Nigeria': 'ng',
   'Elfenbeinküste': 'ci', 'Ghana': 'gh', 'Ägypten': 'eg', 'Kamerun': 'cm', 'Japan': 'jp', 'Südkorea': 'kr', 'Iran': 'ir',
-  'Australien': 'au', 'Saudi-Arabien': 'sa', 'USA': 'us', 'Mexiko': 'mx', 'Kanada': 'ca',
+  'Indien': 'in', 'China': 'cn', 'Indonesien': 'id', 'Australien': 'au', 'Saudi-Arabien': 'sa', 'USA': 'us', 'Mexiko': 'mx', 'Kanada': 'ca',
 };
 
 // Land eines Ligakürzels (für Spieler eines Vereins)

@@ -85,7 +85,7 @@ function trophyType(name) {
   if (/^Ballon d'Or/.test(name)) return 'ballon';
   if (/Schuh|Torschützenkönig|Torjäger|Pichichi|Capocannoniere|Boot/i.test(name)) return 'boot';
   if (/Jaschin/.test(name)) return 'glove';
-  if (/Golden Boy/.test(name)) return 'medal-gold';
+  if (/Golden Boy|Tor des Monats/.test(name)) return 'medal-gold';
   if (/Spieler der Saison/.test(name)) return 'medal-silver';
   if (/Weltmeister|Klub-WM/.test(name)) return 'worldcup';
   // 1990-Modus: der EM-Pokal vor 2008 stand auf einem Marmorsockel

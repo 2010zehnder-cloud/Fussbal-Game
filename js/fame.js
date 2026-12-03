@@ -95,6 +95,7 @@ function saveHallOfFame() {
     titles: S.titles.length, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length, money: S.money, title,
     gen: S.gen || 1, score: legacyScore(), coachTitles: S.coachDone ? S.coachDone.titles.length : 0, doping: S.dopeCaught || 0,
     derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0, era: S.era || null,
+    ...(S.ancestor ? { ancestor: S.ancestor.name } : {}),
   };
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
@@ -296,7 +297,7 @@ function renderHallOfFame(era = null) {
     <div class="scroll"><table class="hof">
       <thead><tr><th>#</th><th>Spieler</th><th>Status</th><th>Sp</th><th>T</th><th>V</th><th>Titel</th><th>Stä</th></tr></thead>
       <tbody>${list.slice(0, 10).map((e, i) => `<tr class="hof-row" data-hof="${i}"><td>${i + 1}</td>
-        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.doping ? ' · 💉' : ''}</small></td>
+        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.doping ? ' · 💉' : ''}${isHoloLegend(e) ? ' · 🌀 Hologramm' : ''}${e.ancestor ? ` · 🧬 Nachfahre von ${esc(e.ancestor)}` : ''}</small></td>
         <td>${esc(e.title)}</td><td>${e.games}</td><td>${e.goals}</td><td>${e.assists ?? '–'}</td><td>${e.titles}${e.coachTitles ? ` +${e.coachTitles}` : ''}</td><td>${e.peak}</td></tr>
         <tr class="hof-detail" hidden><td colspan="8"><div class="hof-box">${hofDetail(e)}</div></td></tr>`).join('')}</tbody>
     </table></div>

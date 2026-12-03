@@ -1507,7 +1507,7 @@ function applyEra(era) {
   const retro = era === '1990', future = era === '2100';
   LEAGUES.splice(0, LEAGUES.length, ...clone(retro ? RETRO_LEAGUES : future ? FUTURE_LEAGUES : ERA_MODERN.leagues));
   NATIONS.splice(0, NATIONS.length, ...clone(retro ? RETRO_NATIONS.filter(n => !n.from)
-    : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })) : ERA_MODERN.nations));
+    : future ? ERA_MODERN.nations.map(n => ({ ...n, str: FUTURE_NATION_STR[n.name] || n.str })).concat(FUTURE_EXTRA_NATIONS) : ERA_MODERN.nations));
   Object.assign(CLUB_COMPS.UEFA, ERA_MODERN.uefa);
   if (future) futureComps();
   delete PROMOTION.down;
@@ -1667,6 +1667,7 @@ function renderRetroHome() {
   ${renderSlots('1990')}
   <section class="card"><div class="actions">${btn('Neue 1990-Karriere starten', startRetroCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiRetro = false; render(); })}</div></section>
   ${renderPrestige('1990')}
+  ${typeof renderAlbum === 'function' ? renderAlbum() : ''}
   ${renderChallenges('1990')}
   ${renderHallOfFame('1990')}
   ${renderRecords('1990')}`;
@@ -1896,6 +1897,12 @@ const FUTURE_NATION_STR = {
   'Elfenbeinküste': 83, 'Ghana': 81, 'Ägypten': 80, 'Kamerun': 80, 'Japan': 86, 'Südkorea': 83, 'Iran': 77, 'Australien': 79,
   'Saudi-Arabien': 79, 'USA': 87, 'Mexiko': 81, 'Kanada': 84,
 };
+// Neue Weltmächte, die es 2100 im Fußball gibt
+const FUTURE_EXTRA_NATIONS = [
+  { name: 'Indien', str: 85, conf: 'AFC' },
+  { name: 'China', str: 84, conf: 'AFC' },
+  { name: 'Indonesien', str: 80, conf: 'AFC' },
+];
 
 const isFuture = () => !!(S && S.era === '2100');
 
@@ -1930,6 +1937,8 @@ const FUTURE_CHALLENGES = [
   { id: 'f-milano', level: 'Mittel', name: 'Milano unita', text: 'Gewinne mit Milano FC das Triple aus Meisterschaft, Coppa Italia und Ultra Champions League.', nation: 'Italien', pos: 'ST', club: 'Milano FC', age: 19, rating: 68, test: () => hasTriple() && S.clubsPlayed.includes('Milano FC') },
   { id: 'f-almere', level: 'Mittel', name: 'Die Stadt der Zukunft', text: 'Werde mit Almere Futura niederländischer Meister.', nation: 'Niederlande', pos: 'FL', club: 'Almere Futura', age: 19, rating: 64, test: () => titleAt('Almere Futura', 'Niederländischer Meister') },
   { id: 'f-cyborg', level: 'Schwer', name: 'Ganz ohne Chip', text: "Gewinne den Ballon d'Or, ohne jemals ein Bionik-Implantat zu nehmen.", nation: 'USA', pos: 'ST', club: null, age: 17, rating: 58, test: () => !hasFlag('bionik') && S.awards.some(a => a.startsWith("Ballon d'Or")) },
+  { id: 'f-indien', level: 'Schwer', name: 'Die neue Weltmacht', text: 'Werde mit Indien Weltmeister.', nation: 'Indien', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Weltmeister')) },
+  { id: 'f-china', level: 'Mittel', name: 'Der Drache erwacht', text: 'Werde mit China Asienmeister und spiele in einer der großen Ligen Europas.', nation: 'China', pos: 'ZOM', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Asienmeister')) && S.clubsPlayed.some(c => { const cl = S.clubs[c]; return cl && ['bl', 'pl', 'laliga', 'seriea', 'ligue1'].includes(cl.league); }) },
   { id: 'f-afrika', level: 'Mittel', name: 'Afrikas Jahrhundert', text: 'Werde mit Nigeria Weltmeister.', nation: 'Nigeria', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Weltmeister')) },
 ];
 function doneFutureChallenges() { try { return JSON.parse(localStorage.getItem(FCH_KEY) || '[]').filter(id => FUTURE_CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
@@ -1950,6 +1959,7 @@ function renderFutureHome() {
     <p>Willkommen in der Zukunft. Fusionen, Robo-Schiri, Ultra Champions League und Welt-Cup.</p></section>
   ${renderSlots('2100')}
   <section class="card"><div class="actions">${btn('Neue 2100-Karriere starten', startFutureCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiFuture = false; render(); })}</div></section>
+  ${renderAncestorPick()}
   ${renderPrestige('2100')}
   ${renderChallenges('2100')}
   ${renderHallOfFame('2100')}
@@ -1961,6 +1971,18 @@ function renderFutureHome() {
 // Namens-Datenbank: typische Vor- und Nachnamen je Land, jedes Mal zufällig kombiniert
 
 const NAME_GROUPS = {
+  in: {
+    first: ['Arjun', 'Rohan', 'Vikram', 'Sunil', 'Aarav', 'Kabir', 'Ishaan', 'Dev', 'Rahul', 'Anil', 'Sandesh', 'Lallian'],
+    last: ['Sharma', 'Singh', 'Chhetri', 'Patel', 'Kumar', 'Gupta', 'Nair', 'Reddy', 'Bhutia', 'Das', 'Menon', 'Iyer'],
+  },
+  cn: {
+    first: ['Wei', 'Lei', 'Hao', 'Jun', 'Yu', 'Chen', 'Bo', 'Tao', 'Long', 'Ming', 'Xin', 'Zhi'],
+    last: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Wu', 'Zhao', 'Huang', 'Zhou', 'Sun', 'Ma'],
+  },
+  id: {
+    first: ['Egy', 'Witan', 'Pratama', 'Rizky', 'Asnawi', 'Marselino', 'Budi', 'Dimas', 'Arhan', 'Elkan'],
+    last: ['Maulana', 'Sulaeman', 'Arhan', 'Mangkualam', 'Ferdinan', 'Saputra', 'Hidayat', 'Nugroho', 'Wibowo', 'Santoso'],
+  },
   de: {
     first: ['Lukas', 'Jonas', 'Leon', 'Felix', 'Tim', 'Niklas', 'Julian', 'Maximilian', 'Paul', 'Moritz', 'Jan', 'Florian', 'Kai', 'Tobias', 'Marvin', 'Jannik', 'Finn', 'Luca', 'David', 'Simon', 'Fabian', 'Benedikt', 'Robin', 'Dennis'],
     last: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Schulz', 'Hoffmann', 'Koch', 'Richter', 'Klein', 'Wolf', 'Neumann', 'Schwarz', 'Krüger', 'Hartmann', 'Lange', 'Werner', 'Krause', 'Brandt', 'Vogel', 'Kuhn', 'Hofmann', 'Baumann'],
@@ -2139,7 +2161,7 @@ const NATION_NAMES = {
   'Ungarn': 'hu', 'Albanien': 'al', 'Bosnien und Herzegowina': 'ba', 'Kosovo': 'xk', 'Argentinien': 'latam', 'Brasilien': 'br',
   'Uruguay': 'latam', 'Kolumbien': 'latam', 'Ecuador': 'latam', 'Marokko': 'ma', 'Senegal': 'sn', 'Nigeria': 'ng',
   'Elfenbeinküste': 'ci', 'Ghana': 'gh', 'Ägypten': 'eg', 'Kamerun': 'cm', 'Japan': 'jp', 'Südkorea': 'kr', 'Iran': 'ir',
-  'Australien': 'au', 'Saudi-Arabien': 'sa', 'USA': 'us', 'Mexiko': 'mx', 'Kanada': 'ca',
+  'Indien': 'in', 'China': 'cn', 'Indonesien': 'id', 'Australien': 'au', 'Saudi-Arabien': 'sa', 'USA': 'us', 'Mexiko': 'mx', 'Kanada': 'ca',
 };
 
 // Land eines Ligakürzels (für Spieler eines Vereins)
@@ -2759,7 +2781,7 @@ function resolveMatch(i) {
   } else {
     const ok = c.forceFail ? false : chance(o.p);
     if (o.kind === 'goal') {
-      if (ok) { us++; text = `${goalCry()} ${pickText(o.okText) || 'Du triffst!'}${o.bonus ? crowdLine() : ''}${celebrationText()} Endstand ${us}:${them}.`; eff = { form: 3, trust: 3, popularity: o.bonus ? 7 : 4, goals: 1 }; }
+      if (ok) { us++; text = `${goalCry()} ${pickText(o.okText) || 'Du triffst!'}${o.bonus ? crowdLine() : ''}${celebrationText()} Endstand ${us}:${them}.`; eff = { form: 3, trust: 3, popularity: o.bonus ? 7 : 4, goals: 1 }; if (typeof goalOfMonth === 'function') text += goalOfMonth(o); }
       else { text = `${pickText(o.failText) || 'Knapp vorbei!'} Endstand ${us}:${them}.`; eff = { form: -1, trust: o.bonus ? -3 : -1 }; }
     } else if (o.kind === 'assist') {
       if (ok) { us++; text = `${pickText(o.okText) || 'Perfekter Pass – dein Mitspieler schiebt ein!'} Endstand ${us}:${them}.`; eff = { form: 2, trust: 4, popularity: 3, assists: 1 }; }
@@ -2772,8 +2794,8 @@ function resolveMatch(i) {
       else if (o.risky && chance(0.35)) { them++; text = `Zu spät! Rote Karte und Elfmeter – ${us}:${them}. Du bist für 3 Spiele gesperrt.`; eff = { form: -3, trust: -5, injuredGames: 3 }; }
       else { them++; text = `${pickText(o.failText) || 'Nicht zu verhindern – der Ball ist drin.'} Endstand ${us}:${them}.`; eff = { form: -2, trust: -2 }; }
     } else {
-      if (ok) { text = `Gelbe Karte – aber der Konter ist gestoppt. Endstand ${us}:${them}.`; eff = { trust: 1 }; }
-      else { text = `Der Schiri zeigt Rot! Du fliegst vom Platz. Endstand ${us}:${them}.`; eff = { trust: -4, injuredGames: 2 }; }
+      if (ok) { text = `${pickText(o.okText) || 'Gelbe Karte – aber der Konter ist gestoppt.'} Endstand ${us}:${them}.`; eff = { trust: 1 }; }
+      else { text = `${pickText(o.failText) || 'Der Schiri zeigt Rot! Du fliegst vom Platz.'} Endstand ${us}:${them}.`; eff = { trust: -4, injuredGames: 2 }; }
     }
   }
   const resultWord = us > them ? 'Sieg' : us < them ? 'Niederlage' : 'Unentschieden';
@@ -3291,6 +3313,7 @@ function openTransfer() {
   const spareClub = top.find(n => !chosen.includes(n) && !offers.some(o => o.club === n));
   const spare = spareClub && !blocked ? newOffer(spareClub) : null;
   S.offers = { list: offers, released, msgs, extension, raiseTried: false, spare };
+  if (!blocked && typeof answeringMachine === 'function') answeringMachine(S.offers);
   if (!blocked) maybeDeadline(S.offers, newOffer);
   S.lifeMsg = null; S.peopleMsg = null; S.bizMsg = null;
   S.phase = 'transfer';
@@ -3516,14 +3539,15 @@ function renderCreate() {
   const h = S.heir, dl0 = S.daily;
   const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
-  const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
+  const anc = S.ancestor;
+  const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : anc ? anc.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
   const posOpts = Object.entries(POSITIONS).filter(([, v]) => !v.retro || (S.era || (h && h.era)) === '1990').map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>
     ${dl ? `<p><b>Ziel: ${esc(dl.goal.text.replace(/\.$/, ""))}.</b> ${dl.pos ? 'Nationalität und Position sind vorgegeben' : 'Die Nationalität ist vorgegeben, die Position wählst du selbst'}, du startest in der Jugend von ${esc(dl.club)}.</p>` : ''}
     ${h ? `<p>Du spielst jetzt als Kind von ${esc(h.parentName)}. Es ist das Jahr ${h.year}, du bist 17 und hast das Talent geerbt${h.talent > 0 ? ' – die Scouts sind begeistert' : ''}. Dazu erbst du ${money(h.money)} und den berühmten Nachnamen.</p>` : ''}
-    <label>Name<input id="f-name" maxlength="30" placeholder="z. B. Max Müller" value="${h ? esc(`${h.childName} ${h.surname}`) : ''}"></label>
+    <label>Name<input id="f-name" maxlength="30" placeholder="z. B. Max Müller" value="${h ? esc(`${h.childName} ${h.surname}`) : anc ? esc(` ${anc.surname}`) : ''}"></label>${anc ? `<p class="note">🧬 Zeitreise: Du bist ein Nachfahre von <b>${esc(anc.name)}</b> (${esc(anc.title)}, Stärke ${anc.peak}). Gib vor dem Nachnamen deinen Vornamen ein.</p>` : ''}
     <label>Nationalität<select id="f-nation"${dl ? ' disabled' : ''}>${natOpts}</select></label>
     <label>Position<select id="f-pos"${dl && dl.pos ? ' disabled' : ''}>${posOpts}</select></label>
     <label>Rückennummer<input id="f-num" type="number" min="1" max="99" value="${h && h.parentNumber ? h.parentNumber : randInt(7, 30)}"></label>${h && h.parentNumber ? `<p class="muted">Vorschlag: die #${h.parentNumber} von ${esc(h.parentName)}.</p>` : ''}
@@ -3548,6 +3572,7 @@ function renderCreate() {
         newGame(name, daily ? daily.nation : document.getElementById('f-nation').value, (daily && daily.pos) || document.getElementById('f-pos').value, num, S.heir || null, fd ? fd.value : 'normal');
         if (era === '1990' && !h) { S.era = '1990'; S.year = RETRO_YEAR; }
         if (era === '2100' && !h) { S.era = '2100'; S.year = FUTURE_YEAR; }
+        if (anc) applyAncestor(anc);
         if (dl0 && !chalId) applyDaily(dl0);
         if (chalId) applyChallenge(chalId);
         if (dl0 || chalId) S.rule = null;
@@ -5565,6 +5590,7 @@ function saveHallOfFame() {
     titles: S.titles.length, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length, money: S.money, title,
     gen: S.gen || 1, score: legacyScore(), coachTitles: S.coachDone ? S.coachDone.titles.length : 0, doping: S.dopeCaught || 0,
     derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0, era: S.era || null,
+    ...(S.ancestor ? { ancestor: S.ancestor.name } : {}),
   };
   const list = loadHallOfFame().filter(e => e.id !== entry.id);
   list.push(entry);
@@ -5766,7 +5792,7 @@ function renderHallOfFame(era = null) {
     <div class="scroll"><table class="hof">
       <thead><tr><th>#</th><th>Spieler</th><th>Status</th><th>Sp</th><th>T</th><th>V</th><th>Titel</th><th>Stä</th></tr></thead>
       <tbody>${list.slice(0, 10).map((e, i) => `<tr class="hof-row" data-hof="${i}"><td>${i + 1}</td>
-        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.doping ? ' · 💉' : ''}</small></td>
+        <td class="club">▸ ${esc(e.name)}<small class="sub">${esc(e.nation)} · ${e.pos}${e.gen > 1 ? ` · Gen. ${e.gen}` : ''}${e.ballon ? ` · ${e.ballon}× Ballon d'Or` : ''}${e.doping ? ' · 💉' : ''}${isHoloLegend(e) ? ' · 🌀 Hologramm' : ''}${e.ancestor ? ` · 🧬 Nachfahre von ${esc(e.ancestor)}` : ''}</small></td>
         <td>${esc(e.title)}</td><td>${e.games}</td><td>${e.goals}</td><td>${e.assists ?? '–'}</td><td>${e.titles}${e.coachTitles ? ` +${e.coachTitles}` : ''}</td><td>${e.peak}</td></tr>
         <tr class="hof-detail" hidden><td colspan="8"><div class="hof-box">${hofDetail(e)}</div></td></tr>`).join('')}</tbody>
     </table></div>
@@ -6947,6 +6973,7 @@ const RECORDS = [
   ['intGoals', 'Meiste Länderspieltore', v => `${v} Tore`],
   ['derbyWins', 'Meiste Derbysiege', v => `${v} Siege`],
   ['finalHattricks', 'Meiste Finale mit Hattrick', v => `${v}×`],
+  ['totm', 'Meiste Tore des Monats', v => `${v}×`],
   ['money', 'Größtes Vermögen', v => money(v)],
   ['followers', 'Meiste Follower', v => fmtFollowers(v)],
   ['seasons', 'Längste Karriere', v => `${v} Profisaisons`],
@@ -6980,6 +7007,7 @@ function updateRecords(res) {
     intGoals: S.player.intGoals || 0, cl: clCount(S.titles), derbyWins: S.derbyStats ? S.derbyStats.w : 0, finalHattricks: S.finalHattricks || 0,
     money: S.money, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length,
     followers: S.social ? S.social.followers : 0, seasons: t.seasons,
+    totm: S.awards.filter(a => a.startsWith('Tor des Monats')).length,
   };
   if (h && !h.youth) { vals.assistsSeason = h.assists; vals.cleanSheets = h.cleanSheets || 0; }
   if (res && res.awards.includes("Ballon d'Or")) vals.youngBallon = res.age;
@@ -8486,7 +8514,7 @@ function trophyType(name) {
   if (/^Ballon d'Or/.test(name)) return 'ballon';
   if (/Schuh|Torschützenkönig|Torjäger|Pichichi|Capocannoniere|Boot/i.test(name)) return 'boot';
   if (/Jaschin/.test(name)) return 'glove';
-  if (/Golden Boy/.test(name)) return 'medal-gold';
+  if (/Golden Boy|Tor des Monats/.test(name)) return 'medal-gold';
   if (/Spieler der Saison/.test(name)) return 'medal-silver';
   if (/Weltmeister|Klub-WM/.test(name)) return 'worldcup';
   // 1990-Modus: der EM-Pokal vor 2008 stand auf einem Marmorsockel
@@ -9626,7 +9654,7 @@ function awardIconCard() {
   if (!S.player || (S.cardAlbum || []).some(c => c.special === 'icon')) return;
   if (!['G.O.A.T.', 'Legende'].includes(legacy()[1])) return;
   S.cardAlbum = [...(S.cardAlbum || []), { special: 'icon', rating: S.peak, year: S.year, pos: S.player.pos, ...(isRetro() ? { retro: true } : {}), ...(isFuture() ? { future: true } : {}) }];
-  toast('🃏 Du bekommst eine Ikonen-Karte!');
+  toast(isFuture() ? '🃏 Ikonen-Karte! Und du wirst als Hologramm verewigt – künftige Talente trainieren mit dir.' : '🃏 Du bekommst eine Ikonen-Karte!');
 }
 
 function cardAlbumGrid(list) {
@@ -9815,6 +9843,7 @@ function resolveCaptain(o, us, them) {
 
 // ---------- Flaggen ----------
 const NATION_ISO = {
+  'Indien': 'IN', 'China': 'CN', 'Indonesien': 'ID',
   'Deutschland': 'DE', 'Österreich': 'AT', 'Schweiz': 'CH', 'Frankreich': 'FR', 'Spanien': 'ES', 'Italien': 'IT', 'Portugal': 'PT',
   'Niederlande': 'NL', 'Belgien': 'BE', 'Kroatien': 'HR', 'Dänemark': 'DK', 'Norwegen': 'NO', 'Türkei': 'TR', 'Polen': 'PL', 'Serbien': 'RS',
   'Ukraine': 'UA', 'Schweden': 'SE', 'Tschechien': 'CZ', 'Griechenland': 'GR', 'Ungarn': 'HU', 'Albanien': 'AL',
@@ -10716,7 +10745,7 @@ RETRO_SCENES.att.push({ until: 1995, scene: q => ({
 // Liste der möglichen Szenen: im 1990-Modus kommen die passenden Retro-Szenen dazu
 let sceneList = function (group) {
   if (typeof isRetro !== 'function' || !isRetro()) return SCENES[group];
-  return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until).map(s => s.scene));
+  return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until && S.year >= (s.from || 0)).map(s => s.scene));
 };
 
 // Ereignisse aus der Zeit
@@ -10759,6 +10788,140 @@ EVENTS.push(
     ],
   },
 );
+
+// ---------- Bolzplatz, Gelb-Rot und Rückpassregel ----------
+RETRO_SCENES.att.push({ until: 2008, scene: q => ({
+  situation: 'Trainingsspiel auf dem Bolzplatz hinter dem Stadion: Tore aus Jacken, kein Netz, und die Schienbeinschoner stecken lose in den runtergerollten Stutzen.',
+  options: [
+    { label: 'Hoch über den „Torwart“ lupfen', p: 0.35 + q * 0.25, kind: 'goal', okText: 'Der Ball fliegt genau zwischen die Jacken – „War drin!“, ruft die halbe Mannschaft.', failText: '„Pfosten!“ – „Nein, drüber!“ Ohne Latte gibt es zehn Minuten Streit, und das Tor zählt nicht.' },
+    { label: 'Tunnel beim Verteidiger', p: 0.25 + q * 0.3, kind: 'goal', bonus: true, okText: 'Tunnel! Alle lachen, und dein Schuss landet trotzdem zwischen den Jacken.', failText: 'Er macht die Beine zu, der Ball springt ins Gebüsch.' },
+  ],
+}) });
+RETRO_SCENES.def.push({ until: 2008, scene: q => ({
+  situation: 'Ascheplatz im Pokal. Wer hier grätscht, hat danach Schürfwunden bis zur Hüfte. Der Stürmer läuft allein auf dich zu.',
+  options: [
+    { label: 'Trotzdem grätschen', p: 0.5 + q * 0.25, kind: 'stop', risky: true, okText: 'Ball weg! Dein Oberschenkel sieht aus wie ein Reibeisen, aber das Spiel ist gerettet.', failText: 'Du rutschst auf der Asche weg, er trifft.' },
+    { label: 'Auf den Beinen bleiben', p: 0.4 + q * 0.3, kind: 'stop', okText: 'Du stellst ihn und spitzelt den Ball weg.', failText: 'Er ist zu schnell und schiebt ein.' },
+  ],
+}) });
+RETRO_SCENES.def.push({ from: 1991, until: 2008, scene: q => ({
+  situation: 'Du hast schon Gelb. Der Gegner kontert, und du bist der letzte Mann. Seit 1991 gibt es die Gelb-Rote Karte …',
+  options: [
+    { label: 'Taktisches Foul – egal was kommt', p: 0.25, kind: 'card', okText: 'Der Schiri lässt Gnade walten: nur Freistoß, keine zweite Gelbe. Konter gestoppt!', failText: 'Gelb-Rot! Du musst vom Platz, und die Mannschaft spielt zu zehn weiter.' },
+    { label: 'Fair hinterherlaufen', p: 0.4 + q * 0.3, kind: 'stop', okText: 'Du holst ihn noch ein und klärst sauber. Der Trainer atmet durch.', failText: 'Er ist weg und trifft – aber du stehst noch auf dem Platz.' },
+  ],
+}) });
+RETRO_SCENES.gk.push({ from: 1992, until: 2008, scene: q => ({
+  situation: 'Neue Regel seit 1992: Ein Rückpass darf nicht mehr in die Hand genommen werden. Dein Verteidiger spielt dir den Ball zu, ein Stürmer rennt auf dich zu!',
+  options: [
+    { label: 'Den Ball direkt weit wegdreschen', p: 0.75, kind: 'safe', okText: 'Mit dem Vollspann auf die Tribüne – nicht schön, aber sicher.', failText: 'Du triffst den Ball nicht richtig, der Stürmer schnappt ihn sich und trifft.' },
+    { label: 'Ihn cool mit dem Fuß ausspielen', p: 0.35 + q * 0.3, kind: 'safe', okText: 'Kleiner Haken, der Stürmer läuft ins Leere. Die Fans jubeln über ihren mitspielenden Torwart.', failText: 'Der Stürmer spitzelt dir den Ball weg und schiebt ins leere Tor.' },
+    { label: 'Aus Gewohnheit doch in die Hand nehmen', p: 0, kind: 'safe', okText: '', failText: 'Pfiff! Indirekter Freistoß im Strafraum – und der sitzt. Alte Gewohnheiten …' },
+  ],
+}) });
+
+EVENTS.push(
+  {
+    id: 'rGelbRot', title: 'Neue Karte: Gelb-Rot', weight: () => 25,
+    cond: () => isRetro() && S.year === 1991 && !S.youth && !hasFlag('gelbrot'),
+    text: () => 'Ab dieser Saison gibt es die Gelb-Rote Karte: Wer zweimal Gelb sieht, muss vom Platz, ist aber nur für ein Spiel gesperrt. In der Kabine wird heftig diskutiert.',
+    options: [
+      { label: '„Endlich – das ist fairer“', run: () => { setFlag('gelbrot'); return 'Der Schiri-Beobachter lobt dich im Interview. Die Kollegen finden dich streberhaft.' + mod({ trust: 1, popularity: 1 }); } },
+      { label: '„Jetzt muss man ja aufpassen!“', run: () => { setFlag('gelbrot'); return 'Du spielst ab jetzt einen Tick vorsichtiger.' + mod({ form: 1 }); } },
+    ],
+  },
+  {
+    id: 'rRueckpass', title: 'Die Rückpassregel', weight: () => 25,
+    cond: () => isRetro() && S.year === 1992 && !S.youth && !hasFlag('rueckpass'),
+    text: () => S.player.pos === 'TW'
+      ? 'Nach der langweiligen WM 1990 ändert die FIFA die Regeln: Rückpässe darfst du nicht mehr in die Hand nehmen. Als Torwart musst du plötzlich mit dem Fuß spielen können!'
+      : 'Nach der langweiligen WM 1990 ändert die FIFA die Regeln: Torhüter dürfen Rückpässe nicht mehr in die Hand nehmen. Zeitschinden wird schwerer.',
+    options: [
+      { label: 'Sich voll auf die neue Regel einstellen', run: () => { setFlag('rueckpass'); return S.player.pos === 'TW' ? 'Du kickst wochenlang mit den Feldspielern. Bald spielst du mit wie ein Libero.' + mod({ devBonus: 0.5, trust: 2 }) : 'Du jagst jeden Rückpass – und erzwingst den ersten Fehler.' + mod({ goals: 1, form: 1 }); } },
+      { label: '„Das setzt sich nie durch“', run: () => { setFlag('rueckpass'); return 'Es setzt sich durch. Bis heute.' + mod({ form: -1 }); } },
+    ],
+  },
+  {
+    id: 'rStadion', title: 'Das Stadion wird umgebaut', weight: () => 3,
+    cond: () => isRetro() && S.year >= 1993 && S.year <= 2000 && !S.youth && !hasFlag('stadionUmbau'),
+    text: () => `${S.clubId} baut das Stadion um: Die Stehplatzkurve soll Sitzplätzen und VIP-Logen weichen. Die Fans sind stinksauer und hängen Banner auf: „Stehplätze sind Kultur!“`,
+    options: [
+      { label: 'Dich öffentlich auf die Seite der Fans stellen', run: () => { setFlag('stadionUmbau'); return 'Die Kurve feiert dich mit Sprechchören. Der Präsident ist weniger begeistert.' + mod({ popularity: 6, trust: -3 }); } },
+      { label: 'Den Verein unterstützen – modernes Stadion, mehr Geld', run: () => { setFlag('stadionUmbau'); return 'Der Verein ist dir dankbar. Beim nächsten Spiel pfeift dich ein Teil der Kurve aus.' + mod({ trust: 4, popularity: -3 }); } },
+      { label: 'Einen Kompromiss vorschlagen: Stehplätze, die man umbauen kann', run: () => chance(0.5)
+        ? (setFlag('stadionUmbau'), 'Der Verein übernimmt deine Idee: Bei Ligaspielen wird gestanden, bei Europapokalspielen gesessen. Alle sind zufrieden.' + mod({ popularity: 4, trust: 3 }))
+        : (setFlag('stadionUmbau'), 'Niemand hört dir richtig zu. Die Kurve wird trotzdem abgerissen.' + mod({ form: -1 })) },
+    ],
+  },
+);
+
+// ---------- Tor des Monats ----------
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+function goalOfMonth(o) {
+  if (!isRetro() || S.youth || !chance(o.bonus ? 0.3 : 0.08)) return '';
+  const m = randInt(0, 9), month = [7, 8, 9, 10, 11, 0, 1, 2, 3, 4][m];
+  const year = S.year + (month <= 4 ? 1 : 0);
+  S.awards.push(`Tor des Monats (${MONTHS[month]} ${year})`);
+  const n = S.awards.filter(a => a.startsWith('Tor des Monats')).length;
+  return ` 📺 Die Zuschauer der Sportschau wählen deinen Treffer zum Tor des Monats ${MONTHS[month]}! ${n > 1 ? `Schon dein ${n}. Tor des Monats.` : 'Du bekommst die Medaille.'}`;
+}
+
+// ---------- Anrufbeantworter statt Handy ----------
+function answeringMachine(off) {
+  if (!isRetro() || S.year >= 1998 || off.list.length < 2 || !chance(0.3)) return;
+  const i = randInt(1, off.list.length - 1);
+  const [lost] = off.list.splice(i, 1);
+  off.msgs.push(`📞 Auf deinem Anrufbeantworter: „Hallo, hier ist ${lost.club}. Wir hätten großes Interesse an dir, bitte melde dich …“ Als du nach dem Training zurückrufst, haben sie schon einen anderen Spieler verpflichtet.`);
+}
+
+// ---------- Panini-Sammelalbum (über alle 1990er-Karrieren) ----------
+const ALBUM_KEY = 'fussballkarriere-album-1990';
+const ALBUM_PAGES = ['bl', 'bl2', 'pl', 'laliga', 'seriea', 'ligue1', 'ered'];
+function loadAlbum() { try { return JSON.parse(localStorage.getItem(ALBUM_KEY) || '{}'); } catch (e) { return {}; } }
+function saveAlbum(a) { try { localStorage.setItem(ALBUM_KEY, JSON.stringify(a)); } catch (e) { /* ignorieren */ } }
+function albumPages() { return ALBUM_PAGES.map(id => RETRO_LEAGUES.find(L => L.id === id)).filter(Boolean).map(L => ({ id: L.id, name: L.name, clubs: L.clubs.map(c => c[0]) })); }
+function albumAll() { return [...new Set(albumPages().flatMap(p => p.clubs))]; }
+function albumDone(a, page) { return page.clubs.every(c => (a[c] || 0) > 0); }
+function albumDoubles(a) { return Object.values(a).reduce((s, n) => s + Math.max(0, n - 1), 0); }
+// Nach jeder Saison gibt es eine Tüte Sticker, Titel bringen extra Tüten
+function albumSeason(res) {
+  const a = loadAlbum(), all = albumAll();
+  const before = albumPages().filter(p => albumDone(a, p)).map(p => p.id);
+  const n = 8 + Math.min(10, res.titles.length * 3);
+  let fresh = 0;
+  const got = [...Array.from({ length: n }, () => pick(all)), ...(all.includes(S.clubId) ? [S.clubId] : [])];
+  for (const c of got) { if (!a[c]) fresh++; a[c] = (a[c] || 0) + 1; }
+  saveAlbum(a);
+  res.lines.push(`📒 Panini: ${got.length} neue Sticker, davon ${fresh} neu fürs Album (${albumAll().filter(c => a[c]).length}/${all.length}).`);
+  for (const p of albumPages()) if (albumDone(a, p) && !before.includes(p.id)) { res.lines.push(`🎉 Album-Seite ${p.name} komplett!`); toast(`📒 Album-Seite ${p.name} komplett!`); }
+}
+const endSeasonBase = endSeason;
+endSeason = function () {
+  endSeasonBase();
+  if (isRetro() && S && S.seasonEnd && S.seasonEnd.year === S.year && !S.seasonEnd.album) { S.seasonEnd.album = true; albumSeason(S.seasonEnd); }
+};
+function albumTrade() {
+  const a = loadAlbum(), missing = albumAll().filter(c => !a[c]);
+  if (albumDoubles(a) < 3 || !missing.length) return;
+  let left = 3;
+  for (const c of Object.keys(a).sort((x, y) => a[y] - a[x])) { while (left && a[c] > 1) { a[c]--; left--; } }
+  const c = pick(missing); a[c] = 1;
+  saveAlbum(a);
+  const page = albumPages().find(p => p.clubs.includes(c));
+  toast(`🔄 Getauscht! Neu im Album: ${c}${page && albumDone(a, page) ? ` – Seite ${page.name} komplett!` : ''}`);
+  render();
+}
+function renderAlbum() {
+  const a = loadAlbum(), all = albumAll(), have = all.filter(c => a[c]).length, dbl = albumDoubles(a);
+  const pages = albumPages();
+  const done = pages.filter(p => albumDone(a, p));
+  return `<section class="card"><details><summary>📒 Panini-Album · ${have}/${all.length} Sticker${done.length ? ` · ${done.length} Seiten komplett` : ''}</summary>
+    <p class="muted small">Nach jeder Saison gibt es neue Sticker, für Titel extra Tüten. Doppelte kannst du tauschen: 3 doppelte gegen einen fehlenden.${have === all.length ? ' 🏅 Album komplett – du bist Sammler-Legende!' : ''}</p>
+    <ul class="facts">${pages.map(p => { const h = p.clubs.filter(c => a[c]).length; return `<li><span>${albumDone(a, p) ? '🏅' : '📄'} ${esc(p.name)}</span><b>${h}/${p.clubs.length}</b></li>`; }).join('')}</ul>
+    <p class="muted small">Doppelte Sticker: ${dbl}</p>
+    ${dbl >= 3 && have < all.length ? `<div class="actions">${btn('🔄 3 doppelte gegen 1 fehlenden tauschen', albumTrade)}</div>` : ''}
+  </details></section>`;
+}
 
 'use strict';
 
@@ -10883,5 +11046,88 @@ function futureCard(v) {
   if (sp === 'icon') return card('f-glitch', 'HALL OF FAME', 'IKONE', '👑', '--a:#ffd200;--b:#ff2d95');
   return card('f-holo', `NEURO-KICK ${y}`, 'SONDERKARTE', '', '--a:#ff4dff');
 }
+
+// ---------- Hologramm-Legenden ----------
+// Legenden aus der 2100-Ruhmeshalle werden als Hologramm verewigt und trainieren neue Talente
+function isHoloLegend(e) { return e && e.era === '2100' && ['G.O.A.T.', 'Legende'].includes(e.title); }
+function holoLegends() { return loadHallOfFame().filter(isHoloLegend); }
+
+// ---------- Zeitreise: als Nachfahre einer Legende aus der normalen Ruhmeshalle starten ----------
+function ancestorChoices() { return loadHallOfFame().filter(e => !e.era && e.peak >= 75 && NATIONS_MODERN_HAS(e.nation)).slice(0, 8); }
+function NATIONS_MODERN_HAS(n) { return ERA_MODERN.nations.some(x => x.name === n); }
+function startAncestorCareer(e) {
+  let slot = null;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n, '2100')) { slot = n; break; }
+  if (!slot) { toast('Alle 2100er-Spielstände sind belegt. Lösche zuerst einen.'); return; }
+  pendingSlot = slot;
+  const surname = e.name.trim().split(/\s+/).slice(-1)[0];
+  S = { phase: 'create', era: '2100', ancestor: { name: e.name, surname, nation: e.nation, peak: e.peak, title: e.title, titles: e.titles || 0, ballon: e.ballon || 0 } };
+  render();
+}
+function applyAncestor(a) {
+  S.ancestor = a;
+  // Der berühmte Name und etwas Talent werden über die Generationen weitergegeben
+  const talent = clamp(Math.round((a.peak - 75) / 4), 0, 5);
+  S.player.potential = clamp(S.player.potential + talent, 65, 99);
+  S.scoutGuess = clamp(S.scoutGuess + talent, 60, 99);
+  S.player.popularity = clamp(S.player.popularity + Math.min(25, Math.round(a.titles / 2) + a.ballon * 4), 0, 100);
+}
+function renderAncestorPick() {
+  const list = ancestorChoices();
+  if (!list.length) return '';
+  return `<section class="card"><h2>🧬 Zeitreise</h2>
+    <p class="muted">Starte im Jahr 2100 als Nachfahre einer Legende aus deiner normalen Ruhmeshalle. Du erbst den Nachnamen, etwas Talent und Bekanntheit.</p>
+    <div class="actions">${list.map(e => btn(`${esc(e.name)}<small>${esc(e.nation)} · ${esc(e.title)} · Stärke ${e.peak} · ${e.titles || 0} Titel</small>`, () => startAncestorCareer(e))).join('')}</div></section>`;
+}
+
+EVENTS.push(
+  {
+    id: 'fHoloTraining', title: 'Training mit einem Hologramm', weight: () => 1.5,
+    cond: () => isFuture() && S.player.age <= 24 && (holoLegends().some(e => e.name !== S.player.name) || S.ancestor) && (S.holoTrainings || 0) < 3,
+    text: () => {
+      const legs = holoLegends().filter(e => e.name !== S.player.name);
+      const useAnc = S.ancestor && (!legs.length || chance(0.4));
+      S.holoCoach = useAnc ? { name: S.ancestor.name, anc: true } : { name: pick(legs).name };
+      return useAnc
+        ? `Im Trainingszentrum flackert ein Hologramm auf: Es ist ${S.holoCoach.name} – dein Urahne aus einer anderen Zeit! „Zeig mal, ob das Talent in der Familie geblieben ist.“`
+        : `Im Trainingszentrum flackert ein Hologramm auf: ${S.holoCoach.name}, eine Legende aus der Ruhmeshalle. „Ich zeige dir, wie man ein ganz Großer wird.“`;
+    },
+    options: [
+      { label: 'Eine Extraschicht mit dem Hologramm', run: () => { S.holoTrainings = (S.holoTrainings || 0) + 1; return `${S.holoCoach.name} korrigiert jede Bewegung bis auf den Millimeter. Anstrengend, aber du wirst besser.` + mod({ devBonus: 1, form: -1 }); } },
+      { label: 'Nach Geschichten von früher fragen', run: () => { S.holoTrainings = (S.holoTrainings || 0) + 1; return `${S.holoCoach.name} erzählt von großen Finals und alten Stadien${S.holoCoach.anc ? ' – und von deiner Familie' : ''}. Du gehst motiviert nach Hause.` + mod({ form: 3, popularity: 1 }); } },
+      { label: '„Ich brauche keine Geister“', run: () => { S.holoTrainings = 3; return 'Das Hologramm verblasst mit einem enttäuschten Blick. Die Mitspieler finden dich arrogant.' + mod({ trust: -2 }); } },
+    ],
+  },
+  {
+    id: 'fRoboSchiri', title: 'Fehler des Robo-Schiris', weight: () => 1.2,
+    cond: () => isFuture() && !S.youth,
+    text: () => 'Klares Tor von dir – doch der Robo-Schiri zeigt „ABSEITS 0,4 mm“. Die Wiederholung im Stadion zeigt: Du warst nicht im Abseits. Ein Software-Update hat den Kalibrierungsfehler verursacht.',
+    options: [
+      { label: 'Lautstark protestieren', run: () => chance(0.35)
+        ? 'Der Robo-Schiri piept – und korrigiert sich! „FEHLER ERKANNT. TOR.“ Das Stadion explodiert.' + mod({ goals: 1, popularity: 2 })
+        : 'Der Robo-Schiri zeigt dir eine digitale Gelbe Karte. Der Verband prüft eine Sperre.' + mod({ form: -2, popularity: 2, trust: -1 }) },
+      { label: 'Den Einspruch-Chip deines Kapitäns nutzen', run: () => chance(0.6)
+        ? 'Der Einspruch wird geprüft: Menschliche Schiedsrichter im Kontrollraum geben das Tor!' + mod({ goals: 1, trust: 1 })
+        : 'Der Einspruch wird abgelehnt. Der Chip ist für diese Saison verbraucht.' + mod({ trust: -1 }) },
+      { label: 'Ruhig bleiben und weiterspielen', run: () => 'Du konzentrierst dich aufs Spiel. Nach dem Abpfiff entschuldigt sich der Hersteller des Robo-Schiris öffentlich bei dir.' + mod({ trust: 2, form: 1 }) },
+    ],
+  },
+  {
+    id: 'fWeltmacht', title: 'Die neuen Weltmächte', weight: () => 3,
+    cond: () => isFuture() && !hasFlag('weltmacht') && S.year >= FUTURE_YEAR + 1,
+    text: () => 'Die Neuro-Feeds sind voll davon: Indien und China haben riesige Fußballakademien gebaut, Nigeria und Marokko gehören zu den Favoriten. Europa ist beim Welt-Cup nicht mehr automatisch vorne.',
+    options: [
+      { label: 'Spannend – mehr Gegner, mehr Ruhm', run: () => { setFlag('weltmacht'); return 'Du freust dich auf neue Rivalen aus aller Welt.' + mod({ form: 1 }); } },
+      { label: 'Ein Interview über die neuen Stars geben', run: () => { setFlag('weltmacht'); return 'Dein Interview geht in Mumbai, Shanghai und Lagos viral.' + mod({ popularity: 3 }); } },
+    ],
+  },
+);
+FUTURE_SCENES.att.push(q => ({
+  situation: 'Der Robo-Schiri hat gerade einen klaren Elfmeter für euch übersehen. Im nächsten Angriff bist du wieder im Strafraum.',
+  options: [
+    { label: 'Jetzt erst recht: abziehen', p: 0.3 + q * 0.3, kind: 'goal', okText: 'Wütend und präzise – Tor! Die Fans singen gegen den Robo-Schiri an.', failText: 'Zu viel Wut im Schuss, der Ball fliegt in den Himmel.' },
+    { label: 'Den Kontakt suchen, diesmal mit Sensor-Beweis', p: 0.15, kind: 'goal', risky: true, okText: 'Diesmal erkennen die Sensoren das Foul. Elfmeter – du verwandelst!', failText: 'Der Robo-Schiri bleibt stumm. Und du liegst im Gras.' },
+  ],
+}));
 
 </script>

@@ -4,6 +4,7 @@
 
 // ---------- Flaggen ----------
 const NATION_ISO = {
+  'Indien': 'IN', 'China': 'CN', 'Indonesien': 'ID',
   'Deutschland': 'DE', 'Österreich': 'AT', 'Schweiz': 'CH', 'Frankreich': 'FR', 'Spanien': 'ES', 'Italien': 'IT', 'Portugal': 'PT',
   'Niederlande': 'NL', 'Belgien': 'BE', 'Kroatien': 'HR', 'Dänemark': 'DK', 'Norwegen': 'NO', 'Türkei': 'TR', 'Polen': 'PL', 'Serbien': 'RS',
   'Ukraine': 'UA', 'Schweden': 'SE', 'Tschechien': 'CZ', 'Griechenland': 'GR', 'Ungarn': 'HU', 'Albanien': 'AL',

@@ -121,3 +121,86 @@ function futureCard(v) {
   if (sp === 'icon') return card('f-glitch', 'HALL OF FAME', 'IKONE', '👑', '--a:#ffd200;--b:#ff2d95');
   return card('f-holo', `NEURO-KICK ${y}`, 'SONDERKARTE', '', '--a:#ff4dff');
 }
+
+// ---------- Hologramm-Legenden ----------
+// Legenden aus der 2100-Ruhmeshalle werden als Hologramm verewigt und trainieren neue Talente
+function isHoloLegend(e) { return e && e.era === '2100' && ['G.O.A.T.', 'Legende'].includes(e.title); }
+function holoLegends() { return loadHallOfFame().filter(isHoloLegend); }
+
+// ---------- Zeitreise: als Nachfahre einer Legende aus der normalen Ruhmeshalle starten ----------
+function ancestorChoices() { return loadHallOfFame().filter(e => !e.era && e.peak >= 75 && NATIONS_MODERN_HAS(e.nation)).slice(0, 8); }
+function NATIONS_MODERN_HAS(n) { return ERA_MODERN.nations.some(x => x.name === n); }
+function startAncestorCareer(e) {
+  let slot = null;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!readSlot(n, '2100')) { slot = n; break; }
+  if (!slot) { toast('Alle 2100er-Spielstände sind belegt. Lösche zuerst einen.'); return; }
+  pendingSlot = slot;
+  const surname = e.name.trim().split(/\s+/).slice(-1)[0];
+  S = { phase: 'create', era: '2100', ancestor: { name: e.name, surname, nation: e.nation, peak: e.peak, title: e.title, titles: e.titles || 0, ballon: e.ballon || 0 } };
+  render();
+}
+function applyAncestor(a) {
+  S.ancestor = a;
+  // Der berühmte Name und etwas Talent werden über die Generationen weitergegeben
+  const talent = clamp(Math.round((a.peak - 75) / 4), 0, 5);
+  S.player.potential = clamp(S.player.potential + talent, 65, 99);
+  S.scoutGuess = clamp(S.scoutGuess + talent, 60, 99);
+  S.player.popularity = clamp(S.player.popularity + Math.min(25, Math.round(a.titles / 2) + a.ballon * 4), 0, 100);
+}
+function renderAncestorPick() {
+  const list = ancestorChoices();
+  if (!list.length) return '';
+  return `<section class="card"><h2>🧬 Zeitreise</h2>
+    <p class="muted">Starte im Jahr 2100 als Nachfahre einer Legende aus deiner normalen Ruhmeshalle. Du erbst den Nachnamen, etwas Talent und Bekanntheit.</p>
+    <div class="actions">${list.map(e => btn(`${esc(e.name)}<small>${esc(e.nation)} · ${esc(e.title)} · Stärke ${e.peak} · ${e.titles || 0} Titel</small>`, () => startAncestorCareer(e))).join('')}</div></section>`;
+}
+
+EVENTS.push(
+  {
+    id: 'fHoloTraining', title: 'Training mit einem Hologramm', weight: () => 1.5,
+    cond: () => isFuture() && S.player.age <= 24 && (holoLegends().some(e => e.name !== S.player.name) || S.ancestor) && (S.holoTrainings || 0) < 3,
+    text: () => {
+      const legs = holoLegends().filter(e => e.name !== S.player.name);
+      const useAnc = S.ancestor && (!legs.length || chance(0.4));
+      S.holoCoach = useAnc ? { name: S.ancestor.name, anc: true } : { name: pick(legs).name };
+      return useAnc
+        ? `Im Trainingszentrum flackert ein Hologramm auf: Es ist ${S.holoCoach.name} – dein Urahne aus einer anderen Zeit! „Zeig mal, ob das Talent in der Familie geblieben ist.“`
+        : `Im Trainingszentrum flackert ein Hologramm auf: ${S.holoCoach.name}, eine Legende aus der Ruhmeshalle. „Ich zeige dir, wie man ein ganz Großer wird.“`;
+    },
+    options: [
+      { label: 'Eine Extraschicht mit dem Hologramm', run: () => { S.holoTrainings = (S.holoTrainings || 0) + 1; return `${S.holoCoach.name} korrigiert jede Bewegung bis auf den Millimeter. Anstrengend, aber du wirst besser.` + mod({ devBonus: 1, form: -1 }); } },
+      { label: 'Nach Geschichten von früher fragen', run: () => { S.holoTrainings = (S.holoTrainings || 0) + 1; return `${S.holoCoach.name} erzählt von großen Finals und alten Stadien${S.holoCoach.anc ? ' – und von deiner Familie' : ''}. Du gehst motiviert nach Hause.` + mod({ form: 3, popularity: 1 }); } },
+      { label: '„Ich brauche keine Geister“', run: () => { S.holoTrainings = 3; return 'Das Hologramm verblasst mit einem enttäuschten Blick. Die Mitspieler finden dich arrogant.' + mod({ trust: -2 }); } },
+    ],
+  },
+  {
+    id: 'fRoboSchiri', title: 'Fehler des Robo-Schiris', weight: () => 1.2,
+    cond: () => isFuture() && !S.youth,
+    text: () => 'Klares Tor von dir – doch der Robo-Schiri zeigt „ABSEITS 0,4 mm“. Die Wiederholung im Stadion zeigt: Du warst nicht im Abseits. Ein Software-Update hat den Kalibrierungsfehler verursacht.',
+    options: [
+      { label: 'Lautstark protestieren', run: () => chance(0.35)
+        ? 'Der Robo-Schiri piept – und korrigiert sich! „FEHLER ERKANNT. TOR.“ Das Stadion explodiert.' + mod({ goals: 1, popularity: 2 })
+        : 'Der Robo-Schiri zeigt dir eine digitale Gelbe Karte. Der Verband prüft eine Sperre.' + mod({ form: -2, popularity: 2, trust: -1 }) },
+      { label: 'Den Einspruch-Chip deines Kapitäns nutzen', run: () => chance(0.6)
+        ? 'Der Einspruch wird geprüft: Menschliche Schiedsrichter im Kontrollraum geben das Tor!' + mod({ goals: 1, trust: 1 })
+        : 'Der Einspruch wird abgelehnt. Der Chip ist für diese Saison verbraucht.' + mod({ trust: -1 }) },
+      { label: 'Ruhig bleiben und weiterspielen', run: () => 'Du konzentrierst dich aufs Spiel. Nach dem Abpfiff entschuldigt sich der Hersteller des Robo-Schiris öffentlich bei dir.' + mod({ trust: 2, form: 1 }) },
+    ],
+  },
+  {
+    id: 'fWeltmacht', title: 'Die neuen Weltmächte', weight: () => 3,
+    cond: () => isFuture() && !hasFlag('weltmacht') && S.year >= FUTURE_YEAR + 1,
+    text: () => 'Die Neuro-Feeds sind voll davon: Indien und China haben riesige Fußballakademien gebaut, Nigeria und Marokko gehören zu den Favoriten. Europa ist beim Welt-Cup nicht mehr automatisch vorne.',
+    options: [
+      { label: 'Spannend – mehr Gegner, mehr Ruhm', run: () => { setFlag('weltmacht'); return 'Du freust dich auf neue Rivalen aus aller Welt.' + mod({ form: 1 }); } },
+      { label: 'Ein Interview über die neuen Stars geben', run: () => { setFlag('weltmacht'); return 'Dein Interview geht in Mumbai, Shanghai und Lagos viral.' + mod({ popularity: 3 }); } },
+    ],
+  },
+);
+FUTURE_SCENES.att.push(q => ({
+  situation: 'Der Robo-Schiri hat gerade einen klaren Elfmeter für euch übersehen. Im nächsten Angriff bist du wieder im Strafraum.',
+  options: [
+    { label: 'Jetzt erst recht: abziehen', p: 0.3 + q * 0.3, kind: 'goal', okText: 'Wütend und präzise – Tor! Die Fans singen gegen den Robo-Schiri an.', failText: 'Zu viel Wut im Schuss, der Ball fliegt in den Himmel.' },
+    { label: 'Den Kontakt suchen, diesmal mit Sensor-Beweis', p: 0.15, kind: 'goal', risky: true, okText: 'Diesmal erkennen die Sensoren das Foul. Elfmeter – du verwandelst!', failText: 'Der Robo-Schiri bleibt stumm. Und du liegst im Gras.' },
+  ],
+}));

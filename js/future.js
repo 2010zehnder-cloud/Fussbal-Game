@@ -105,6 +105,12 @@ const FUTURE_NATION_STR = {
   'Elfenbeinküste': 83, 'Ghana': 81, 'Ägypten': 80, 'Kamerun': 80, 'Japan': 86, 'Südkorea': 83, 'Iran': 77, 'Australien': 79,
   'Saudi-Arabien': 79, 'USA': 87, 'Mexiko': 81, 'Kanada': 84,
 };
+// Neue Weltmächte, die es 2100 im Fußball gibt
+const FUTURE_EXTRA_NATIONS = [
+  { name: 'Indien', str: 85, conf: 'AFC' },
+  { name: 'China', str: 84, conf: 'AFC' },
+  { name: 'Indonesien', str: 80, conf: 'AFC' },
+];
 
 const isFuture = () => !!(S && S.era === '2100');
 
@@ -139,6 +145,8 @@ const FUTURE_CHALLENGES = [
   { id: 'f-milano', level: 'Mittel', name: 'Milano unita', text: 'Gewinne mit Milano FC das Triple aus Meisterschaft, Coppa Italia und Ultra Champions League.', nation: 'Italien', pos: 'ST', club: 'Milano FC', age: 19, rating: 68, test: () => hasTriple() && S.clubsPlayed.includes('Milano FC') },
   { id: 'f-almere', level: 'Mittel', name: 'Die Stadt der Zukunft', text: 'Werde mit Almere Futura niederländischer Meister.', nation: 'Niederlande', pos: 'FL', club: 'Almere Futura', age: 19, rating: 64, test: () => titleAt('Almere Futura', 'Niederländischer Meister') },
   { id: 'f-cyborg', level: 'Schwer', name: 'Ganz ohne Chip', text: "Gewinne den Ballon d'Or, ohne jemals ein Bionik-Implantat zu nehmen.", nation: 'USA', pos: 'ST', club: null, age: 17, rating: 58, test: () => !hasFlag('bionik') && S.awards.some(a => a.startsWith("Ballon d'Or")) },
+  { id: 'f-indien', level: 'Schwer', name: 'Die neue Weltmacht', text: 'Werde mit Indien Weltmeister.', nation: 'Indien', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Weltmeister')) },
+  { id: 'f-china', level: 'Mittel', name: 'Der Drache erwacht', text: 'Werde mit China Asienmeister und spiele in einer der großen Ligen Europas.', nation: 'China', pos: 'ZOM', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Asienmeister')) && S.clubsPlayed.some(c => { const cl = S.clubs[c]; return cl && ['bl', 'pl', 'laliga', 'seriea', 'ligue1'].includes(cl.league); }) },
   { id: 'f-afrika', level: 'Mittel', name: 'Afrikas Jahrhundert', text: 'Werde mit Nigeria Weltmeister.', nation: 'Nigeria', pos: 'ST', club: null, age: 17, rating: 58, test: () => S.titles.some(t => t.startsWith('Weltmeister')) },
 ];
 function doneFutureChallenges() { try { return JSON.parse(localStorage.getItem(FCH_KEY) || '[]').filter(id => FUTURE_CHALLENGES.some(c => c.id === id)); } catch (e) { return []; } }
@@ -159,6 +167,7 @@ function renderFutureHome() {
     <p>Willkommen in der Zukunft. Fusionen, Robo-Schiri, Ultra Champions League und Welt-Cup.</p></section>
   ${renderSlots('2100')}
   <section class="card"><div class="actions">${btn('Neue 2100-Karriere starten', startFutureCareer, 'primary')}${btn('← Zurück zum Hauptmenü', () => { uiFuture = false; render(); })}</div></section>
+  ${renderAncestorPick()}
   ${renderPrestige('2100')}
   ${renderChallenges('2100')}
   ${renderHallOfFame('2100')}
