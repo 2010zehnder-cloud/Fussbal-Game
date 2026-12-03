@@ -40,7 +40,7 @@ function nextFinalScene() {
   const f = S.finals[0];
   const from = f.scene === 0 ? 0 : FINAL_MINUTES[f.scene - 1];
   simChunk(f, from, FINAL_MINUTES[f.scene]);
-  const sc = pick(SCENES[POSITIONS[S.player.pos].group])(quality());
+  const sc = pick(sceneList(POSITIONS[S.player.pos].group))(quality());
   f.current = { situation: sc.situation, options: sc.options.map(o => ({ ...o, p: o.p !== undefined ? clamp(o.p - 0.05, 0.05, 0.9) : undefined })), result: null };
   applyPerks(f.current);
 }
@@ -98,14 +98,26 @@ function continueFinal() {
   f.done = true;
   if (!f.semi && (f.mine || 0) >= 3) { S.finalHattricks = (S.finalHattricks || 0) + 1; f.log.push('🎩 Hattrick im Finale!'); }
   const res = S.seasonEnd;
+  // 1990-Modus: Zwischen 1996 und 2004 entscheidet in der Verlängerung das erste Tor (Golden Goal)
+  const gy = f.kind === 'nation' ? parseInt(String(f.title).slice(-4), 10) : S.year + 1;
+  if (f.us === f.them && goldenGoalYear(gy) && chance(0.6)) {
+    const minute = randInt(93, 118);
+    if (chance(sigmoid((f.ownStr - f.oppStr) / 8))) {
+      f.us++;
+      const mine = chance(0.35);
+      if (mine) finalStat(f, 'goals');
+      f.log.push(`${minute}'. ⚽ GOLDEN GOAL${mine ? ' – durch dich!' : '!'} Das Spiel ist sofort aus. (${f.us}:${f.them})`);
+    } else { f.them++; f.log.push(`${minute}'. Golden Goal für ${f.opp} – das Spiel ist sofort aus. (${f.us}:${f.them})`); }
+    f.golden = true;
+  }
   if (f.semi) { semiDone(f); return; }
   if (f.kind === 'nation') bracketResult('Finale', f.us > f.them ? true : f.us < f.them ? false : null, f.us, f.them);
   if (f.us > f.them) {
     grantFinalTitle(f, `Finale gegen ${f.opp} mit ${f.us}:${f.them} gewonnen`);
-    f.verdict = `🏆 ${f.title}! Ihr gewinnt das Finale ${f.us}:${f.them}!${shirtSwapFinal(f)}`;
+    f.verdict = `🏆 ${f.title}! Ihr gewinnt das Finale ${f.us}:${f.them}${f.golden ? ' durch ein Golden Goal' : ''}!${shirtSwapFinal(f)}`;
     setHeadline(f.kind === 'nation' ? `${lastName()} MACHT ${S.player.nation.toUpperCase()} ZUM ${f.title.split(' ')[0].toUpperCase()}!` : `FINAL-HELD ${lastName()}! ${f.title.toUpperCase()}!`);
   } else if (f.us < f.them) {
-    f.verdict = `Ihr verliert das Finale ${f.us}:${f.them}. Bittere Tränen.${shirtSwapFinal(f)}`;
+    f.verdict = `Ihr verliert das Finale ${f.us}:${f.them}${f.golden ? ' durch ein Golden Goal' : ''}. Bittere Tränen.${shirtSwapFinal(f)}`;
     res.lines.push(`Finale gegen ${f.opp} mit ${f.us}:${f.them} verloren.`);
     queueFx('sad');
   } else {
@@ -256,7 +268,7 @@ function dailyChallenge() {
   const rnd = seeded(key);
   const pickR = arr => arr[Math.floor(rnd() * arr.length)];
   const nat = pickR(NATIONS.filter(n => n.str >= 72));
-  const pos = pickR(Object.keys(POSITIONS));
+  const pos = pickR(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro));
   const allClubs = LEAGUES.flatMap(L => L.clubs.filter(([, s]) => s >= 60 && s <= 72).map(([n]) => n));
   return { date: key, nation: nat.name, pos, club: pickR(allClubs), goal: pickR(DAILY_GOALS) };
 }

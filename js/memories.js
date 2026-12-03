@@ -251,7 +251,7 @@ function nextFarewellScene() {
     if (ours) { f.us++; f.log.push(`${m}'. ${pick(f.mates.length ? f.mates : ['Ein alter Weggefährte'])} trifft – ${f.us}:${f.them}.`); }
     else { f.them++; f.log.push(`${m}'. Die Weltauswahl trifft – ${f.us}:${f.them}.`); }
   });
-  const sc = pick(SCENES[POSITIONS[S.player.pos].group])(quality());
+  const sc = pick(sceneList(POSITIONS[S.player.pos].group))(quality());
   const last = f.scene === FAREWELL_MINUTES.length - 1;
   const intro = f.scene === 0
     ? `${pick(f.mates.length ? f.mates : ['Dein alter Kapitän'])} führt dich aufs Feld, die Fans halten ein riesiges Banner mit deinem Gesicht hoch. `

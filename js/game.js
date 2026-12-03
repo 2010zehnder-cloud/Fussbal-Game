@@ -46,9 +46,11 @@ const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
   const ageF = p.age <= 23 ? 1.3 : p.age <= 27 ? 1.1 : p.age <= 30 ? 0.8 : p.age <= 32 ? 0.5 : 0.25;
-  return Math.min(250, 5 * Math.exp((p.rating - 70) / 5.9) * ageF);
+  return Math.min(250, 5 * Math.exp((p.rating - 70) / 5.9) * ageF) * retroMoneyScale();
 }
 function money(mio) {
+  const old = typeof retroMoney === 'function' ? retroMoney(mio) : null;
+  if (old) return old;
   const neg = mio < 0 ? '−' : '';
   const a = Math.abs(mio);
   if (a < 1) return `${neg}${Math.max(1, Math.round(a * 1000))} Tsd. €`;
@@ -65,7 +67,7 @@ const koStar = (rating, str) => starGap(rating, str) * (rating > str ? 0.1 + 0.2
 function salaryFor(rating, club, role) {
   const wage = LEAGUE_WAGE[S.clubs[club].league] || 0.5;
   const roleF = { 'Stammspieler': 1, 'Rotation': 0.8, 'Ergänzungsspieler': 0.65 }[role] || 0.8;
-  return Math.max(0.03, 0.08 * Math.exp((rating - 60) / 6.5) * wage * roleF) * (S.rule === 'poor' ? 0.5 : 1);
+  return Math.max(0.03, 0.08 * Math.exp((rating - 60) / 6.5) * wage * roleF) * (S.rule === 'poor' ? 0.5 : 1) * retroMoneyScale();
 }
 function sponsorIncome() {
   const p = S.player;
@@ -536,7 +538,7 @@ function setupMatch() {
   const a = randInt(0, 2);
   const b = clamp(a + randInt(-1, 1), 0, 3);
   const wonder = !S.youth && POSITIONS[p.pos].group !== 'gk' && chance(0.03);
-  const scene = (wonder ? WONDER_SCENE : pick(SCENES[POSITIONS[p.pos].group]))(quality());
+  const scene = (wonder ? WONDER_SCENE : pick(sceneList(POSITIONS[p.pos].group)))(quality());
   if (wonder) { S.rareSeen = (S.rareSeen || 0) + 1; }
   S.current = {
     type: 'match', ctx: {}, result: null, comp, opp, home, minute, a, b, rivalMatch,
@@ -645,7 +647,9 @@ function simLeague(id, bonusClub, bonus, starBonus = 0) {
   const rows = clubs.map((n, i) => {
     let ppg = 0.5 + ((strs[i] - min) / Math.max(1, max - min)) * 1.75 + gauss() * 0.22;
     if (n === bonusClub) ppg += bonus + starBonus * (starBonus > 0 ? spreadF : 1);
-    return { name: n, pts: Math.round(clamp(ppg, 0.3, 2.75) * games), r: Math.random() };
+    // 1990-Modus: bis Mitte der 90er gab es 2 Punkte für einen Sieg (etwa ein Viertel der Spiele endet remis)
+    const p3 = clamp(ppg, 0.3, 2.75) * games;
+    return { name: n, pts: Math.round(twoPoints(leagueById(id)) ? p3 * 2 / 3 + games * 0.27 / 3 : p3), r: Math.random() };
   });
   rows.sort((a, b) => b.pts - a.pts || a.r - b.r);
   return { rows, games };
@@ -730,6 +734,8 @@ function endSeason() {
     if (pos === 1) { res.titles.push(L.champion); res.lines.push(`🏆 ${L.champion}!`); }
     if (L.id === PROMOTION.upper && pos > myTable.rows.length - PROMOTION.count) res.lines.push('⬇️ Abstieg in die 2. Bundesliga!');
     if (L.id === PROMOTION.lower && pos <= PROMOTION.count) res.lines.push('⬆️ Aufstieg in die Bundesliga!');
+    if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
+    if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
     else if (pos <= L.cl) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
@@ -827,6 +833,7 @@ function endSeason() {
   const down = S.lastTables[PROMOTION.upper].slice(-(PROMOTION.down || PROMOTION.count));
   up.forEach(n => { S.clubs[n].league = PROMOTION.upper; });
   down.forEach(n => { S.clubs[n].league = PROMOTION.lower; });
+  retroTiers();
   // Erfolg macht deinen Verein stärker: Aufstieg und Spitzenplätze bringen Geld und bessere Mitspieler
   if (!youth && !S.loan) {
     const c = S.clubs[own];
@@ -958,7 +965,9 @@ function awards(res, L, leagueGoals) {
   const rivalScore = rivalBallonScore();
   // Die größten Stars der Welt kämpfen mit um den Ballon d'Or
   const top = ballonContest();
-  const wins = (score >= 101 && chance(0.85) || score >= 99 && chance(0.45)) && score > top.score;
+  const euroOnly = ballonEuropeOnly();
+  const wins = !euroOnly && (score >= 101 && chance(0.85) || score >= 99 && chance(0.45)) && score > top.score;
+  if (euroOnly && score >= 99) res.lines.push("🌍 Den Ballon d'Or dürfen bis 1995 nur Europäer gewinnen – sonst hättest du gute Chancen gehabt.");
   let place = null, winner = null;
   if (wins && rivalScore > score) {
     S.rival.ballon++;
@@ -1004,7 +1013,9 @@ function tournament(res) {
   const rounds = eraRounds(wm ? ['Gruppenphase', 'Sechzehntelfinale', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'] : ['Gruppenphase', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'], wm, summer);
   // Ein Superstar zieht ein kleineres Land stärker mit als eine Topnation (Uruguay mit einem 99er: etwa 86)
   const starPull = 0.15 + 0.15 * clamp((86 - nat.str) / 6, 0, 1);
-  const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0);
+  const host = isHost(wm, summer, nat.name);
+  if (host) out.lines.push(`🏠 Heimturnier! ${nat.name} ist Gastgeber – das ganze Land steht hinter euch.`);
+  const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0) + (host ? 3 : 0);
   // Turnierbaum: Gruppenphase und frühe K.-o.-Runden werden simuliert, Halbfinale und Finale live gespielt
   const br = simTournament(ownStr, nat.name, pool, rounds);
   out.bracket = br;
@@ -1054,14 +1065,17 @@ function openTransfer() {
   const hi = p.rating + 3 + (perf > 0.6 ? 3 : 0) + (p.popularity > 70 ? 2 : 0) - (diff().transfer || 0);
   const lo = p.rating - (released ? 22 : 12);
   const cands = Object.keys(S.clubs).filter(n => n !== S.clubId && clubStr(n) >= lo && clubStr(n) <= hi
-    && (!S.fugitive || clubLeague(n).country !== nation().country))
+    && (!S.fugitive || clubLeague(n).country !== nation().country)
+    // 1990-Modus: Vor dem Bosman-Urteil durften Vereine nur wenige Ausländer einsetzen
+    && (!foreignLimit() || clubLeague(n).country === nation().country || chance(0.4)))
     .sort((a, b) => clubStr(b) - clubStr(a));
   let k = randInt(1, 3) + (perf > 0.5 ? 1 : 0) + (S.season.transferBoost || 0) + (S.agent ? 1 : 0) + (S.agentPush || 0) - (p.age >= 33 ? 1 : 0);
   if (released) k = Math.max(k, 2);
   const chosen = [];
   const top = cands.slice(0, Math.max(6, Math.ceil(cands.length / 3)));
   for (const n of shuffle(top)) { if (chosen.length >= k) break; chosen.push(n); }
-  const expired = S.contract.years <= 0;
+  // Vor dem Bosman-Urteil kostete ein Spieler auch bei auslaufendem Vertrag Ablöse
+  const expired = S.contract.years <= 0 && !preBosman();
   const newOffer = n => {
     const sal = salaryFor(p.rating, n, roleFor(p.rating, clubStr(n), 45)) * rand(1, 1.3) * (S.agent ? 1.15 : 1);
     return {
@@ -1334,7 +1348,7 @@ function renderCreate() {
   const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
   const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
-  const posOpts = Object.entries(POSITIONS).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
+  const posOpts = Object.entries(POSITIONS).filter(([, v]) => !v.retro || ((S.era || (h && h.era)) === '1990' && !dl)).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>

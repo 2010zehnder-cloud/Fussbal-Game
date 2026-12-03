@@ -1345,6 +1345,17 @@ const RETRO_LEAGUES = [
       ['Stade Brest', 71], ['SC Toulon', 70], ['AS Nancy', 70], ['Stade Rennes', 70],
     ],
   },
+  {
+    // Dritte Liga: heißt bis 2008 Regionalliga, danach 3. Liga
+    id: 'rl', name: 'Regionalliga', country: 'de', cup: 'DFB-Pokal', champion: 'Regionalliga-Meister',
+    cl: 0, el: 0, topScorer: 'Torschützenkönig der Regionalliga', scorerBase: 18, top5: false,
+    clubs: [
+      ['TSV 1860 München', 60], ['1. FSV Mainz 05', 59], ['Kickers Offenbach', 58], ['Arminia Bielefeld', 58],
+      ['Wuppertaler SV', 57], ['VfL Wolfsburg', 56], ['KSV Hessen Kassel', 56], ['Rot-Weiß Oberhausen', 56],
+      ['SSV Ulm 1846', 55], ['SpVgg Greuther Fürth', 55], ['SpVgg Bayreuth', 54], ['Holstein Kiel', 54],
+      ['SC Paderborn 07', 54], ['FC Augsburg', 53],
+    ],
+  },
 ];
 
 // Nationalmannschaften 1990. from/until: erstes/letztes Turnierjahr (Sommer), successor: Nachfolgestaat
@@ -1408,7 +1419,17 @@ const RETRO_NATIONS = [
 ];
 
 // Wiedervereinigung: Ab 1991/92 spielen Klubs aus der ehemaligen DDR mit
-const RETRO_EAST = { year: 1991, bl: [['FC Hansa Rostock', 72], ['Dynamo Dresden', 70]], bl2: [['FC Carl Zeiss Jena', 64], ['Chemnitzer FC', 63]] };
+const RETRO_EAST = { year: 1991, bl: [['FC Hansa Rostock', 72], ['Dynamo Dresden', 70]], bl2: [['FC Carl Zeiss Jena', 64], ['Chemnitzer FC', 63]],
+  rl: [['Hallescher FC', 56], ['FC Rot-Weiß Erfurt', 56], ['VfB Leipzig', 57], ['1. FC Union Berlin', 55]] };
+// Neue Vereine, die im Lauf der Jahre dazukommen (Jahr, Liga, Name, Stärke)
+const RETRO_NEWCOMERS = [
+  [1991, 'pl', 'West Ham United', 75], [1991, 'laliga', 'Deportivo La Coruña', 74], [1991, 'ligue1', 'RC Lens', 73],
+  [1992, 'pl', 'Blackburn Rovers', 75], [1992, 'ligue1', 'RC Straßburg', 72], [1993, 'pl', 'Newcastle United', 78],
+  [1998, 'laliga', 'FC Villarreal', 72], [2004, 'seriea', 'Udinese Calcio', 74], [2004, 'seriea', 'Hellas Verona', 72],
+  [2006, 'rl', 'FC Ingolstadt 04', 57], [2007, 'rl', 'TSG Hoffenheim', 64], [2009, 'rl', 'RB Leipzig', 64], [2009, 'rl', '1. FC Heidenheim', 56],
+];
+// Vereine mit reichen Geldgebern wachsen schnell
+const RETRO_INVESTORS = { 'TSG Hoffenheim': 80, 'RB Leipzig': 84 };
 
 // Titel der alten Wettbewerbe (statt „Europapokal-der-Landesmeister-Sieger“)
 const COMP_TITLES = {
@@ -1461,6 +1482,9 @@ function syncEra() {
   }
   // 1991/92: Bundesliga mit 20 Vereinen, danach steigen vier ab
   if (y === 1991) PROMOTION.down = 4; else delete PROMOTION.down;
+  L('rl').name = y >= 2008 ? '3. Liga' : 'Regionalliga';
+  L('rl').champion = y >= 2008 ? 'Drittliga-Meister' : 'Regionalliga-Meister';
+  L('rl').topScorer = `Torschützenkönig der ${L('rl').name}`;
   eraNations(summer);
   eraEvents(y);
 }
@@ -1488,7 +1512,7 @@ function eraEvents(y) {
   S.eraDone = S.eraDone || [];
   if (y >= RETRO_EAST.year && !S.eraDone.includes('east')) {
     S.eraDone.push('east');
-    for (const [lg, list] of [['bl', RETRO_EAST.bl], ['bl2', RETRO_EAST.bl2]]) for (const [n, str] of list) if (!S.clubs[n]) S.clubs[n] = { league: lg, base: str, drift: 0 };
+    for (const [lg, list] of [['bl', RETRO_EAST.bl], ['bl2', RETRO_EAST.bl2], ['rl', RETRO_EAST.rl]]) for (const [n, str] of list) if (!S.clubs[n]) S.clubs[n] = { league: lg, base: str, drift: 0 };
     sendMail('Kicker', 'Deutschland ist wiedervereint! Ab dieser Saison spielen Hansa Rostock und Dynamo Dresden in der Bundesliga, Carl Zeiss Jena und der Chemnitzer FC in der 2. Liga.');
   }
   if (y >= 1992 && !S.eraDone.includes('pl')) {
@@ -1497,6 +1521,28 @@ function eraEvents(y) {
   }
   if (y >= 1999 && !S.eraDone.includes('cwc')) { S.eraDone.push('cwc'); sendMail('Kicker', 'Der Europapokal der Pokalsieger wird abgeschafft. Die Pokalsieger spielen ab jetzt im UEFA-Pokal.'); }
   if (y >= 2009 && !S.eraDone.includes('el')) { S.eraDone.push('el'); sendMail('Kicker', 'Aus dem UEFA-Pokal wird die Europa League.'); }
+  // Neue Vereine
+  for (const [yr, lg, n, str] of RETRO_NEWCOMERS) {
+    if (y < yr || S.clubs[n] || !leagueById(lg)) continue;
+    S.clubs[n] = { league: lg, base: str, drift: 0 };
+    sendMail('Kicker', `Neu dabei: ${n} spielt ab dieser Saison in der ${leagueById(lg).name}.`);
+  }
+  // Regeln, die sich ändern
+  const news = [
+    [1992, 'rueckpass', 'Neue Regel: Der Torwart darf einen Rückpass nicht mehr in die Hand nehmen.'],
+    [1992, 'tv', 'Privatfernsehen zeigt jetzt die Bundesliga – es fließt viel mehr Geld in den Fußball. Die Gehälter steigen.'],
+    [1994, 'dreipunkte', 'Ab jetzt gibt es für einen Sieg 3 Punkte statt 2 – erst in Italien und Frankreich, ein Jahr später auch in Deutschland und Spanien.'],
+    [1996, 'bosman', 'Das Bosman-Urteil: Spieler dürfen bei Vertragsende ablösefrei wechseln, und die Ausländer-Beschränkung fällt.'],
+    [1996, 'golden', 'Neue Regel: Golden Goal! In der Verlängerung entscheidet das erste Tor sofort das Spiel.'],
+    [1998, 'graetsche', 'Neue Regel: Die Grätsche von hinten gibt ab sofort Rot.'],
+    [2000, 'libero', 'Der Libero stirbt aus: Die Trainer spielen jetzt mit Viererkette.'],
+    [2002, 'euro', 'Der Euro ist da! D-Mark, Lire, Peseten und Francs gibt es nicht mehr.'],
+    [2004, 'goldenEnd', 'Das Golden Goal wird wieder abgeschafft. Ab jetzt gibt es wieder normale Verlängerung.'],
+    [2008, 'dritte', 'Aus der Regionalliga wird die neue 3. Liga.'],
+  ];
+  for (const [yr, id, text] of news) if (y >= yr && !S.eraDone.includes(id)) { S.eraDone.push(id); if (y <= yr + 1) sendMail('Kicker', text); }
+  // Der Libero wird Innenverteidiger
+  if (y >= 2000 && S.player.pos === 'LIB') { S.player.pos = 'IV'; sendMail('Trainer', 'Den Libero gibt es nicht mehr. Ab sofort spielst du Innenverteidiger in der Viererkette.'); toast('🔁 Du spielst jetzt Innenverteidiger'); }
 }
 
 // Pokalsieger spielen bis 1999 im Europapokal der Pokalsieger
@@ -1619,6 +1665,59 @@ function retroCard(v) {
   if (sp === 'icon') return card('r-neon', 'HALL OF FAME', '👑 IKONE');
   return card('r-panini', `KICK ${yy}`, 'SONDERKARTE', '', '--band:#5a6b7a');
 }
+
+// ---------- Regeln und Geld der Zeit ----------
+// 2-Punkte-Regel: Ab wann gibt es 3 Punkte für einen Sieg? (Saisonbeginn)
+const THREE_POINTS = { en: 1981, it: 1994, fr: 1994, de: 1995, es: 1995 };
+const twoPoints = L => isRetro() && S.year < (THREE_POINTS[L.country] || 1995);
+// Gehälter und Ablösen waren 1990 viel niedriger und steigen bis 2020 auf heutiges Niveau
+const retroMoneyScale = () => (isRetro() ? clamp(0.3 + (S.year - 1990) * 0.0235, 0.3, 1) : 1);
+// Ausländer-Beschränkung bis zum Bosman-Urteil
+const foreignLimit = () => isRetro() && S.year < 1996;
+const preBosman = () => isRetro() && S.year < 1996;
+// Golden Goal zwischen 1996 und 2004
+const goldenGoalYear = y => isRetro() && y >= 1996 && y <= 2004;
+// Ballon d'Or bis 1995 nur für Europäer
+const ballonEuropeOnly = () => isRetro() && S.year < 1995 && nation() && nation().conf !== 'UEFA';
+
+// Landeswährungen vor dem Euro (England bleibt beim Pfund)
+const CURRENCIES = { de: ['DM', 1.95583], it: ['Lire', 1936.27], es: ['Peseten', 166.386], fr: ['Francs', 6.55957], en: ['£', 0.68] };
+function retroMoney(mio) {
+  if (!isRetro() || !S.player) return null;
+  const c = S.clubId && S.clubs[S.clubId] ? clubLeague(S.clubId).country : nation() && nation().country;
+  const cur = CURRENCIES[c];
+  if (!cur || (c !== 'en' && S.year >= 2002)) return null;
+  const v = mio * cur[1], neg = v < 0 ? '−' : '', a = Math.abs(v);
+  if (a >= 1000) return `${neg}${fmt1(a / 1000)} Mrd. ${cur[0]}`;
+  if (a < 1) return `${neg}${Math.max(1, Math.round(a * 1000))} Tsd. ${cur[0]}`;
+  return `${neg}${a < 10 ? fmt1(a) : Math.round(a)} Mio. ${cur[0]}`;
+}
+
+// Gastgeber der Turniere (Heimvorteil)
+const HOSTS = {
+  wm: { 1994: ['USA'], 1998: ['Frankreich'], 2002: ['Japan', 'Südkorea'], 2006: ['Deutschland'], 2014: ['Brasilien'], 2018: ['Russland'] },
+  em: { 1992: ['Schweden'], 1996: ['England'], 2000: ['Belgien', 'Niederlande'], 2004: ['Portugal'], 2008: ['Österreich', 'Schweiz'], 2012: ['Polen', 'Ukraine'], 2016: ['Frankreich'], 2024: ['Deutschland'] },
+};
+const isHost = (wm, summer, name) => isRetro() && ((HOSTS[wm ? 'wm' : 'em'][summer]) || []).includes(name);
+
+// Dritte Liga: Auf- und Abstieg zwischen 2. Bundesliga und Regionalliga, Größe der 2. Liga wie damals
+function retroTiers() {
+  if (!isRetro() || !S.lastTables.rl || !S.lastTables.bl2) return;
+  const y = S.year, target = y <= 1993 ? 24 : y <= 1999 ? 20 : 18;
+  const size = clubsIn('bl2').length;
+  const downN = clamp(2 + Math.max(0, size - target), 2, 6), upN = Math.max(2, target - size + 2);
+  const down = S.lastTables.bl2.filter(n => S.clubs[n] && S.clubs[n].league === 'bl2').slice(-downN);
+  const up = S.lastTables.rl.filter(n => S.clubs[n] && S.clubs[n].league === 'rl').slice(0, Math.min(upN, downN + 2));
+  down.forEach(n => { S.clubs[n].league = 'rl'; });
+  up.forEach(n => { S.clubs[n].league = 'bl2'; });
+  // Vereine mit Geldgeber wachsen schnell
+  for (const [n, max] of Object.entries(RETRO_INVESTORS)) if (S.clubs[n]) S.clubs[n].base = Math.min(max, S.clubs[n].base + 2.5);
+}
+// Gehaltsniveau der dritten Liga
+LEAGUE_WAGE.rl = 0.25;
+// Der Libero: nur im 1990-Modus bis 2000
+POSITIONS.LIB = { name: 'Libero', group: 'def', goals: 0.07, assists: 0.08, retro: true };
+POSITION_SWITCH.LIB = ['IV', 'ZDM'];
 
 'use strict';
 
@@ -1875,9 +1974,11 @@ const seasonLabel = y => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
 
 function marketValue(p = S.player) {
   const ageF = p.age <= 23 ? 1.3 : p.age <= 27 ? 1.1 : p.age <= 30 ? 0.8 : p.age <= 32 ? 0.5 : 0.25;
-  return Math.min(250, 5 * Math.exp((p.rating - 70) / 5.9) * ageF);
+  return Math.min(250, 5 * Math.exp((p.rating - 70) / 5.9) * ageF) * retroMoneyScale();
 }
 function money(mio) {
+  const old = typeof retroMoney === 'function' ? retroMoney(mio) : null;
+  if (old) return old;
   const neg = mio < 0 ? '−' : '';
   const a = Math.abs(mio);
   if (a < 1) return `${neg}${Math.max(1, Math.round(a * 1000))} Tsd. €`;
@@ -1894,7 +1995,7 @@ const koStar = (rating, str) => starGap(rating, str) * (rating > str ? 0.1 + 0.2
 function salaryFor(rating, club, role) {
   const wage = LEAGUE_WAGE[S.clubs[club].league] || 0.5;
   const roleF = { 'Stammspieler': 1, 'Rotation': 0.8, 'Ergänzungsspieler': 0.65 }[role] || 0.8;
-  return Math.max(0.03, 0.08 * Math.exp((rating - 60) / 6.5) * wage * roleF) * (S.rule === 'poor' ? 0.5 : 1);
+  return Math.max(0.03, 0.08 * Math.exp((rating - 60) / 6.5) * wage * roleF) * (S.rule === 'poor' ? 0.5 : 1) * retroMoneyScale();
 }
 function sponsorIncome() {
   const p = S.player;
@@ -2365,7 +2466,7 @@ function setupMatch() {
   const a = randInt(0, 2);
   const b = clamp(a + randInt(-1, 1), 0, 3);
   const wonder = !S.youth && POSITIONS[p.pos].group !== 'gk' && chance(0.03);
-  const scene = (wonder ? WONDER_SCENE : pick(SCENES[POSITIONS[p.pos].group]))(quality());
+  const scene = (wonder ? WONDER_SCENE : pick(sceneList(POSITIONS[p.pos].group)))(quality());
   if (wonder) { S.rareSeen = (S.rareSeen || 0) + 1; }
   S.current = {
     type: 'match', ctx: {}, result: null, comp, opp, home, minute, a, b, rivalMatch,
@@ -2474,7 +2575,9 @@ function simLeague(id, bonusClub, bonus, starBonus = 0) {
   const rows = clubs.map((n, i) => {
     let ppg = 0.5 + ((strs[i] - min) / Math.max(1, max - min)) * 1.75 + gauss() * 0.22;
     if (n === bonusClub) ppg += bonus + starBonus * (starBonus > 0 ? spreadF : 1);
-    return { name: n, pts: Math.round(clamp(ppg, 0.3, 2.75) * games), r: Math.random() };
+    // 1990-Modus: bis Mitte der 90er gab es 2 Punkte für einen Sieg (etwa ein Viertel der Spiele endet remis)
+    const p3 = clamp(ppg, 0.3, 2.75) * games;
+    return { name: n, pts: Math.round(twoPoints(leagueById(id)) ? p3 * 2 / 3 + games * 0.27 / 3 : p3), r: Math.random() };
   });
   rows.sort((a, b) => b.pts - a.pts || a.r - b.r);
   return { rows, games };
@@ -2559,6 +2662,8 @@ function endSeason() {
     if (pos === 1) { res.titles.push(L.champion); res.lines.push(`🏆 ${L.champion}!`); }
     if (L.id === PROMOTION.upper && pos > myTable.rows.length - PROMOTION.count) res.lines.push('⬇️ Abstieg in die 2. Bundesliga!');
     if (L.id === PROMOTION.lower && pos <= PROMOTION.count) res.lines.push('⬆️ Aufstieg in die Bundesliga!');
+    if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
+    if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
     else if (pos <= L.cl) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
@@ -2656,6 +2761,7 @@ function endSeason() {
   const down = S.lastTables[PROMOTION.upper].slice(-(PROMOTION.down || PROMOTION.count));
   up.forEach(n => { S.clubs[n].league = PROMOTION.upper; });
   down.forEach(n => { S.clubs[n].league = PROMOTION.lower; });
+  retroTiers();
   // Erfolg macht deinen Verein stärker: Aufstieg und Spitzenplätze bringen Geld und bessere Mitspieler
   if (!youth && !S.loan) {
     const c = S.clubs[own];
@@ -2787,7 +2893,9 @@ function awards(res, L, leagueGoals) {
   const rivalScore = rivalBallonScore();
   // Die größten Stars der Welt kämpfen mit um den Ballon d'Or
   const top = ballonContest();
-  const wins = (score >= 101 && chance(0.85) || score >= 99 && chance(0.45)) && score > top.score;
+  const euroOnly = ballonEuropeOnly();
+  const wins = !euroOnly && (score >= 101 && chance(0.85) || score >= 99 && chance(0.45)) && score > top.score;
+  if (euroOnly && score >= 99) res.lines.push("🌍 Den Ballon d'Or dürfen bis 1995 nur Europäer gewinnen – sonst hättest du gute Chancen gehabt.");
   let place = null, winner = null;
   if (wins && rivalScore > score) {
     S.rival.ballon++;
@@ -2833,7 +2941,9 @@ function tournament(res) {
   const rounds = eraRounds(wm ? ['Gruppenphase', 'Sechzehntelfinale', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'] : ['Gruppenphase', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'], wm, summer);
   // Ein Superstar zieht ein kleineres Land stärker mit als eine Topnation (Uruguay mit einem 99er: etwa 86)
   const starPull = 0.15 + 0.15 * clamp((86 - nat.str) / 6, 0, 1);
-  const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0);
+  const host = isHost(wm, summer, nat.name);
+  if (host) out.lines.push(`🏠 Heimturnier! ${nat.name} ist Gastgeber – das ganze Land steht hinter euch.`);
+  const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0) + (host ? 3 : 0);
   // Turnierbaum: Gruppenphase und frühe K.-o.-Runden werden simuliert, Halbfinale und Finale live gespielt
   const br = simTournament(ownStr, nat.name, pool, rounds);
   out.bracket = br;
@@ -2883,14 +2993,17 @@ function openTransfer() {
   const hi = p.rating + 3 + (perf > 0.6 ? 3 : 0) + (p.popularity > 70 ? 2 : 0) - (diff().transfer || 0);
   const lo = p.rating - (released ? 22 : 12);
   const cands = Object.keys(S.clubs).filter(n => n !== S.clubId && clubStr(n) >= lo && clubStr(n) <= hi
-    && (!S.fugitive || clubLeague(n).country !== nation().country))
+    && (!S.fugitive || clubLeague(n).country !== nation().country)
+    // 1990-Modus: Vor dem Bosman-Urteil durften Vereine nur wenige Ausländer einsetzen
+    && (!foreignLimit() || clubLeague(n).country === nation().country || chance(0.4)))
     .sort((a, b) => clubStr(b) - clubStr(a));
   let k = randInt(1, 3) + (perf > 0.5 ? 1 : 0) + (S.season.transferBoost || 0) + (S.agent ? 1 : 0) + (S.agentPush || 0) - (p.age >= 33 ? 1 : 0);
   if (released) k = Math.max(k, 2);
   const chosen = [];
   const top = cands.slice(0, Math.max(6, Math.ceil(cands.length / 3)));
   for (const n of shuffle(top)) { if (chosen.length >= k) break; chosen.push(n); }
-  const expired = S.contract.years <= 0;
+  // Vor dem Bosman-Urteil kostete ein Spieler auch bei auslaufendem Vertrag Ablöse
+  const expired = S.contract.years <= 0 && !preBosman();
   const newOffer = n => {
     const sal = salaryFor(p.rating, n, roleFor(p.rating, clubStr(n), 45)) * rand(1, 1.3) * (S.agent ? 1.15 : 1);
     return {
@@ -3163,7 +3276,7 @@ function renderCreate() {
   const chal = typeof S.challenge === 'string' ? findChallenge(S.challenge) : null;
   const dl = dl0 || (chal ? { nation: chal.nation, pos: chal.pos, goal: { text: chal.text }, club: chal.club || 'einem Verein deiner Wahl' } : null);
   const natOpts = NATIONS.map(n => `<option${n.name === (h ? h.nation : dl ? dl.nation : 'Deutschland') ? ' selected' : ''}>${esc(n.name)}</option>`).join('');
-  const posOpts = Object.entries(POSITIONS).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
+  const posOpts = Object.entries(POSITIONS).filter(([, v]) => !v.retro || ((S.era || (h && h.era)) === '1990' && !dl)).map(([k, v]) => `<option value="${k}"${k === ((dl && dl.pos) || 'ST') ? ' selected' : ''}>${v.name}</option>`).join('');
   return `
   <section class="card">
     <h2>${h ? 'Die nächste Generation' : dl ? '🎯 Herausforderung des Tages' : 'Dein Spieler'}</h2>
@@ -4617,7 +4730,7 @@ function familySeason(res) {
 function initTeam() {
   S.team = {
     club: S.clubId,
-    mates: Array.from({ length: 4 }, () => { const nation = nationForClub(S.clubId); return { name: nameFor(nation), nation, pos: pick(Object.keys(POSITIONS)), rel: randInt(-10, 30) }; }),
+    mates: Array.from({ length: 4 }, () => { const nation = nationForClub(S.clubId); return { name: nameFor(nation), nation, pos: pick(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro)), rel: randInt(-10, 30) }; }),
   };
 }
 function ensureTeam() {
@@ -6243,7 +6356,7 @@ function nextFinalScene() {
   const f = S.finals[0];
   const from = f.scene === 0 ? 0 : FINAL_MINUTES[f.scene - 1];
   simChunk(f, from, FINAL_MINUTES[f.scene]);
-  const sc = pick(SCENES[POSITIONS[S.player.pos].group])(quality());
+  const sc = pick(sceneList(POSITIONS[S.player.pos].group))(quality());
   f.current = { situation: sc.situation, options: sc.options.map(o => ({ ...o, p: o.p !== undefined ? clamp(o.p - 0.05, 0.05, 0.9) : undefined })), result: null };
   applyPerks(f.current);
 }
@@ -6301,14 +6414,26 @@ function continueFinal() {
   f.done = true;
   if (!f.semi && (f.mine || 0) >= 3) { S.finalHattricks = (S.finalHattricks || 0) + 1; f.log.push('🎩 Hattrick im Finale!'); }
   const res = S.seasonEnd;
+  // 1990-Modus: Zwischen 1996 und 2004 entscheidet in der Verlängerung das erste Tor (Golden Goal)
+  const gy = f.kind === 'nation' ? parseInt(String(f.title).slice(-4), 10) : S.year + 1;
+  if (f.us === f.them && goldenGoalYear(gy) && chance(0.6)) {
+    const minute = randInt(93, 118);
+    if (chance(sigmoid((f.ownStr - f.oppStr) / 8))) {
+      f.us++;
+      const mine = chance(0.35);
+      if (mine) finalStat(f, 'goals');
+      f.log.push(`${minute}'. ⚽ GOLDEN GOAL${mine ? ' – durch dich!' : '!'} Das Spiel ist sofort aus. (${f.us}:${f.them})`);
+    } else { f.them++; f.log.push(`${minute}'. Golden Goal für ${f.opp} – das Spiel ist sofort aus. (${f.us}:${f.them})`); }
+    f.golden = true;
+  }
   if (f.semi) { semiDone(f); return; }
   if (f.kind === 'nation') bracketResult('Finale', f.us > f.them ? true : f.us < f.them ? false : null, f.us, f.them);
   if (f.us > f.them) {
     grantFinalTitle(f, `Finale gegen ${f.opp} mit ${f.us}:${f.them} gewonnen`);
-    f.verdict = `🏆 ${f.title}! Ihr gewinnt das Finale ${f.us}:${f.them}!${shirtSwapFinal(f)}`;
+    f.verdict = `🏆 ${f.title}! Ihr gewinnt das Finale ${f.us}:${f.them}${f.golden ? ' durch ein Golden Goal' : ''}!${shirtSwapFinal(f)}`;
     setHeadline(f.kind === 'nation' ? `${lastName()} MACHT ${S.player.nation.toUpperCase()} ZUM ${f.title.split(' ')[0].toUpperCase()}!` : `FINAL-HELD ${lastName()}! ${f.title.toUpperCase()}!`);
   } else if (f.us < f.them) {
-    f.verdict = `Ihr verliert das Finale ${f.us}:${f.them}. Bittere Tränen.${shirtSwapFinal(f)}`;
+    f.verdict = `Ihr verliert das Finale ${f.us}:${f.them}${f.golden ? ' durch ein Golden Goal' : ''}. Bittere Tränen.${shirtSwapFinal(f)}`;
     res.lines.push(`Finale gegen ${f.opp} mit ${f.us}:${f.them} verloren.`);
     queueFx('sad');
   } else {
@@ -6459,7 +6584,7 @@ function dailyChallenge() {
   const rnd = seeded(key);
   const pickR = arr => arr[Math.floor(rnd() * arr.length)];
   const nat = pickR(NATIONS.filter(n => n.str >= 72));
-  const pos = pickR(Object.keys(POSITIONS));
+  const pos = pickR(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro));
   const allClubs = LEAGUES.flatMap(L => L.clubs.filter(([, s]) => s >= 60 && s <= 72).map(([n]) => n));
   return { date: key, nation: nat.name, pos, club: pickR(allClubs), goal: pickR(DAILY_GOALS) };
 }
@@ -7736,7 +7861,7 @@ function startRandomCareer() {
   if (!slot) { toast('Alle Spielstände sind belegt. Lösche zuerst einen.'); return false; }
   pendingSlot = slot;
   const nat = pick(NATIONS).name;
-  newGame(nameFor(nat), nat, pick(Object.keys(POSITIONS)), randInt(1, 99), null, 'normal');
+  newGame(nameFor(nat), nat, pick(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro)), randInt(1, 99), null, 'normal');
   applyOrigin(pick(Object.keys(ORIGINS)));
   return true;
 }
@@ -8282,7 +8407,7 @@ function nextFarewellScene() {
     if (ours) { f.us++; f.log.push(`${m}'. ${pick(f.mates.length ? f.mates : ['Ein alter Weggefährte'])} trifft – ${f.us}:${f.them}.`); }
     else { f.them++; f.log.push(`${m}'. Die Weltauswahl trifft – ${f.us}:${f.them}.`); }
   });
-  const sc = pick(SCENES[POSITIONS[S.player.pos].group])(quality());
+  const sc = pick(sceneList(POSITIONS[S.player.pos].group))(quality());
   const last = f.scene === FAREWELL_MINUTES.length - 1;
   const intro = f.scene === 0
     ? `${pick(f.mates.length ? f.mates : ['Dein alter Kapitän'])} führt dich aufs Feld, die Fans halten ein riesiges Banner mit deinem Gesicht hoch. `
@@ -8809,7 +8934,7 @@ function foundSchool() {
   S.money -= SCHOOL_COST;
   S.school = {
     name: `Fußballschule ${surname()}`, founder: S.player.name, founded: S.year,
-    talents: Array.from({ length: 3 }, () => ({ name: nameFor(chance(0.7) ? S.player.nation : null), pos: pick(Object.keys(POSITIONS)), born: S.year - randInt(9, 12), talent: randInt(60, 95) })),
+    talents: Array.from({ length: 3 }, () => ({ name: nameFor(chance(0.7) ? S.player.nation : null), pos: pick(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro)), born: S.year - randInt(9, 12), talent: randInt(60, 95) })),
   };
   S.player.popularity = clamp(S.player.popularity + 5, 0, 100);
   addPhoto('🏫', `Eröffnung der ${S.school.name}`);
@@ -10283,5 +10408,103 @@ SCENES.gk.push(q => ({
     { label: 'Hinten bleiben', p: 0.8, kind: 'safe', okText: 'Du sicherst ab. Der Konter des Gegners verpufft.', failText: 'Ein Konter – der Gegner trifft noch einmal.' },
   ],
 }));
+
+'use strict';
+
+// 1990-Modus: Spielszenen und Ereignisse aus der Zeit (wird als letzte Datei geladen)
+
+const RETRO_SCENES = { att: [], mid: [], def: [], gk: [] };
+// Szenen, die zur Zeit passen: in der Liste steht jeweils das letzte Jahr, in dem es sie gab
+RETRO_SCENES.gk.push({ until: 1991, scene: q => ({
+  situation: 'Dein Verteidiger spielt einen Rückpass zu dir. Damals darfst du den Ball noch in die Hand nehmen!',
+  options: [
+    { label: 'Aufnehmen und Zeit schinden', p: 0.9, kind: 'safe', okText: 'Du hältst den Ball, bis die Fans pfeifen. Wertvolle Sekunden gewonnen.', failText: 'Der Schiri pfeift Zeitspiel – indirekter Freistoß im Strafraum, und der sitzt.' },
+    { label: 'Weit abschlagen', p: 0.7 + q * 0.1, kind: 'assist', okText: 'Dein Abschlag fliegt bis zum Stürmer – der trifft!', failText: 'Der Ball landet beim Gegner, der kontert und trifft.' },
+  ],
+}) });
+RETRO_SCENES.def.push({ until: 1997, scene: q => ({
+  situation: 'Ein Stürmer zieht an dir vorbei. Die Grätsche von hinten ist (noch) erlaubt …',
+  options: [
+    { label: 'Von hinten reingrätschen', p: 0.55 + q * 0.25, kind: 'stop', risky: true, okText: 'Harte Grätsche, Ball weg – der Schiri lässt laufen. So war Fußball damals.', failText: 'Du triffst nur den Gegner. Gelb – und er trifft per Freistoß.' },
+    { label: 'Fair ablaufen', p: 0.4 + q * 0.3, kind: 'stop', okText: 'Du holst ihn ein und spitzelt den Ball weg.', failText: 'Er ist zu schnell und trifft.' },
+  ],
+}) });
+RETRO_SCENES.def.push({ until: 1999, scene: q => ({
+  situation: 'Als Libero hinter der Abwehr siehst du eine Lücke im Mittelfeld. Rückst du mit auf?',
+  options: [
+    { label: 'Ballführend nach vorne wie Beckenbauer', p: 0.18 + q * 0.25, kind: 'goal', bonus: true, okText: 'Du marschierst durchs Mittelfeld und schließt selbst ab – Tor!', failText: 'Ballverlust – und hinter dir ist niemand mehr.' },
+    { label: 'Steilpass in die Spitze', p: 0.3 + q * 0.25, kind: 'assist', okText: 'Dein langer Pass findet den Stürmer – Tor!', failText: 'Der Pass wird abgefangen.' },
+    { label: 'Hinten absichern', p: 0.75, kind: 'safe', okText: 'Du bleibst die letzte Instanz. Nichts passiert.', failText: 'Ein Konter läuft trotzdem durch.' },
+  ],
+}) });
+RETRO_SCENES.mid.push({ until: 2005, scene: q => ({
+  situation: 'Der Trainer hat dir eine Manndeckung gegen den Spielmacher des Gegners verordnet. Er geht sogar mit dir zur Bank.',
+  options: [
+    { label: 'Ihm auf Schritt und Tritt folgen', p: 0.5 + q * 0.25, kind: 'stop', okText: 'Er sieht kein Land gegen dich. Der Gegner findet kein Mittel.', failText: 'Ein Haken – er ist weg und trifft.' },
+    { label: 'Ihn laufen lassen und selbst angreifen', p: 0.2 + q * 0.25, kind: 'goal', risky: true, okText: 'Du lässt ihn stehen und triffst selbst!', failText: 'Ohne Deckung trifft er sofort.' },
+  ],
+}) });
+RETRO_SCENES.att.push({ until: 2005, scene: q => ({
+  situation: 'Pokalspiel beim Amateurverein auf dem Ascheplatz. Der Ball springt wie verrückt.',
+  options: [
+    { label: 'Hoher Ball über die Unebenheiten', p: 0.3 + q * 0.25, kind: 'goal', okText: 'Der Lupfer senkt sich ins Tor – die Amateure applaudieren sogar.', failText: 'Der Ball springt dir vom Fuß, die Chance ist weg.' },
+    { label: 'Flach und hart schießen', p: 0.25 + q * 0.3, kind: 'goal', risky: true, okText: 'Der Ball hoppelt am Torwart vorbei ins Netz!', failText: 'Der Ball verspringt kurz vor dem Schuss.' },
+    { label: 'Querpass statt Risiko', p: 0.4 + q * 0.2, kind: 'assist', okText: 'Dein Mitspieler schiebt ein.', failText: 'Der Pass bleibt in einer Pfütze hängen.' },
+  ],
+}) });
+RETRO_SCENES.att.push({ until: 1995, scene: q => ({
+  situation: 'Der Rasen ist im Winter ein Acker, und die Stollen reichen kaum. Du bekommst den Ball vor dem Strafraum.',
+  options: [
+    { label: 'Mit Pike draufhalten', p: 0.22 + q * 0.3, kind: 'goal', okText: 'Mit der Pike ins Glück – der Ball zappelt im Netz!', failText: 'Der Ball fliegt in die Zuschauer.' },
+    { label: 'Den Ball durchstecken', p: 0.35 + q * 0.25, kind: 'assist', okText: 'Dein Pass rutscht durch den Matsch genau zum Mitspieler – Tor!', failText: 'Der Ball bleibt im Schlamm stecken.' },
+  ],
+}) });
+
+// Liste der möglichen Szenen: im 1990-Modus kommen die passenden Retro-Szenen dazu
+function sceneList(group) {
+  if (typeof isRetro !== 'function' || !isRetro()) return SCENES[group];
+  return SCENES[group].concat((RETRO_SCENES[group] || []).filter(s => S.year <= s.until).map(s => s.scene));
+}
+
+// Ereignisse aus der Zeit
+EVENTS.push(
+  {
+    id: 'rY2K', title: 'Silvester 1999', weight: () => 30,
+    cond: () => isRetro() && S.year === 1999 && !hasFlag('y2k'),
+    text: () => 'Das Jahrtausend geht zu Ende! Alle reden vom Millennium-Bug: Angeblich stürzen um Mitternacht alle Computer ab.',
+    options: [
+      { label: 'Riesige Millennium-Party', run: () => { setFlag('y2k'); return 'Ihr feiert bis zum Morgengrauen. Kein Computer ist abgestürzt – du schon fast.' + mod({ popularity: 3, form: -2 }); } },
+      { label: 'Ruhig mit der Familie feiern', run: () => { setFlag('y2k'); return 'Ein schöner Abend. Um Mitternacht funktioniert sogar noch der Fernseher.' + mod({ form: 2 }); } },
+      { label: 'Vorräte bunkern, man weiß ja nie', run: () => { setFlag('y2k'); return 'Du sitzt mit 40 Dosen Ravioli im Keller. Die Mitspieler lachen dich noch Wochen später aus.' + mod({ popularity: -2, money: -0.002 }); } },
+    ],
+  },
+  {
+    id: 'rHandy', title: 'Dein erstes Handy',
+    cond: () => isRetro() && S.year >= 1996 && S.year <= 1999 && !hasFlag('handy'),
+    text: () => 'Die Handys werden kleiner und billiger. Ein Teamkollege zeigt stolz sein neues Gerät mit dem Spiel „Snake“.',
+    options: [
+      { label: 'Sofort auch eins kaufen', run: () => { setFlag('handy'); return 'Du bist ab jetzt immer erreichbar – auch für deinen Berater um 3 Uhr nachts.' + mod({ money: -0.001, popularity: 1 }); } },
+      { label: 'Ich bleibe bei der Telefonzelle', run: () => { setFlag('handy'); return 'Du bleibst entspannt. Der Trainer erreicht dich allerdings nie.' + mod({ form: 1, trust: -1 }); } },
+    ],
+  },
+  {
+    id: 'rSommermaerchen', title: 'Das Sommermärchen kommt', weight: () => 20,
+    cond: () => isRetro() && S.year === 2005 && S.player.nation === 'Deutschland' && !S.youth && !hasFlag('wm2006'),
+    text: () => 'Im nächsten Sommer findet die WM in Deutschland statt. Das ganze Land ist im Fußballfieber, überall hängen Fahnen.',
+    options: [
+      { label: 'Extra hart für die Heim-WM trainieren', run: () => { setFlag('wm2006'); return 'Du willst unbedingt dabei sein – und das merkt man.' + mod({ devBonus: 0.5, form: 2 }); } },
+      { label: 'Werbung für die WM machen', run: () => { setFlag('wm2006'); return 'Dein Gesicht hängt auf Plakaten im ganzen Land.' + mod({ popularity: 6, money: 0.05 }); } },
+    ],
+  },
+  {
+    id: 'rEuro', title: 'Der Euro ist da', weight: () => 20,
+    cond: () => isRetro() && S.year === 2002 && !hasFlag('euroCash'),
+    text: () => 'Neues Geld! Statt D-Mark, Lire, Peseten oder Francs bezahlt man jetzt überall mit Euro. Ein Mitspieler rechnet noch immer alles um.',
+    options: [
+      { label: 'Ihm beim Umrechnen helfen', run: () => { setFlag('euroCash'); return 'Ihr lacht viel. Die Stimmung in der Kabine ist super.' + mod({ trust: 2 }); } },
+      { label: 'Mit dem neuen Geld shoppen gehen', run: () => { setFlag('euroCash'); return 'Alles kommt dir plötzlich so billig vor – bis die Rechnung kommt.' + mod({ money: -0.01, popularity: 1 }); } },
+    ],
+  },
+);
 
 </script>

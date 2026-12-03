@@ -82,6 +82,17 @@ const RETRO_LEAGUES = [
       ['Stade Brest', 71], ['SC Toulon', 70], ['AS Nancy', 70], ['Stade Rennes', 70],
     ],
   },
+  {
+    // Dritte Liga: heißt bis 2008 Regionalliga, danach 3. Liga
+    id: 'rl', name: 'Regionalliga', country: 'de', cup: 'DFB-Pokal', champion: 'Regionalliga-Meister',
+    cl: 0, el: 0, topScorer: 'Torschützenkönig der Regionalliga', scorerBase: 18, top5: false,
+    clubs: [
+      ['TSV 1860 München', 60], ['1. FSV Mainz 05', 59], ['Kickers Offenbach', 58], ['Arminia Bielefeld', 58],
+      ['Wuppertaler SV', 57], ['VfL Wolfsburg', 56], ['KSV Hessen Kassel', 56], ['Rot-Weiß Oberhausen', 56],
+      ['SSV Ulm 1846', 55], ['SpVgg Greuther Fürth', 55], ['SpVgg Bayreuth', 54], ['Holstein Kiel', 54],
+      ['SC Paderborn 07', 54], ['FC Augsburg', 53],
+    ],
+  },
 ];
 
 // Nationalmannschaften 1990. from/until: erstes/letztes Turnierjahr (Sommer), successor: Nachfolgestaat
@@ -145,7 +156,17 @@ const RETRO_NATIONS = [
 ];
 
 // Wiedervereinigung: Ab 1991/92 spielen Klubs aus der ehemaligen DDR mit
-const RETRO_EAST = { year: 1991, bl: [['FC Hansa Rostock', 72], ['Dynamo Dresden', 70]], bl2: [['FC Carl Zeiss Jena', 64], ['Chemnitzer FC', 63]] };
+const RETRO_EAST = { year: 1991, bl: [['FC Hansa Rostock', 72], ['Dynamo Dresden', 70]], bl2: [['FC Carl Zeiss Jena', 64], ['Chemnitzer FC', 63]],
+  rl: [['Hallescher FC', 56], ['FC Rot-Weiß Erfurt', 56], ['VfB Leipzig', 57], ['1. FC Union Berlin', 55]] };
+// Neue Vereine, die im Lauf der Jahre dazukommen (Jahr, Liga, Name, Stärke)
+const RETRO_NEWCOMERS = [
+  [1991, 'pl', 'West Ham United', 75], [1991, 'laliga', 'Deportivo La Coruña', 74], [1991, 'ligue1', 'RC Lens', 73],
+  [1992, 'pl', 'Blackburn Rovers', 75], [1992, 'ligue1', 'RC Straßburg', 72], [1993, 'pl', 'Newcastle United', 78],
+  [1998, 'laliga', 'FC Villarreal', 72], [2004, 'seriea', 'Udinese Calcio', 74], [2004, 'seriea', 'Hellas Verona', 72],
+  [2006, 'rl', 'FC Ingolstadt 04', 57], [2007, 'rl', 'TSG Hoffenheim', 64], [2009, 'rl', 'RB Leipzig', 64], [2009, 'rl', '1. FC Heidenheim', 56],
+];
+// Vereine mit reichen Geldgebern wachsen schnell
+const RETRO_INVESTORS = { 'TSG Hoffenheim': 80, 'RB Leipzig': 84 };
 
 // Titel der alten Wettbewerbe (statt „Europapokal-der-Landesmeister-Sieger“)
 const COMP_TITLES = {
@@ -198,6 +219,9 @@ function syncEra() {
   }
   // 1991/92: Bundesliga mit 20 Vereinen, danach steigen vier ab
   if (y === 1991) PROMOTION.down = 4; else delete PROMOTION.down;
+  L('rl').name = y >= 2008 ? '3. Liga' : 'Regionalliga';
+  L('rl').champion = y >= 2008 ? 'Drittliga-Meister' : 'Regionalliga-Meister';
+  L('rl').topScorer = `Torschützenkönig der ${L('rl').name}`;
   eraNations(summer);
   eraEvents(y);
 }
@@ -225,7 +249,7 @@ function eraEvents(y) {
   S.eraDone = S.eraDone || [];
   if (y >= RETRO_EAST.year && !S.eraDone.includes('east')) {
     S.eraDone.push('east');
-    for (const [lg, list] of [['bl', RETRO_EAST.bl], ['bl2', RETRO_EAST.bl2]]) for (const [n, str] of list) if (!S.clubs[n]) S.clubs[n] = { league: lg, base: str, drift: 0 };
+    for (const [lg, list] of [['bl', RETRO_EAST.bl], ['bl2', RETRO_EAST.bl2], ['rl', RETRO_EAST.rl]]) for (const [n, str] of list) if (!S.clubs[n]) S.clubs[n] = { league: lg, base: str, drift: 0 };
     sendMail('Kicker', 'Deutschland ist wiedervereint! Ab dieser Saison spielen Hansa Rostock und Dynamo Dresden in der Bundesliga, Carl Zeiss Jena und der Chemnitzer FC in der 2. Liga.');
   }
   if (y >= 1992 && !S.eraDone.includes('pl')) {
@@ -234,6 +258,28 @@ function eraEvents(y) {
   }
   if (y >= 1999 && !S.eraDone.includes('cwc')) { S.eraDone.push('cwc'); sendMail('Kicker', 'Der Europapokal der Pokalsieger wird abgeschafft. Die Pokalsieger spielen ab jetzt im UEFA-Pokal.'); }
   if (y >= 2009 && !S.eraDone.includes('el')) { S.eraDone.push('el'); sendMail('Kicker', 'Aus dem UEFA-Pokal wird die Europa League.'); }
+  // Neue Vereine
+  for (const [yr, lg, n, str] of RETRO_NEWCOMERS) {
+    if (y < yr || S.clubs[n] || !leagueById(lg)) continue;
+    S.clubs[n] = { league: lg, base: str, drift: 0 };
+    sendMail('Kicker', `Neu dabei: ${n} spielt ab dieser Saison in der ${leagueById(lg).name}.`);
+  }
+  // Regeln, die sich ändern
+  const news = [
+    [1992, 'rueckpass', 'Neue Regel: Der Torwart darf einen Rückpass nicht mehr in die Hand nehmen.'],
+    [1992, 'tv', 'Privatfernsehen zeigt jetzt die Bundesliga – es fließt viel mehr Geld in den Fußball. Die Gehälter steigen.'],
+    [1994, 'dreipunkte', 'Ab jetzt gibt es für einen Sieg 3 Punkte statt 2 – erst in Italien und Frankreich, ein Jahr später auch in Deutschland und Spanien.'],
+    [1996, 'bosman', 'Das Bosman-Urteil: Spieler dürfen bei Vertragsende ablösefrei wechseln, und die Ausländer-Beschränkung fällt.'],
+    [1996, 'golden', 'Neue Regel: Golden Goal! In der Verlängerung entscheidet das erste Tor sofort das Spiel.'],
+    [1998, 'graetsche', 'Neue Regel: Die Grätsche von hinten gibt ab sofort Rot.'],
+    [2000, 'libero', 'Der Libero stirbt aus: Die Trainer spielen jetzt mit Viererkette.'],
+    [2002, 'euro', 'Der Euro ist da! D-Mark, Lire, Peseten und Francs gibt es nicht mehr.'],
+    [2004, 'goldenEnd', 'Das Golden Goal wird wieder abgeschafft. Ab jetzt gibt es wieder normale Verlängerung.'],
+    [2008, 'dritte', 'Aus der Regionalliga wird die neue 3. Liga.'],
+  ];
+  for (const [yr, id, text] of news) if (y >= yr && !S.eraDone.includes(id)) { S.eraDone.push(id); if (y <= yr + 1) sendMail('Kicker', text); }
+  // Der Libero wird Innenverteidiger
+  if (y >= 2000 && S.player.pos === 'LIB') { S.player.pos = 'IV'; sendMail('Trainer', 'Den Libero gibt es nicht mehr. Ab sofort spielst du Innenverteidiger in der Viererkette.'); toast('🔁 Du spielst jetzt Innenverteidiger'); }
 }
 
 // Pokalsieger spielen bis 1999 im Europapokal der Pokalsieger
@@ -356,3 +402,56 @@ function retroCard(v) {
   if (sp === 'icon') return card('r-neon', 'HALL OF FAME', '👑 IKONE');
   return card('r-panini', `KICK ${yy}`, 'SONDERKARTE', '', '--band:#5a6b7a');
 }
+
+// ---------- Regeln und Geld der Zeit ----------
+// 2-Punkte-Regel: Ab wann gibt es 3 Punkte für einen Sieg? (Saisonbeginn)
+const THREE_POINTS = { en: 1981, it: 1994, fr: 1994, de: 1995, es: 1995 };
+const twoPoints = L => isRetro() && S.year < (THREE_POINTS[L.country] || 1995);
+// Gehälter und Ablösen waren 1990 viel niedriger und steigen bis 2020 auf heutiges Niveau
+const retroMoneyScale = () => (isRetro() ? clamp(0.3 + (S.year - 1990) * 0.0235, 0.3, 1) : 1);
+// Ausländer-Beschränkung bis zum Bosman-Urteil
+const foreignLimit = () => isRetro() && S.year < 1996;
+const preBosman = () => isRetro() && S.year < 1996;
+// Golden Goal zwischen 1996 und 2004
+const goldenGoalYear = y => isRetro() && y >= 1996 && y <= 2004;
+// Ballon d'Or bis 1995 nur für Europäer
+const ballonEuropeOnly = () => isRetro() && S.year < 1995 && nation() && nation().conf !== 'UEFA';
+
+// Landeswährungen vor dem Euro (England bleibt beim Pfund)
+const CURRENCIES = { de: ['DM', 1.95583], it: ['Lire', 1936.27], es: ['Peseten', 166.386], fr: ['Francs', 6.55957], en: ['£', 0.68] };
+function retroMoney(mio) {
+  if (!isRetro() || !S.player) return null;
+  const c = S.clubId && S.clubs[S.clubId] ? clubLeague(S.clubId).country : nation() && nation().country;
+  const cur = CURRENCIES[c];
+  if (!cur || (c !== 'en' && S.year >= 2002)) return null;
+  const v = mio * cur[1], neg = v < 0 ? '−' : '', a = Math.abs(v);
+  if (a >= 1000) return `${neg}${fmt1(a / 1000)} Mrd. ${cur[0]}`;
+  if (a < 1) return `${neg}${Math.max(1, Math.round(a * 1000))} Tsd. ${cur[0]}`;
+  return `${neg}${a < 10 ? fmt1(a) : Math.round(a)} Mio. ${cur[0]}`;
+}
+
+// Gastgeber der Turniere (Heimvorteil)
+const HOSTS = {
+  wm: { 1994: ['USA'], 1998: ['Frankreich'], 2002: ['Japan', 'Südkorea'], 2006: ['Deutschland'], 2014: ['Brasilien'], 2018: ['Russland'] },
+  em: { 1992: ['Schweden'], 1996: ['England'], 2000: ['Belgien', 'Niederlande'], 2004: ['Portugal'], 2008: ['Österreich', 'Schweiz'], 2012: ['Polen', 'Ukraine'], 2016: ['Frankreich'], 2024: ['Deutschland'] },
+};
+const isHost = (wm, summer, name) => isRetro() && ((HOSTS[wm ? 'wm' : 'em'][summer]) || []).includes(name);
+
+// Dritte Liga: Auf- und Abstieg zwischen 2. Bundesliga und Regionalliga, Größe der 2. Liga wie damals
+function retroTiers() {
+  if (!isRetro() || !S.lastTables.rl || !S.lastTables.bl2) return;
+  const y = S.year, target = y <= 1993 ? 24 : y <= 1999 ? 20 : 18;
+  const size = clubsIn('bl2').length;
+  const downN = clamp(2 + Math.max(0, size - target), 2, 6), upN = Math.max(2, target - size + 2);
+  const down = S.lastTables.bl2.filter(n => S.clubs[n] && S.clubs[n].league === 'bl2').slice(-downN);
+  const up = S.lastTables.rl.filter(n => S.clubs[n] && S.clubs[n].league === 'rl').slice(0, Math.min(upN, downN + 2));
+  down.forEach(n => { S.clubs[n].league = 'rl'; });
+  up.forEach(n => { S.clubs[n].league = 'bl2'; });
+  // Vereine mit Geldgeber wachsen schnell
+  for (const [n, max] of Object.entries(RETRO_INVESTORS)) if (S.clubs[n]) S.clubs[n].base = Math.min(max, S.clubs[n].base + 2.5);
+}
+// Gehaltsniveau der dritten Liga
+LEAGUE_WAGE.rl = 0.25;
+// Der Libero: nur im 1990-Modus bis 2000
+POSITIONS.LIB = { name: 'Libero', group: 'def', goals: 0.07, assists: 0.08, retro: true };
+POSITION_SWITCH.LIB = ['IV', 'ZDM'];

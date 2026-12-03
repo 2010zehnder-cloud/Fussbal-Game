@@ -110,7 +110,7 @@ function familySeason(res) {
 function initTeam() {
   S.team = {
     club: S.clubId,
-    mates: Array.from({ length: 4 }, () => { const nation = nationForClub(S.clubId); return { name: nameFor(nation), nation, pos: pick(Object.keys(POSITIONS)), rel: randInt(-10, 30) }; }),
+    mates: Array.from({ length: 4 }, () => { const nation = nationForClub(S.clubId); return { name: nameFor(nation), nation, pos: pick(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro)), rel: randInt(-10, 30) }; }),
   };
 }
 function ensureTeam() {

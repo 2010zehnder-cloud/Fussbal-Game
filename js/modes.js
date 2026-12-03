@@ -453,7 +453,7 @@ function startRandomCareer() {
   if (!slot) { toast('Alle Spielstände sind belegt. Lösche zuerst einen.'); return false; }
   pendingSlot = slot;
   const nat = pick(NATIONS).name;
-  newGame(nameFor(nat), nat, pick(Object.keys(POSITIONS)), randInt(1, 99), null, 'normal');
+  newGame(nameFor(nat), nat, pick(Object.keys(POSITIONS).filter(k => !POSITIONS[k].retro)), randInt(1, 99), null, 'normal');
   applyOrigin(pick(Object.keys(ORIGINS)));
   return true;
 }
