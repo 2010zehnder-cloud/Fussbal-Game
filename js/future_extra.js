@@ -343,11 +343,12 @@ function moonOffer(offers, chosen, newOffer) {
 }
 
 // ---------- Weltraum-Champions-League: 8 Klubs, 2 Gruppen, Halbfinale und Finale ----------
-// Sie wird erst 2105 gegründet
-const SPACE_CL_YEAR = 2105;
+// Sie wird erst 2110 gegründet, zusammen mit der Mars-Liga
+const SPACE_CL_YEAR = 2110;
 const spaceCLOpen = () => isFuture() && S && S.year >= SPACE_CL_YEAR;
-// Die besten 4 vom Mond und die besten 4 vom Mars (vor 2120 die besten 8 vom Mond)
+// Die besten 4 vom Mond und die besten 4 vom Mars (falls die Mars-Liga fehlt, die besten 8 vom Mond)
 function spaceCLField(fresh = false) {
+  ensureMars();
   const top = id => { const t = (!fresh && S.lastTables && S.lastTables[id]) || clubsIn(id).sort((a, b) => clubStr(b) - clubStr(a)); return t.filter(n => S.clubs[n] && S.clubs[n].league === id); };
   return marsOpen() ? top('mond').slice(0, 4).concat(top('mars').slice(0, 4)) : top('mond').slice(0, 8);
 }
@@ -380,7 +381,7 @@ function spaceCLRun(club) {
   return { ...fin, reached: 'Finale', played: 3, matches: 5, note: note + ` · Halbfinale gegen ${semiOpp} gewonnen` };
 }
 
-// ---------- Mars-Liga (ab 2120) ----------
+// ---------- Mars-Liga (ab 2110) ----------
 const marsOpen = () => isFuture() && S && S.year >= MARS_YEAR && !!leagueById('mars');
 function ensureMars() {
   if (!isFuture() || !S || !S.player || S.year < MARS_YEAR) return;
@@ -395,7 +396,7 @@ function ensureMars() {
 function spaceCLNews() {
   if (!isFuture() || !S || !S.player || S.year < SPACE_CL_YEAR || hasFlag('spaceCLNews')) return;
   setFlag('spaceCLNews');
-  if (S.year <= SPACE_CL_YEAR + 1) sendMail('Neuro-Feed Sport', 'Neu ab dieser Saison: die Weltraum-Champions-League! Die besten Mondklubs spielen in zwei Gruppen, danach gibt es Halbfinale und Finale. Sobald es eine Mars-Liga gibt, sind auch die Marsklubs dabei. Alle vier Jahre spielt der Mond trotzdem in der Global Champions League.');
+  if (S.year <= SPACE_CL_YEAR + 1) sendMail('Neuro-Feed Sport', 'Neu ab dieser Saison: die Weltraum-Champions-League! Die besten vier Klubs vom Mond und vom Mars spielen in zwei Gruppen, danach gibt es Halbfinale und Finale. Alle vier Jahre spielt der Mond trotzdem in der Global Champions League.');
 }
 const syncEraBase = syncEra;
 syncEra = function () { syncEraBase(); ensureMars(); spaceCLNews(); };

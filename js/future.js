@@ -107,8 +107,8 @@ const FUTURE_LEAGUES = [
   },
 ];
 
-// Die Mars-Liga wird erst 2120 gegründet und kommt dann zu den Ligen dazu
-const MARS_YEAR = 2120;
+// Die Mars-Liga wird erst 2110 gegründet und kommt dann zu den Ligen dazu
+const MARS_YEAR = 2110;
 const MARS_LEAGUE = {
   id: 'mars', name: 'Mars-Liga', country: 'mars', conf: 'MARS', cup: 'Mars-Pokal', champion: 'Mars-Meister',
   cl: 2, el: 0, topScorer: 'Torschützenkönig der Mars-Liga', scorerBase: 25, top5: false,
