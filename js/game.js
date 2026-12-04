@@ -325,6 +325,8 @@ function europeFor(club) {
   const idx = table.indexOf(club);
   if (idx < 0) return null;
   const C = CLUB_COMPS[confOf(L)];
+  // Mondliga: international nur alle 4 Jahre in der Global Champions League
+  if (confOf(L) === 'LUNAR' && !isGlobalYear(S.year)) return null;
   if (idx < L.cl) return 'cl';
   // 1990-Modus: Pokalsieger spielen im Europapokal der Pokalsieger
   if (retroCupWinner(club)) return 'ecl';
@@ -742,7 +744,7 @@ function endSeason() {
     if (L.id === PROMOTION.lower && pos <= PROMOTION.count) res.lines.push('⬆️ Aufstieg in die Bundesliga!');
     if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
     if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
-    else if (pos <= L.cl) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
+    else if (pos <= L.cl && !(confOf(L) === 'LUNAR' && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
   if (cupRes) {
@@ -809,6 +811,8 @@ function endSeason() {
   const before = p.rating;
   const a = p.age;
   let g = a <= 19 ? 5 : a <= 22 ? 3.5 : a <= 25 ? 1.5 : a <= 28 ? 0.5 : a <= 30 ? -0.7 : a <= 32 ? -1.8 : a <= 34 ? -3 : -4.5;
+  // 2100-Modus: Das Serum bremst das Altern deutlich
+  if (typeof serumOn === 'function' && serumOn() && a >= 32) g = a <= 38 ? -0.8 : a <= 44 ? -1.6 : a <= 47 ? -2.4 : -3.2;
   if (g > 0) {
     g *= diff().growth;
     const play = { 'Stammspieler': 1.25, 'Rotation': 1, 'Ergänzungsspieler': 0.55, 'U19': 1 }[se.role];
@@ -823,7 +827,7 @@ function endSeason() {
   res.ratingBefore = Math.round(before);
   res.ratingAfter = Math.round(p.rating);
   p.form = Math.round(p.form * 0.4);
-  p.injuryProne = clamp(p.injuryProne + (a >= 30 ? 1.5 : -0.5) - (focus === 'athletic' ? 4 : 0), 0, 40);
+  p.injuryProne = clamp(p.injuryProne + (a >= 30 ? (typeof serumOn === 'function' && serumOn() ? 0.4 : 1.5) : -0.5) - (focus === 'athletic' ? 4 : 0), 0, 40);
 
   res.table = myTable.rows.map(r => ({ name: r.name, pts: r.pts }));
   res.scenes = se.scenes.slice();
@@ -1051,7 +1055,8 @@ function openTransfer() {
   const p = S.player, res = S.seasonEnd;
   const msgs = [];
   if (S.ban) { S.phase = 'banned'; return; }
-  if (p.age >= 41) { retire('Mit 41 Jahren ist Schluss – dein Körper macht nicht mehr mit.'); return; }
+  const maxAge = typeof maxPlayAge === 'function' ? maxPlayAge() : 41;
+  if (p.age >= maxAge) { retire(`Mit ${maxAge} Jahren ist Schluss – ${maxAge > 41 ? 'selbst das Serum hilft jetzt nicht mehr' : 'dein Körper macht nicht mehr mit'}.`); return; }
   if (S.lastDance) { S.lastDance = false; retire('Nach deinem Comeback ist endgültig Schluss – diesmal für immer.'); return; }
   if (S.loan) {
     msgs.push(`Deine Leihe ist beendet. Du kehrst zu ${S.loan.parent} zurück.`);

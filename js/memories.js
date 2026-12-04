@@ -11,7 +11,7 @@ function trophyLook(name) {
   if (/Jaschin/.test(name)) return ['🧤', 'gold'];
   if (/Spieler der Saison/.test(name)) return ['🎖️', 'silver'];
   if (/Weltmeister|Europameister|Copa-América|Afrikameister|Asienmeister|Gold-Cup|CONCACAF-Meister/.test(name)) return ['🌍', 'gold'];
-  if (/Champions|Europa|Conference|Orbit|Libertadores|CONCACAF|Klub-WM|UEFA-Pokal/.test(name)) return ['🏆', 'gold'];
+  if (/Champions|Europa|Conference|Orbit|Libertadores|CONCACAF|Klub-WM|UEFA-Pokal|Copa-Galáctica|Copa-Cóndor/.test(name)) return ['🏆', 'gold'];
   if (/Meister$/.test(name)) return ['🏆', 'silver'];
   return ['🏆', 'bronze'];
 }

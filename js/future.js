@@ -95,6 +95,16 @@ const FUTURE_LEAGUES = [
       ['Atlético Nacional', 76], ['LDU Quito', 75], ['Club Olimpia', 74], ['Universitario', 73], ['Bogotá Andes FC', 72],
     ],
   },
+  {
+    // Die Mondliga: Vereine aus den Mondstädten. Sie haben nur Liga und Pokal, spielen aber alle 4 Jahre in der Global Champions League mit
+    id: 'mond', name: 'Mondliga', country: 'moon', conf: 'LUNAR', cup: 'Mond-Pokal', champion: 'Mondliga-Meister',
+    cl: 3, el: 0, topScorer: 'Torschützenkönig der Mondliga', scorerBase: 27, top5: false,
+    clubs: [
+      ['Luna City FC', 84], ['Tranquility United', 82], ['Armstrong Athletic', 81], ['Mare Imbrium SC', 79], ['Copernicus Crater FC', 78],
+      ['Apollo Kickers', 77], ['Selene Star', 76], ['Kepler Base FC', 75], ['Dark Side Rovers', 74], ['Helium-3 Miners', 73],
+      ['Shackleton Ice FC', 71], ['Lunar Gateway', 70],
+    ],
+  },
 ];
 
 // Fusionen, neue und verschwundene Vereine (für Texte und Wappen)
@@ -107,7 +117,7 @@ const FUTURE_MERGERS = {
   'Côte d\'Azur FC': ['AS Monaco', 'OGC Nizza'], 'Paris 2100': ['Paris Saint-Germain', 'Paris FC'],
   'Rotterdam United': ['Feyenoord Rotterdam', 'Sparta Rotterdam', 'Excelsior Rotterdam'],
 };
-const FUTURE_NEW = ['Bogotá Andes FC', 'FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
+const FUTURE_NEW = ['Luna City FC', 'Tranquility United', 'Armstrong Athletic', 'Mare Imbrium SC', 'Copernicus Crater FC', 'Apollo Kickers', 'Selene Star', 'Kepler Base FC', 'Dark Side Rovers', 'Helium-3 Miners', 'Shackleton Ice FC', 'Lunar Gateway', 'Bogotá Andes FC', 'FC Lausitz Energie', 'Kiel Nordstern', 'London Thames FC', 'Cambridge Quantum', 'Canarias Atlántico', 'Sardegna Mare', 'Grand Lyon Métropole', 'Almere Futura'];
 
 // Nationalmannschaften 2100: viele Länder aus Afrika, Asien und Amerika sind stärker geworden
 const FUTURE_NATION_STR = {
@@ -131,10 +141,12 @@ function futureComps() {
   Object.assign(CLUB_COMPS.UEFA, { cl: 'Ultra Champions League', el: 'Europa Star League', ecl: 'Orbit League' });
   // Südamerikas eigene Wettbewerbe für die Superliga
   Object.assign(CLUB_COMPS.CONMEBOL, { cl: 'Copa Galáctica', el: 'Copa Cóndor', clMin: 76, elMin: 70, elMax: 82 });
+  // Die Mondliga hat keinen eigenen internationalen Wettbewerb, nur alle 4 Jahre die Global Champions League
+  CLUB_COMPS.LUNAR = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
   EXTRA_OPPONENTS.CONMEBOL = [['Cerro Porteño', 76], ['Independiente del Valle', 78], ['Bolívar', 72], ['Barcelona SC', 74], ['Sporting Cristal', 72], ['Deportivo Cali', 71]];
 }
-// Alle 4 Jahre spielen Europa und Südamerika statt ihrer Champions Leagues eine gemeinsame Global Champions League
-const GLOBAL_CONFS = ['UEFA', 'CONMEBOL'];
+// Alle 4 Jahre spielen Europa, Südamerika und der Mond statt ihrer Champions Leagues eine gemeinsame Global Champions League
+const GLOBAL_CONFS = ['UEFA', 'CONMEBOL', 'LUNAR'];
 const isGlobalYear = y => isFuture() && (y - FUTURE_YEAR) % 4 === 3;
 const globalCL = (conf, comp, y = S.year) => comp === 'cl' && GLOBAL_CONFS.includes(conf) && isGlobalYear(y);
 
@@ -158,6 +170,13 @@ const FCH_KEY = 'fussballkarriere-herausforderungen-2100';
 const FUTURE_CHALLENGES = [
   { id: 'f-global', level: 'Mittel', name: 'Herr der Welt', text: 'Gewinne die Global Champions League.', nation: 'Brasilien', pos: 'ST', club: 'Flamengo', age: 19, rating: 68, test: () => S.titles.some(t => t.startsWith('Global-Champions-League-Sieger')) },
   { id: 'f-superliga', level: 'Einfach', name: 'Die Stirn bieten', text: 'Werde mit Boca Juniors Superliga-Meister.', nation: 'Argentinien', pos: 'ZOM', club: 'Boca Juniors', age: 19, rating: 68, test: () => titleAt('Boca Juniors', 'Superliga-Meister') },
+  { id: 'f-mond', level: 'Einfach', name: 'Der Mann im Mond', text: 'Werde mit Luna City FC Mondliga-Meister.', nation: 'USA', pos: 'ST', club: 'Luna City FC', age: 19, rating: 68, test: () => titleAt('Luna City FC', 'Mondliga-Meister') },
+  { id: 'f-krater', level: 'Mittel', name: 'Kraterkönige', text: 'Gewinne mit den Helium-3 Miners den Mond-Pokal.', nation: 'Kanada', pos: 'ZOM', club: 'Helium-3 Miners', age: 19, rating: 65, test: () => titleAt('Helium-3 Miners', 'Mond-Pokal-Sieger') },
+  { id: 'f-mondwelt', level: 'Schwer', name: 'Vom Mond an die Spitze der Welt', text: 'Gewinne mit einem Verein der Mondliga die Global Champions League.', nation: 'Japan', pos: 'FL', club: 'Apollo Kickers', age: 19, rating: 66,
+    test: () => (S.titleLog || []).some(t => S.clubs[t.club] && clubLeague(t.club).id === 'mond' && /^Global-Champions-League-Sieger/.test(t.title)) },
+  { id: 'f-serum', level: 'Mittel', name: 'Ewig jung', text: 'Bestreite mit 50 Jahren noch mindestens 10 Pflichtspiele.', nation: 'Brasilien', pos: 'ZM', club: null, age: 17, rating: 58, test: () => S.history.some(h => !h.youth && h.age >= 50 && h.games >= 10) },
+  { id: 'f-dreiwelten', level: 'Mittel', name: 'Drei Welten', text: 'Spiele in einer Karriere in Europa, in der Superliga Sudamericana und in der Mondliga.', nation: 'Argentinien', pos: 'ST', club: null, age: 17, rating: 58,
+    test: () => { const c = new Set(S.history.filter(h => !h.youth && !h.banned && S.clubs[h.club]).map(h => confOf(clubLeague(h.club)))); return c.has('UEFA') && c.has('CONMEBOL') && c.has('LUNAR'); } },
   { id: 'f-rk04', level: 'Einfach', name: 'Die Rhein-Fusion', text: 'Werde mit Rhein-Köln 04 Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'Rhein-Köln 04', age: 19, rating: 68, test: () => titleAt('Rhein-Köln 04', 'Deutscher Meister') },
   { id: 'f-energie', level: 'Mittel', name: 'Volle Energie', text: 'Gewinne mit Energie Leipzig die Ultra Champions League.', nation: 'Deutschland', pos: 'ZOM', club: 'Energie Leipzig', age: 19, rating: 67, test: () => titleIn('Energie Leipzig', isCLTitle) },
   { id: 'f-lausitz', level: 'Schwer', name: 'Strom aus der Lausitz', text: 'Werde mit dem FC Lausitz Energie Deutscher Meister.', nation: 'Deutschland', pos: 'ST', club: 'FC Lausitz Energie', age: 19, rating: 65, test: () => titleAt('FC Lausitz Energie', 'Deutscher Meister') },

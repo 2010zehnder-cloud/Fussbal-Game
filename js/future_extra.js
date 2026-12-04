@@ -226,10 +226,113 @@ EVENTS.push(
   {
     id: 'fGlobalCL', title: 'Die Global Champions League', weight: () => 20,
     cond: () => isFuture() && !S.youth && isGlobalYear(S.year) && S.europe === 'cl' && !hasFlag(`global${S.year}`),
-    text: () => `In dieser Saison gibt es keine ${clubLeague(S.clubId).conf === 'CONMEBOL' ? 'Copa Galáctica' : 'Ultra Champions League'}: Die besten Klubs aus Europa und Südamerika spielen gemeinsam die Global Champions League. Die Auslosung läuft live in allen Neuro-Feeds.`,
+    text: () => {
+      const conf = clubLeague(S.clubId).conf;
+      if (conf === 'LUNAR') return 'Endlich ist es so weit: Alle vier Jahre dürfen die Mondklubs mitspielen! In der Global Champions League trefft ihr auf die besten Vereine aus Europa und Südamerika. Euer Raumschiff zur Erde ist schon gebucht.';
+      return `In dieser Saison gibt es keine ${conf === 'CONMEBOL' ? 'Copa Galáctica' : 'Ultra Champions League'}: Die besten Klubs aus Europa, Südamerika und sogar vom Mond spielen gemeinsam die Global Champions League. Die Auslosung läuft live in allen Neuro-Feeds.`;
+    },
     options: [
-      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); return `Ihr bekommt ${pick(clubLeague(S.clubId).conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
+      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); const conf = clubLeague(S.clubId).conf; return `Ihr bekommt ${pick(conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100', 'Luna City FC'] : conf === 'LUNAR' ? ['FC Bayern München', 'Real Madrid', 'Flamengo', 'Boca Juniors'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras', 'Luna City FC'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
       { label: 'Ruhig bleiben – erst kommt die Liga', run: () => { setFlag(`global${S.year}`); return 'Dein Trainer mag deine Einstellung.' + mod({ trust: 2 }); } },
     ],
   },
 );
+
+// ---------- Mondliga ----------
+const onMoon = () => isFuture() && S && S.clubId && clubLeague(S.clubId).id === 'mond';
+EVENTS.push(
+  {
+    id: 'fMondSchwerkraft', title: 'Fußball bei wenig Schwerkraft', weight: () => 3,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Auf dem Mond ist die Schwerkraft sechsmal kleiner. Ein normaler Schuss fliegt hier bis in die nächste Kuppel. Euer Trainer will, dass du dich daran gewöhnst.',
+    options: [
+      { label: 'Extra-Training mit Gewichtsweste', run: () => 'Du lernst, den Ball flach zu halten. Deine Schüsse landen jetzt wieder im Tor statt im All.' + mod({ form: 2, devBonus: 1 }) },
+      { label: 'Die Schwerkraft ausnutzen: Fallrückzieher aus 5 Metern Höhe', run: () => chance(0.5) ? 'Dein Mond-Fallrückzieher geht im ganzen Sonnensystem viral!' + mod({ goals: 1, popularity: 5 }) : 'Du schwebst zu lange in der Luft und landest auf dem Rücken. Peinlich, aber nicht schlimm.' + mod({ form: -1, popularity: 1 }) },
+    ],
+  },
+  {
+    id: 'fMondHeimweh', title: 'Heimweh nach der Erde', weight: () => 1.5,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Von deinem Fenster aus siehst du die Erde über dem Krater aufgehen. Deine Familie fehlt dir.',
+    options: [
+      { label: 'Ein Holo-Gespräch mit der Familie', run: () => 'Deine Familie winkt dir aus 384.000 km Entfernung zu. Das tut gut.' + mod({ form: 1 }) },
+      { label: 'Einen Heimflug buchen (teuer)', run: () => 'Ein Wochenende auf der Erde – danach bist du voller Energie.' + mod({ form: 3, money: -0.4 }) },
+    ],
+  },
+);
+
+// ---------- Langlebigkeits-Serum: mit 32 die Chance, bis 50 zu spielen ----------
+const serumOn = () => isFuture() && hasFlag('serum');
+const maxPlayAge = () => (serumOn() ? 51 : 41);
+EVENTS.push({
+  id: 'fSerum', title: 'Das Langlebigkeits-Serum', weight: () => 60,
+  cond: () => isFuture() && !S.youth && S.player.age >= 32 && S.player.age <= 35 && !hasFlag('serum') && !hasFlag('serumNein'),
+  text: () => 'Ein Biotech-Labor bietet dir ein neues Serum an. Es verlangsamt das Altern deiner Muskeln und Gelenke. Mit dem Serum könntest du bis 50 Profi bleiben. Es ist erlaubt, aber teuer – und niemand weiß genau, was in 20 Jahren passiert.',
+  options: [
+    { label: 'Serum nehmen', run: () => { setFlag('serum'); return 'Die Spritze piekst kurz. Schon nach ein paar Wochen fühlst du dich wie mit 26. Du kannst jetzt bis 50 spielen!' + mod({ money: -2, form: 3, popularity: 3 }); } },
+    { label: 'Ablehnen – ich altere wie ein Mensch', run: () => { setFlag('serumNein'); return 'Die Fans respektieren deine Entscheidung. Ein Fußballer, der in Würde altert.' + mod({ popularity: 4, trust: 2 }); } },
+  ],
+});
+
+// ---------- 2100-Trophäen: Hologramm (A), Chrom & Neon (B) und Kristall (C) ----------
+const F_TROPHY_STYLES = {
+  A: { name: 'Hologramm', defs: id => `<linearGradient id="m${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7df9ff" stop-opacity=".95"/><stop offset=".55" stop-color="#7a5cff" stop-opacity=".75"/><stop offset="1" stop-color="#ff4dff" stop-opacity=".85"/></linearGradient>
+     <pattern id="s${id}" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#fff" opacity=".22"/></pattern>
+     <filter id="g${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+    edge: '#c8fbff', scan: true, pad: '#7df9ff' },
+  B: { name: 'Chrom & Neon', defs: id => `<linearGradient id="m${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b9c3d1"/><stop offset=".55" stop-color="#6c7788"/><stop offset="1" stop-color="#e3e8ef"/></linearGradient>
+     <filter id="g${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+    edge: '#ff2d95', scan: false, pad: '#ff2d95' },
+  C: { name: 'Kristall', defs: id => `<linearGradient id="m${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="#bfe9ff" stop-opacity=".8"/><stop offset=".7" stop-color="#8fb8ff" stop-opacity=".75"/><stop offset="1" stop-color="#e2c8ff" stop-opacity=".9"/></linearGradient>
+     <linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".3" stop-color="#ffe14a"/><stop offset=".6" stop-color="#4dffb0"/><stop offset="1" stop-color="#6b8bff"/></linearGradient>
+     <filter id="g${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
+    edge: '#ffffff', scan: false, facet: true, pad: '#9fd8ff' },
+};
+// Form-Pfade (viewBox 64). Alle schweben über einer leuchtenden Plattform.
+const F_TROPHY_PAD = c => `<ellipse cx="32" cy="58" rx="15" ry="3.2" fill="${c}" opacity=".35"/><ellipse cx="32" cy="58" rx="9" ry="1.8" fill="${c}" opacity=".8"/><path d="M24 57 L28 51 H36 L40 57" fill="${c}" opacity=".12"/>`;
+const F_TROPHY_SHAPES = {
+  ultra: ['Ultra Champions League', m => `<path d="M19 11 C2 7 2 36 25 32 M45 11 C62 7 62 36 39 32" fill="none" stroke="${m}" stroke-width="4.5" stroke-linecap="round"/><path d="M18 7 H46 C46 25 40 36 32 38 C24 36 18 25 18 7 Z" fill="${m}"/><path d="M29 38 L30 46 H34 L35 38" fill="${m}"/><ellipse cx="32" cy="7" rx="14" ry="2.3" fill="#fff" opacity=".7"/>`],
+  global: ['Global Champions League', m => `<circle cx="32" cy="24" r="15" fill="${m}"/><path d="M17 24 H47 M32 9 C24 16 24 32 32 39 M32 9 C40 16 40 32 32 39 M19 17 C27 20 37 20 45 17 M19 31 C27 28 37 28 45 31" fill="none" stroke="#fff" stroke-width="1" opacity=".55"/><ellipse cx="32" cy="24" rx="25" ry="7" transform="rotate(-18 32 24)" fill="none" stroke="EDGE" stroke-width="2"/><path d="M29 39 L30 47 H34 L35 39" fill="${m}"/>`],
+  star: ['Europa Star League', m => `<path d="M32 4 L37.5 17 L51 18 L40.5 27 L44 40 L32 33 L20 40 L23.5 27 L13 18 L26.5 17 Z" fill="${m}"/><path d="M32 4 L32 33 M13 18 L40.5 27 M51 18 L23.5 27" stroke="#fff" stroke-width=".8" opacity=".5"/><rect x="30.5" y="37" width="3" height="10" fill="${m}"/>`],
+  orbit: ['Orbit League', m => `<circle cx="32" cy="24" r="9" fill="${m}"/><ellipse cx="32" cy="24" rx="20" ry="8" fill="none" stroke="${m}" stroke-width="3.5"/><ellipse cx="32" cy="24" rx="20" ry="8" transform="rotate(60 32 24)" fill="none" stroke="EDGE" stroke-width="1.4"/><circle cx="50" cy="20" r="2.6" fill="EDGE"/><rect x="30.5" y="33" width="3" height="14" fill="${m}"/>`],
+  galactica: ['Copa Galáctica', m => `<path d="M17 7 H47 C47 26 40 37 32 39 C24 37 17 26 17 7 Z" fill="${m}"/><path d="M32 20 C36 18 39 22 36 26 C32 31 25 27 26 21 C27 14 37 12 41 18 M32 20 C28 22 29 25 32 24" fill="none" stroke="#fff" stroke-width="1.5" opacity=".85"/><path d="M29 39 L30 47 H34 L35 39" fill="${m}"/><ellipse cx="32" cy="7" rx="15" ry="2.3" fill="#fff" opacity=".6"/>`],
+  condor: ['Copa Cóndor', m => `<path d="M24 8 H40 C40 24 37 34 32 37 C27 34 24 24 24 8 Z" fill="${m}"/><path d="M24 14 C16 9 8 12 3 9 C8 18 15 22 25 22 M40 14 C48 9 56 12 61 9 C56 18 49 22 39 22" fill="${m}"/><path d="M29 37 L30 47 H34 L35 37" fill="${m}"/>`],
+  meister: ['Meisterschaft', m => `<path d="M32 4 L51 15 V37 L32 48 L13 37 V15 Z" fill="${m}"/><path d="M32 12 L44 19 V33 L32 40 L20 33 V19 Z" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/><path d="M32 19 L38 22.5 V29.5 L32 33 L26 29.5 V22.5 Z" fill="EDGE" opacity=".8"/>`],
+  pokal: ['Nationaler Pokal', m => `<path d="M24 6 H40 V36 C40 40 24 40 24 36 Z" fill="${m}"/><rect x="24" y="17" width="16" height="3.5" fill="EDGE" opacity=".9"/><rect x="24" y="25" width="16" height="1.5" fill="EDGE" opacity=".6"/><ellipse cx="32" cy="6" rx="8" ry="2" fill="#fff" opacity=".7"/><path d="M24 12 C17 12 17 24 24 25 M40 12 C47 12 47 24 40 25" fill="none" stroke="${m}" stroke-width="2.5"/><rect x="30" y="38" width="4" height="9" fill="${m}"/>`],
+  wm: ['Weltmeister', m => `<path d="M25 47 C25 38 20 32 21 25 C22 20 27 22 32 22 C37 22 42 20 43 25 C44 32 39 38 39 47 Z" fill="${m}"/><circle cx="32" cy="14" r="10" fill="EDGE" opacity=".85"/><path d="M22 14 H42 M32 4 C27 9 27 19 32 24 M32 4 C37 9 37 19 32 24" fill="none" stroke="#fff" stroke-width="1" opacity=".7"/><path d="M27 44 C31 37 24 31 29 26 M37 44 C33 37 40 31 35 26" fill="none" stroke="#fff" stroke-width="1.2" opacity=".5"/>`],
+  ballon: ["Ballon d'Or", m => `<circle cx="32" cy="23" r="16" fill="${m}"/><path d="M32 15 L39 20 L36.5 28 H27.5 L25 20 Z" fill="#fff" opacity=".45"/><ellipse cx="32" cy="23" rx="24" ry="5" fill="none" stroke="EDGE" stroke-width="1.8"/><path d="M28 39 L30 47 H34 L36 39" fill="${m}"/>`],
+  boot: ['Torjäger', m => `<path d="M9 40 L11 22 C11 17 15 14 20 14 H28 C30 21 35 26 44 28 C52 30 57 34 57 40 V43 H9 Z" fill="${m}"/><path d="M8 43 H58 V46 H8 Z" fill="EDGE"/><path d="M12 46 L16 54 M22 46 L25 55 M36 46 L38 55 M48 46 L51 54" stroke="EDGE" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><path d="M30 22 L34 19 M33 25 L37 22" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>`],
+  mond: ['Mondliga-Meister', m => `<path d="M38 5 A19 19 0 1 0 50 36 A15 15 0 1 1 38 5 Z" fill="${m}"/><circle cx="24" cy="20" r="2.5" fill="#fff" opacity=".35"/><circle cx="20" cy="30" r="1.6" fill="#fff" opacity=".35"/><circle cx="28" cy="35" r="2" fill="#fff" opacity=".35"/><circle cx="45" cy="12" r="1.3" fill="EDGE"/><circle cx="52" cy="22" r=".9" fill="EDGE"/><rect x="30" y="41" width="4" height="6" fill="${m}"/>`],
+  mondpokal: ['Mond-Pokal', m => `<path d="M20 9 H44 C44 26 39 35 32 37 C25 35 20 26 20 9 Z" fill="${m}"/><circle cx="27" cy="18" r="2.6" fill="none" stroke="#fff" opacity=".5"/><circle cx="36" cy="24" r="3.4" fill="none" stroke="#fff" opacity=".5"/><circle cx="31" cy="30" r="1.6" fill="none" stroke="#fff" opacity=".5"/><ellipse cx="32" cy="9" rx="12" ry="2.2" fill="#fff" opacity=".6"/><path d="M20 13 C13 13 13 24 22 25 M44 13 C51 13 51 24 42 25" fill="none" stroke="${m}" stroke-width="2.5"/><path d="M29 37 L30 47 H34 L35 37" fill="${m}"/>`],
+};
+// Welcher Pokal welchen Stil bekommt: jeder Stil kommt mindestens 4-mal vor
+const F_TROPHY_STYLE_OF = { ultra: 'A', orbit: 'A', meister: 'A', boot: 'A', mondpokal: 'A', star: 'B', condor: 'B', pokal: 'B', ballon: 'B', global: 'C', galactica: 'C', wm: 'C', mond: 'C' };
+function futureTrophyShape(name) {
+  if (/^Ultra-Champions/.test(name)) return 'ultra';
+  if (/^Global-Champions/.test(name)) return 'global';
+  if (/^Europa-Star/.test(name)) return 'star';
+  if (/^Orbit/.test(name)) return 'orbit';
+  if (/^Copa-Galáctica/.test(name)) return 'galactica';
+  if (/^Copa-Cóndor/.test(name)) return 'condor';
+  if (/^Mondliga-Meister/.test(name)) return 'mond';
+  if (/^Mond-Pokal/.test(name)) return 'mondpokal';
+  if (/^(Weltmeister|Klub-WM)/.test(name)) return 'wm';
+  if (/^Ballon d'Or/.test(name)) return 'ballon';
+  if (/Schuh|Torschützenkönig|Torjäger|Pichichi|Capocannoniere|Boot/i.test(name)) return 'boot';
+  if (/Meister$/.test(name)) return 'meister';
+  if (/-Sieger$/.test(name)) return 'pokal';
+  return null;
+}
+function futureTrophySVG(shape, cls) {
+  const style = F_TROPHY_STYLE_OF[shape], st = F_TROPHY_STYLES[style], id = `ft${style}`, m = `url(#m${id})`;
+  const body = F_TROPHY_SHAPES[shape][1](m).replace(/EDGE/g, st.edge);
+  const glow = `<g filter="url(#g${id})" stroke="${st.edge}" stroke-width="${style === 'B' ? 1.1 : 0.7}" stroke-opacity="${style === 'C' ? 0.9 : 1}">${body}</g>`;
+  const scan = st.scan ? `<g opacity=".9" style="mix-blend-mode:overlay">${body.split(m).join(`url(#s${id})`)}</g>` : '';
+  const facet = st.facet ? `<path d="M47 6 L48.4 10.6 L53 12 L48.4 13.4 L47 18 L45.6 13.4 L41 12 L45.6 10.6 Z" fill="url(#r${id})"/><path d="M15 34 L15.8 36.2 L18 37 L15.8 37.8 L15 40 L14.2 37.8 L12 37 L14.2 36.2 Z" fill="#fff" opacity=".9"/>` : '';
+  return `<svg class="${cls} ft-svg" viewBox="0 0 64 64" aria-hidden="true"><defs>${st.defs(id)}</defs>${F_TROPHY_PAD(st.pad)}${glow}${scan}${facet}</svg>`;
+}
+const trophyIconBase = trophyIcon;
+trophyIcon = function (name, cls = 'ti-svg') {
+  const shape = isFuture() ? futureTrophyShape(name) : null;
+  return shape ? futureTrophySVG(shape, cls) : trophyIconBase(name, cls);
+};

@@ -1024,3 +1024,5 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .btn.now-btn .nb-txt { display: flex; flex-direction: column; gap: 3px; }
 .btn.now-btn .nb-title { font: 800 30px/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; }
 .btn.now-btn .nb-sub { font-size: 13px; font-weight: 600; opacity: .9; }
+/* 2100-Trophäen schweben vor dunklem Weltraum */
+.trophy .cup:has(.ft-svg) { background: radial-gradient(circle at 50% 35%, #2a1b5e, #07041a 70%); border-bottom-color: #3a2a6a; }

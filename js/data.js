@@ -238,7 +238,7 @@ const NATIONS = [
 
 // Gehaltsniveau pro Liga (Faktor auf das Grundgehalt)
 const LEAGUE_WAGE = {
-  sud: 1.4, pl: 1.6, laliga: 1.3, bl: 1.2, seriea: 1.1, ligue1: 1.0, sa: 2.4, tr: 0.8, mls: 0.9, port: 0.6, ered: 0.6,
+  sud: 1.4, mond: 1.8, pl: 1.6, laliga: 1.3, bl: 1.2, seriea: 1.1, ligue1: 1.0, sa: 2.4, tr: 0.8, mls: 0.9, port: 0.6, ered: 0.6,
   be: 0.5, sco: 0.45, aut: 0.45, sui: 0.5, bl2: 0.4, br: 0.5, ar: 0.3,
 };
 
