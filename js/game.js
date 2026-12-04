@@ -1363,11 +1363,9 @@ function renderStart() {
   return `
   <section class="card start-new">
     <h2>Neue Karriere</h2>
-    <div class="era-pick">
-      ${btn('<i>⚽</i><b>HEUTE</b><small>echte Vereine</small>', startModern, 'era-tile era-now')}
-      ${btn('<i>📼</i><b>1990</b><small>von damals</small>', () => { uiRetro = true; render(); }, 'era-tile era-1990')}
-      ${btn('<i>🚀</i><b>2100</b><small>die Zukunft</small>', () => { uiFuture = true; render(); }, 'era-tile era-2100')}
-    </div>
+    ${btn('<span class="nb-ball">⚽</span><span class="nb-txt"><span class="nb-title">HEUTE</span><span class="nb-sub">Echte Vereine aus ganz Europa – vom Talent zur Legende</span></span>', startModern, 'now-btn')}
+    ${btn('<span class="fb-title">🚀 2100-MODUS</span><span class="fb-sub">Fusionen, Robo-Schiri, Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</span>', () => { uiFuture = true; render(); }, 'future-btn')}
+    ${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}
     ${startMsg ? `<p class="note">${esc(startMsg)}</p>` : ''}
   </section>
   ${renderSlots()}
