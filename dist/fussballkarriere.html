@@ -11322,6 +11322,68 @@ EVENTS.push(
   },
 );
 
+// Weitere Mond-Ereignisse
+EVENTS.push(
+  {
+    id: 'fMondSturm', title: 'Sonnensturm!', weight: () => 2,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Alarm in der ganzen Mondstadt: Ein Sonnensturm rast auf den Mond zu. Das Spiel wird abgesagt, alle müssen für drei Tage in den Strahlenschutz-Bunker.',
+    options: [
+      { label: 'Im Bunker mit der Mannschaft trainieren', run: () => 'Ihr baut aus Matratzen ein Mini-Tor und spielt Kopfballturniere. Die Mannschaft wächst zusammen.' + mod({ trust: 3, form: 1 }) },
+      { label: 'Die Zeit für Taktik-Videos nutzen', run: () => 'Du schaust dir jedes Spiel eures nächsten Gegners an. Danach kennst du jeden Trick.' + mod({ devBonus: 1 }) },
+      { label: 'Drei Tage durchschlafen', run: () => 'Du bist ausgeruht wie nie – aber der Trainer findet das nicht lustig.' + mod({ form: 2, trust: -2 }) },
+    ],
+  },
+  {
+    id: 'fMondSauerstoff', title: 'Sauerstoff-Alarm im Stadion', weight: () => 1.5,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Mitten im Spiel leuchten rote Lampen: Die Sauerstoff-Anlage unter der Stadionkuppel hat einen Fehler. Die Zuschauer werden unruhig.',
+    options: [
+      { label: 'Die Fans per Stadionmikro beruhigen', run: () => 'Du sprichst ruhig zu den Fans, bis die Technik den Fehler behoben hat. Alle feiern dich als Held.' + mod({ popularity: 6, trust: 2 }) },
+      { label: 'Sofort in die Kabine laufen', run: () => 'Nach zehn Minuten ist alles wieder in Ordnung. Ein paar Fans haben gefilmt, wie du wegrennst …' + mod({ popularity: -3 }) },
+      { label: 'Einfach weiterspielen', run: () => chance(0.5) ? 'Während alle anderen nervös sind, schießt du seelenruhig ein Tor!' + mod({ goals: 1, popularity: 2 }) : 'Der Schiri unterbricht trotzdem. Du hast umsonst weitergerannt.' + mod({ form: -1 }) },
+    ],
+  },
+  {
+    id: 'fMondTouristen', title: 'Weltraum-Touristen', weight: () => 1.5,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Ein Raumschiff voller Touristen von der Erde landet. Sie wollen unbedingt ein Foto mit dem bekanntesten Fußballer des Mondes.',
+    options: [
+      { label: 'Eine Autogrammstunde geben', run: () => 'Zwei Stunden Selfies und Autogramme. Die Touristen erzählen auf der Erde von dir.' + mod({ popularity: 5, form: -1 }) },
+      { label: 'Eine bezahlte Mond-Führung anbieten', run: () => 'Du zeigst ihnen den Krater hinter dem Stadion. Das bringt richtig Credits.' + mod({ money: 0.5, popularity: 2 }) },
+      { label: 'Keine Zeit – Training!', run: () => 'Du trainierst lieber. Der Trainer ist zufrieden.' + mod({ trust: 2 }) },
+    ],
+  },
+  {
+    id: 'fMondNacht', title: 'Die lange Mondnacht', weight: () => 1.5,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Auf dem Mond dauert eine Nacht 14 Erdtage. Es ist eiskalt und dunkel, nur das Stadion leuchtet. Viele Spieler werden müde und schlecht gelaunt.',
+    options: [
+      { label: 'Mit der Tageslicht-Lampe trainieren', run: () => 'Das künstliche Sonnenlicht hält dich wach und fit.' + mod({ form: 2 }) },
+      { label: 'Einen Teamabend mit Erd-Filmen organisieren', run: () => 'Die ganze Mannschaft kommt. Ihr lacht, esst Popcorn und vergesst die Dunkelheit.' + mod({ trust: 3, popularity: 1 }) },
+    ],
+  },
+  {
+    id: 'fMondMeteorit', title: 'Einschlag!', weight: () => 1,
+    cond: () => onMoon() && !S.youth,
+    text: () => 'Ein winziger Meteorit trifft die Stadionkuppel. Es gibt einen lauten Knall, aber die Kuppel hält. Das Spiel wird unterbrochen.',
+    options: [
+      { label: 'Den Meteoriten-Splitter als Glücksbringer mitnehmen', run: () => 'Der Splitter liegt jetzt in deinem Spind. Seitdem triffst du irgendwie öfter.' + mod({ form: 2, goals: 1 }) },
+      { label: 'Den Splitter versteigern', run: () => 'Ein Sammler von der Erde zahlt eine Menge für den „Meteoriten aus dem Stadion“.' + mod({ money: 1 }) },
+      { label: 'Den Technikern bei der Reparatur helfen', run: () => chance(0.7) ? 'Du hältst die Leiter, die Techniker flicken die Kuppel. Die Fans sehen dich in der Live-Übertragung.' + mod({ popularity: 4, trust: 2 }) : 'Du rutschst von der Leiter und verstauchst dir den Knöchel.' + mod({ injuredGames: 3, popularity: 2 }) },
+    ],
+  },
+  {
+    id: 'fMondWeitschuss', title: 'Der weiteste Schuss des Sonnensystems', weight: () => 1.2,
+    cond: () => onMoon() && !S.youth && !hasFlag('mondWeitschuss'),
+    text: () => 'Ein Neuro-Feed-Sender will einen Rekord: den weitesten Schuss, der je in einem Stadion ein Tor getroffen hat. Bei der niedrigen Schwerkraft könnte das 200 Meter weit gehen.',
+    options: [
+      { label: 'Aus dem eigenen Strafraum aufs andere Tor', run: () => { setFlag('mondWeitschuss'); return chance(0.35) ? 'Der Ball fliegt und fliegt … und landet im Netz! WELTREKORD – oder besser: SONNENSYSTEM-REKORD!' + mod({ popularity: 10, goals: 1 }) : 'Der Ball fliegt über die Kuppel-Wand hinaus und kommt nie wieder. Das Video ist trotzdem lustig.' + mod({ popularity: 3 }); } },
+      { label: 'Nein danke, ich mache keine Show', run: () => { setFlag('mondWeitschuss'); return 'Der Sender fragt deinen Mitspieler. Er schafft es nicht.' + mod({ trust: 1 }); } },
+    ],
+  },
+);
+
 // Mondvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Mond-Zulage
 function moonOffer(offers, chosen, newOffer) {
   if (!isFuture() || S.youth || onMoon() || S.player.age < 19 || !chance(0.7)) return;
