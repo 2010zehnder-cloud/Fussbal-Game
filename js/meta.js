@@ -74,8 +74,8 @@ function renderSlots(era = null) {
 const DIFFICULTY = {
   easy: { name: 'Einfach', desc: 'Mehr Talent, weniger Verletzungen.', rating: 3, potential: 3, injury: 5, growth: 1.15 },
   normal: { name: 'Normal', desc: 'Das ausgewogene Spiel.', rating: 0, potential: 0, injury: 8, growth: 1 },
-  legend: { name: 'Legende', desc: 'Weniger Talent, mehr Verletzungen, strengere Kontrollen.', rating: -2, potential: -3, injury: 12, growth: 0.9 },
-  world: { name: 'Weltklasse', desc: "Für Profis: langsameres Wachstum, wählerische Topklubs, ein hart umkämpfter Ballon d'Or.", rating: -3, potential: -5, injury: 13, growth: 0.82, ballon: 3, transfer: 3 },
+  legend: { name: 'Legende', desc: 'Weniger Talent, mehr Verletzungen, stärkere Gegner und Titel, die man sich hart erkämpfen muss.', rating: -3, potential: -4, injury: 12, growth: 0.86, ballon: 1.5, transfer: 1.5, team: -0.06, star: 0.75, ko: 2 },
+  world: { name: 'Weltklasse', desc: "Für Profis: langsameres Wachstum, wählerische Topklubs, ein hart umkämpfter Ballon d'Or.", rating: -3, potential: -5, injury: 13, growth: 0.82, ballon: 3, transfer: 3, team: -0.08, star: 0.65, ko: 3 },
 };
 const diff = () => {
   const d = DIFFICULTY[(S && S.diff) || 'normal'];

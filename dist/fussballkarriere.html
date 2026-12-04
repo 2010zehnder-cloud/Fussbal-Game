@@ -2901,6 +2901,8 @@ function simLeague(id, bonusClub, bonus, starBonus = 0) {
 }
 
 function knockout(ownStr, rounds, pool, k = 5, firstEasy = false) {
+  // Höhere Schwierigkeit: Gegner in K.-o.-Spielen sind gefühlt stärker
+  ownStr -= diff().ko || 0;
   const sorted = pool.slice().sort((a, b) => b.str - a.str);
   for (let i = 0; i < rounds.length; i++) {
     const topN = Math.max(2, Math.ceil(sorted.length * (1 - i / rounds.length)));
@@ -2922,11 +2924,12 @@ function endSeason() {
   const share = ROLE_SHARE[se.role];
   const roleF = se.role === 'Stammspieler' ? 1 : se.role === 'Rotation' ? 0.5 : 0.1;
   const bonus = youth ? 0 : p.form * 0.012 * roleF;
-  const starBonus = youth ? 0 : starGap(p.rating, str) * 0.025 * roleF;
+  const gap = starGap(p.rating, str);
+  const starBonus = youth ? 0 : gap * 0.025 * roleF * (gap > 0 ? diff().star || 1 : 1);
 
   // Alle Ligen simulieren
   const tables = {};
-  const teamBonus = bonus + (youth ? 0 : FLOWS[se.flow || 'normal'].bonus + (se.flowBonus || 0));
+  const teamBonus = bonus + (youth ? 0 : FLOWS[se.flow || 'normal'].bonus + (se.flowBonus || 0) + (diff().team || 0));
   for (const lg of LEAGUES) tables[lg.id] = simLeague(lg.id, own, teamBonus, starBonus);
   const myTable = tables[L.id];
   applyDrama(myTable.rows);
@@ -6167,8 +6170,8 @@ function renderSlots(era = null) {
 const DIFFICULTY = {
   easy: { name: 'Einfach', desc: 'Mehr Talent, weniger Verletzungen.', rating: 3, potential: 3, injury: 5, growth: 1.15 },
   normal: { name: 'Normal', desc: 'Das ausgewogene Spiel.', rating: 0, potential: 0, injury: 8, growth: 1 },
-  legend: { name: 'Legende', desc: 'Weniger Talent, mehr Verletzungen, strengere Kontrollen.', rating: -2, potential: -3, injury: 12, growth: 0.9 },
-  world: { name: 'Weltklasse', desc: "Für Profis: langsameres Wachstum, wählerische Topklubs, ein hart umkämpfter Ballon d'Or.", rating: -3, potential: -5, injury: 13, growth: 0.82, ballon: 3, transfer: 3 },
+  legend: { name: 'Legende', desc: 'Weniger Talent, mehr Verletzungen, stärkere Gegner und Titel, die man sich hart erkämpfen muss.', rating: -3, potential: -4, injury: 12, growth: 0.86, ballon: 1.5, transfer: 1.5, team: -0.06, star: 0.75, ko: 2 },
+  world: { name: 'Weltklasse', desc: "Für Profis: langsameres Wachstum, wählerische Topklubs, ein hart umkämpfter Ballon d'Or.", rating: -3, potential: -5, injury: 13, growth: 0.82, ballon: 3, transfer: 3, team: -0.08, star: 0.65, ko: 3 },
 };
 const diff = () => {
   const d = DIFFICULTY[(S && S.diff) || 'normal'];

@@ -659,6 +659,8 @@ function simLeague(id, bonusClub, bonus, starBonus = 0) {
 }
 
 function knockout(ownStr, rounds, pool, k = 5, firstEasy = false) {
+  // Höhere Schwierigkeit: Gegner in K.-o.-Spielen sind gefühlt stärker
+  ownStr -= diff().ko || 0;
   const sorted = pool.slice().sort((a, b) => b.str - a.str);
   for (let i = 0; i < rounds.length; i++) {
     const topN = Math.max(2, Math.ceil(sorted.length * (1 - i / rounds.length)));
@@ -680,11 +682,12 @@ function endSeason() {
   const share = ROLE_SHARE[se.role];
   const roleF = se.role === 'Stammspieler' ? 1 : se.role === 'Rotation' ? 0.5 : 0.1;
   const bonus = youth ? 0 : p.form * 0.012 * roleF;
-  const starBonus = youth ? 0 : starGap(p.rating, str) * 0.025 * roleF;
+  const gap = starGap(p.rating, str);
+  const starBonus = youth ? 0 : gap * 0.025 * roleF * (gap > 0 ? diff().star || 1 : 1);
 
   // Alle Ligen simulieren
   const tables = {};
-  const teamBonus = bonus + (youth ? 0 : FLOWS[se.flow || 'normal'].bonus + (se.flowBonus || 0));
+  const teamBonus = bonus + (youth ? 0 : FLOWS[se.flow || 'normal'].bonus + (se.flowBonus || 0) + (diff().team || 0));
   for (const lg of LEAGUES) tables[lg.id] = simLeague(lg.id, own, teamBonus, starBonus);
   const myTable = tables[L.id];
   applyDrama(myTable.rows);
