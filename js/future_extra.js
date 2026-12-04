@@ -264,15 +264,24 @@ EVENTS.push(
 // ---------- Langlebigkeits-Serum: mit 32 die Chance, bis 50 zu spielen ----------
 const serumOn = () => isFuture() && hasFlag('serum');
 const maxPlayAge = () => (serumOn() ? 51 : 41);
-EVENTS.push({
-  id: 'fSerum', title: 'Das Langlebigkeits-Serum', weight: () => 60,
-  cond: () => isFuture() && !S.youth && S.player.age >= 32 && S.player.age <= 35 && !hasFlag('serum') && !hasFlag('serumNein'),
-  text: () => 'Ein Biotech-Labor bietet dir ein neues Serum an. Es verlangsamt das Altern deiner Muskeln und Gelenke. Mit dem Serum könntest du bis 50 Profi bleiben. Es ist erlaubt, aber teuer – und niemand weiß genau, was in 20 Jahren passiert.',
-  options: [
-    { label: 'Serum nehmen', run: () => { setFlag('serum'); return 'Die Spritze piekst kurz. Schon nach ein paar Wochen fühlst du dich wie mit 26. Du kannst jetzt bis 50 spielen!' + mod({ money: -2, form: 3, popularity: 3 }); } },
-    { label: 'Ablehnen – ich altere wie ein Mensch', run: () => { setFlag('serumNein'); return 'Die Fans respektieren deine Entscheidung. Ein Fußballer, der in Würde altert.' + mod({ popularity: 4, trust: 2 }); } },
-  ],
-});
+// Das Angebot kommt als eigene Karte vor der Saison, damit „Automatisch spielen“ nicht für dich entscheidet
+const serumOffer = () => isFuture() && S && S.player && !S.youth && S.player.age >= 32 && S.player.age <= 35 && !hasFlag('serum') && !hasFlag('serumAbgelehnt');
+let serumMsg = '';
+function renderSerumCard() {
+  if (serumMsg) { const m = serumMsg; serumMsg = ''; return `<section class="card future-serum"><h2>💉 Langlebigkeits-Serum</h2>${m}</section>`; }
+  if (!serumOffer()) return '';
+  return `<section class="card future-serum">
+    <h2>💉 Das Langlebigkeits-Serum</h2>
+    <p>Ein Biotech-Labor bietet dir ein neues Serum an. Es verlangsamt das Altern deiner Muskeln und Gelenke. Mit dem Serum kannst du <b>bis 50 Profi bleiben</b>. Es ist erlaubt, kostet aber 2 Mio. Credits – und niemand weiß genau, was in 20 Jahren passiert.</p>
+    <div class="choices">
+      ${btn('Serum nehmen<small>Bis 50 spielen, Stärke sinkt viel langsamer</small>', () => { setFlag('serum'); serumMsg = '<p>Die Spritze piekst kurz. Schon nach ein paar Wochen fühlst du dich wie mit 26. Du kannst jetzt bis 50 spielen!</p>' + mod({ money: -2, form: 3, popularity: 3 }); render(true); }, 'primary')}
+      ${btn('Ablehnen<small>Ich altere wie ein Mensch</small>', () => { setFlag('serumAbgelehnt'); serumMsg = '<p>Die Fans respektieren deine Entscheidung. Ein Fußballer, der in Würde altert.</p>' + mod({ popularity: 4, trust: 2 }); render(true); })}
+    </div>
+    <p class="muted small">Du kannst dich bis zu deinem 35. Geburtstag entscheiden.</p>
+  </section>`;
+}
+const renderPreseasonBase = renderPreseason;
+renderPreseason = function () { return renderSerumCard() + renderPreseasonBase(); };
 
 // ---------- 2100-Trophäen: Hologramm (A), Chrom & Neon (B) und Kristall (C) ----------
 const F_TROPHY_STYLES = {
