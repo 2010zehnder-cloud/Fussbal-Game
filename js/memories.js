@@ -95,8 +95,8 @@ function trophyType(name) {
   if (/der Pokalsieger/.test(name)) return 'cwc';
   if (/UEFA-Pokal/.test(name)) return 'europa';
   if (/Copa-América|Afrikameister|Asienmeister|Gold-Cup|Libertadores|CONCACAF|Copa-Cóndor|Copa Continental/.test(name)) return 'euro-gold';
-  if (/Champions|Copa-Galáctica/.test(name)) return 'bigears';
-  if (/Conference|Orbit/.test(name)) return 'conference';
+  if (/Champions|Copa-Galáctica/.test(name) && !/^Weltraum/.test(name)) return 'bigears';
+  if (/Conference|Orbit|Weltraum-Champions/.test(name)) return 'conference';
   if (/Europa/.test(name)) return 'europa';
   if (/^(Deutscher|Zweitliga)-? ?Meister$/.test(name)) return 'shale';
   if (/Meister$/.test(name)) return 'goblet-silver';

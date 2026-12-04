@@ -116,6 +116,7 @@ function futureCard(v) {
   if (sp === 'cup' && v.league === 'sud') return card('f-chip', 'COPA CONTINENTAL', 'POKALSIEGER', '🏆', '--a:#ffd200;--g:rgba(57,255,136,.14)');
   if (sp === 'rttf') return card('f-crystal', isGlobalYear(y - 1) ? 'GLOBAL CL' : S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA GALÁCTICA' : 'ULTRA CL', `SIEGER ${y - 1}`, '🏆', '--a:#0a1a6b;--b:#1f4fd1;--c:#7df9ff');
   if (sp === 'rttf-el') return card('f-glitch', S && S.clubId && clubLeague(S.clubId).id === 'sud' ? 'COPA CÓNDOR' : 'EUROPA STAR', 'SIEGER', '⭐', '--a:#ff8a00;--b:#ffd200');
+  if (sp === 'rttf-ecl' && won('Weltraum-Champions-League-Sieger')) return card('f-orbit', 'WELTRAUM CL', 'SIEGER', '🪐', '--a:#ff7043;--b:#3a0b4a');
   if (sp === 'rttf-ecl') return card('f-orbit', 'ORBIT LEAGUE', 'SIEGER', '🛸', '--a:#39ff88;--b:#0b4a3a');
   if (sp === 'rttf-afc') return card('f-orbit', 'ASIEN-CUP', 'SIEGER', '🏆', '--a:#e3a21a;--b:#3a0d4a');
   if (sp === 'wm') return card('f-orbit', `WELT-CUP ${y}`, 'WELTMEISTER', '🌍', '--a:#ffd200;--b:#0a3a8a');
@@ -341,6 +342,41 @@ function moonOffer(offers, chosen, newOffer) {
   if (marsOpen() && !onMars() && chance(0.55)) spaceOffer('mars', offers, chosen, newOffer, 1.5, '🔴 Mars-Zulage: 50 % mehr Gehalt');
 }
 
+// ---------- Weltraum-Champions-League: 8 Klubs, 2 Gruppen, Halbfinale und Finale ----------
+// Die besten 4 vom Mond und die besten 4 vom Mars (vor 2120 die besten 8 vom Mond)
+function spaceCLField(fresh = false) {
+  const top = id => { const t = (!fresh && S.lastTables && S.lastTables[id]) || clubsIn(id).sort((a, b) => clubStr(b) - clubStr(a)); return t.filter(n => S.clubs[n] && S.clubs[n].league === id); };
+  return marsOpen() ? top('mond').slice(0, 4).concat(top('mars').slice(0, 4)) : top('mond').slice(0, 8);
+}
+function spaceCLRun(club) {
+  const bonus = S.season.role === 'Stammspieler' ? koStar(S.player.rating, clubStr(club)) : 0;
+  const strOf = n => (n === club ? clubStr(club) + bonus - (diff().ko || 0) : clubStr(n));
+  let field = spaceCLField();
+  if (!field.includes(club)) field = field.slice(0, 7).concat(club);
+  const others = shuffle(field.filter(n => n !== club));
+  const groups = [[club, ...others.slice(0, 3)], others.slice(3, 7)];
+  // Jeder gegen jeden in der Gruppe
+  const tables = groups.map(g => {
+    const pts = Object.fromEntries(g.map(n => [n, 0]));
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+      const a = g[i], b = g[j], pa = sigmoid((strOf(a) - strOf(b)) / 5);
+      if (chance(0.24)) { pts[a]++; pts[b]++; } else if (chance(pa)) pts[a] += 3; else pts[b] += 3;
+    }
+    return g.slice().sort((a, b) => pts[b] - pts[a] || strOf(b) - strOf(a)).map(n => ({ n, p: pts[n] }));
+  });
+  const note = `🪐 Weltraum-CL, Gruppe A: ${tables[0].map((r, i) => `${i + 1}. ${r.n} (${r.p})`).join(', ')}`;
+  const pos = tables[0].findIndex(r => r.n === club);
+  if (pos > 1) return { won: false, reached: 'Gruppenphase', played: 1, matches: 3, note };
+  // Halbfinale: Gruppensieger gegen Zweiten der anderen Gruppe
+  const semiOpp = tables[1][pos === 0 ? 1 : 0].n;
+  const otherSemi = [tables[0][pos === 0 ? 1 : 0].n, tables[1][pos === 0 ? 0 : 1].n];
+  const sf = knockout(strOf(club) + (diff().ko || 0), ['Halbfinale'], [{ name: semiOpp, str: clubStr(semiOpp) }], 4.5);
+  if (!sf.won) return { won: false, reached: 'Halbfinale', lostTo: semiOpp, played: 2, matches: 4, note };
+  const finOpp = chance(sigmoid((clubStr(otherSemi[0]) - clubStr(otherSemi[1])) / 4.5)) ? otherSemi[0] : otherSemi[1];
+  const fin = knockout(strOf(club) + (diff().ko || 0), ['Finale'], [{ name: finOpp, str: clubStr(finOpp) }], 4.5);
+  return { ...fin, reached: 'Finale', played: 3, matches: 5, note: note + ` · Halbfinale gegen ${semiOpp} gewonnen` };
+}
+
 // ---------- Mars-Liga (ab 2120) ----------
 const marsOpen = () => isFuture() && S && S.year >= MARS_YEAR && !!leagueById('mars');
 function ensureMars() {
@@ -488,12 +524,14 @@ const F_TROPHY_SHAPES = {
   mond: ['Mondliga-Meister', m => `<path d="M38 5 A19 19 0 1 0 50 36 A15 15 0 1 1 38 5 Z" fill="${m}"/><circle cx="24" cy="20" r="2.5" fill="#fff" opacity=".35"/><circle cx="20" cy="30" r="1.6" fill="#fff" opacity=".35"/><circle cx="28" cy="35" r="2" fill="#fff" opacity=".35"/><circle cx="45" cy="12" r="1.3" fill="EDGE"/><circle cx="52" cy="22" r=".9" fill="EDGE"/><rect x="30" y="41" width="4" height="6" fill="${m}"/>`],
   mondpokal: ['Mond-Pokal', m => `<path d="M20 9 H44 C44 26 39 35 32 37 C25 35 20 26 20 9 Z" fill="${m}"/><circle cx="27" cy="18" r="2.6" fill="none" stroke="#fff" opacity=".5"/><circle cx="36" cy="24" r="3.4" fill="none" stroke="#fff" opacity=".5"/><circle cx="31" cy="30" r="1.6" fill="none" stroke="#fff" opacity=".5"/><ellipse cx="32" cy="9" rx="12" ry="2.2" fill="#fff" opacity=".6"/><path d="M20 13 C13 13 13 24 22 25 M44 13 C51 13 51 24 42 25" fill="none" stroke="${m}" stroke-width="2.5"/><path d="M29 37 L30 47 H34 L35 37" fill="${m}"/>`],
 };
+F_TROPHY_SHAPES.spacecl = ['Weltraum-Champions-League', m => `<path d="M21 20 H43 C43 33 38 40 32 41 C26 40 21 33 21 20 Z" fill="${m}"/><path d="M21 24 C14 24 14 33 22 34 M43 24 C50 24 50 33 42 34" fill="none" stroke="${m}" stroke-width="2.5"/><circle cx="32" cy="11" r="7" fill="${m}"/><ellipse cx="32" cy="11" rx="13" ry="3.5" transform="rotate(-15 32 11)" fill="none" stroke="EDGE" stroke-width="1.8"/><circle cx="46" cy="4" r="1.6" fill="EDGE"/><path d="M29 41 L30 47 H34 L35 41" fill="${m}"/>`];
 // Welcher Pokal welchen Stil bekommt: jeder Stil kommt mindestens 4-mal vor
-const F_TROPHY_STYLE_OF = { ultra: 'A', orbit: 'A', meister: 'A', boot: 'A', mondpokal: 'A', star: 'B', condor: 'B', pokal: 'B', ballon: 'B', global: 'C', galactica: 'C', wm: 'C', mond: 'C' };
+const F_TROPHY_STYLE_OF = { spacecl: 'B', ultra: 'A', orbit: 'A', meister: 'A', boot: 'A', mondpokal: 'A', star: 'B', condor: 'B', pokal: 'B', ballon: 'B', global: 'C', galactica: 'C', wm: 'C', mond: 'C' };
 function futureTrophyShape(name) {
   if (/^Ultra-Champions/.test(name)) return 'ultra';
   if (/^Global-Champions/.test(name)) return 'global';
   if (/^Europa-Star/.test(name)) return 'star';
+  if (/^Weltraum-Champions/.test(name)) return 'spacecl';
   if (/^Orbit/.test(name)) return 'orbit';
   if (/^Copa-Galáctica/.test(name)) return 'galactica';
   if (/^Copa-Cóndor/.test(name)) return 'condor';

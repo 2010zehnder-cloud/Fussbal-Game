@@ -153,8 +153,9 @@ function futureComps() {
   // Südamerikas eigene Wettbewerbe für die Superliga
   Object.assign(CLUB_COMPS.CONMEBOL, { cl: 'Copa Galáctica', el: 'Copa Cóndor', clMin: 76, elMin: 70, elMax: 82 });
   // Die Mondliga hat keinen eigenen internationalen Wettbewerb, nur alle 4 Jahre die Global Champions League
-  CLUB_COMPS.LUNAR = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
-  CLUB_COMPS.MARS = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
+  // Mond und Mars: alle 4 Jahre Global Champions League, sonst die kleine Weltraum-Champions-League (zählt wie die Orbit League)
+  CLUB_COMPS.LUNAR = { cl: 'Global Champions League', el: null, ecl: 'Weltraum-Champions-League', clMin: 76, elMin: 0, elMax: 0, eclMin: 0, eclMax: 99 };
+  CLUB_COMPS.MARS = { cl: 'Global Champions League', el: null, ecl: 'Weltraum-Champions-League', clMin: 76, elMin: 0, elMax: 0, eclMin: 0, eclMax: 99 };
   EXTRA_OPPONENTS.CONMEBOL = [['Cerro Porteño', 76], ['Independiente del Valle', 78], ['Bolívar', 72], ['Barcelona SC', 74], ['Sporting Cristal', 72], ['Deportivo Cali', 71]];
 }
 // Alle 4 Jahre spielen Europa, Südamerika und der Mond statt ihrer Champions Leagues eine gemeinsame Global Champions League

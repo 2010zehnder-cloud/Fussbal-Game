@@ -326,7 +326,8 @@ function europeFor(club) {
   if (idx < 0) return null;
   const C = CLUB_COMPS[confOf(L)];
   // Mondliga: international nur alle 4 Jahre in der Global Champions League
-  if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year)) return null;
+  // Mond und Mars: Global Champions League alle 4 Jahre, sonst die Weltraum-Champions-League
+  if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L))) return isGlobalYear(S.year) ? (idx < L.cl ? 'cl' : null) : (spaceCLField().includes(club) ? 'ecl' : null);
   if (idx < L.cl) return 'cl';
   // 1990-Modus: Pokalsieger spielen im Europapokal der Pokalsieger
   if (retroCupWinner(club)) return 'ecl';
@@ -707,7 +708,7 @@ function endSeason() {
   let euroRes = null, euroGames = 0;
   if (!youth && S.europe) {
     euroRes = europeRun(own, S.europe);
-    const matches = 8 + (euroRes.played - 1) * 2 - (euroRes.reached === 'Finale' ? 1 : 0);
+    const matches = euroRes.matches ?? 8 + (euroRes.played - 1) * 2 - (euroRes.reached === 'Finale' ? 1 : 0);
     euroGames = Math.round(matches * (se.role === 'Stammspieler' ? 0.85 : se.role === 'Rotation' ? 0.55 : 0.2));
   }
   const games = leagueGames + cupGames + euroGames;
@@ -745,6 +746,7 @@ function endSeason() {
     if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
     if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
     else if (pos <= L.cl && !(typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
+    else if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1) && spaceCLField(true).includes(own)) res.lines.push('Qualifiziert für: Weltraum-Champions-League.');
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
   if (cupRes) {
@@ -754,6 +756,7 @@ function endSeason() {
   }
   if (euroRes) {
     const name = euroName();
+    if (euroRes.note) res.lines.push(euroRes.note);
     if (euroRes.won) { res.titles.push(compTitle(name)); res.lines.push(`🏆 ${compTitle(name)}! Finale gegen ${euroRes.beat} gewonnen.`); }
     else if (euroRes.pending) res.lines.push(`🏟️ ${name}: Ihr steht im Finale gegen ${euroRes.lostTo}! Das Finale spielst du live.`);
     else res.lines.push(`${name}: Aus in der Runde „${euroRes.reached}“${euroRes.lostTo ? ` gegen ${euroRes.lostTo}` : ''}.`);
@@ -931,6 +934,7 @@ function euroPool(club, comp) {
 }
 
 function europeRun(club, comp) {
+  if (comp === 'ecl' && typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(clubLeague(club)))) return spaceCLRun(club);
   const pool = euroPool(club, comp);
   const avg = pool.reduce((s, x) => s + x.str, 0) / Math.max(1, pool.length);
   const bonus = S.season.role === 'Stammspieler' ? koStar(S.player.rating, clubStr(club)) : 0;
