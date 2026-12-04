@@ -1284,10 +1284,11 @@ function retire(reason) {
 function render(keepScroll = false) {
   handlers = [];
   syncEra();
+  if (S) { uiPage = null; startMsg = ''; }
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
-  else if (!S) html = uiRetro ? renderRetroHome() : uiFuture ? renderFutureHome() : renderStart();
+  else if (!S) html = uiRetro ? renderRetroHome() : uiFuture ? renderFutureHome() : uiPage ? renderStartPage(uiPage) : renderStart();
   else if (S.phase === 'create') html = renderCreate();
   else if (S.phase === 'academy') html = renderAcademy();
   else if (['coachOffers', 'coach', 'coachEnd'].includes(S.phase)) html = renderCoach();
@@ -1320,20 +1321,71 @@ function render(keepScroll = false) {
   updateHumpty();
 }
 
+// Hauptmenü: Zeitalter, Spielstände und Kacheln, die eigene Seiten öffnen
+let uiPage = null;
+let startMsg = '';
+function startModern() {
+  migrateRetroSlots();
+  for (let n = 1; n <= SLOT_COUNT; n++) {
+    if (!readSlot(n)) { pendingSlot = n; startMsg = ''; S = { phase: 'create' }; render(); return; }
+  }
+  startMsg = 'Alle Spielstände sind belegt. Tippe bei einem Spielstand auf „Neu“, um ihn zu ersetzen.';
+  render(true);
+}
+const openDetails = html => html.replace(/<details(?![^>]*open)/g, '<details open');
+function startTiles() {
+  const doneCh = doneChallenges().length;
+  const hof = recoverHallOfFame().filter(e => !e.era).length;
+  const rec = loadRecords(null); seedRecordsFromHof(rec, null);
+  const recN = RECORDS.filter(([k]) => rec[k]).length;
+  checkCollection();
+  const col = loadCollection().goals.length;
+  const ach = unlockedAchievements().length;
+  const chip = prestigeOn() ? (prestigeChip() || '').replace(/<[^>]+>/g, '').trim() : '';
+  const t = [
+    ['daily', '🎯', 'Tages-Challenge', 'heute neu'],
+    ['challenges', '🏅', 'Heraus&shy;forderungen', `${doneCh}/${CHALLENGES.length}`],
+    ['random', '🎲', 'Zufalls-Karriere', 'sofort los'],
+    ['hof', '🏛️', 'Ruhmeshalle', hof ? `${hof}` : 'leer'],
+    ['records', '📖', 'Rekorde', recN ? `${recN}` : 'leer'],
+    ['collection', '🎴', 'Sammlung', `${col}/${COLLECTION_GOALS.length}`],
+    ['achievements', '🏆', 'Erfolge', `${ach}/${ACHIEVEMENTS.length}`],
+  ];
+  if (prestigeOn()) t.push(['prestige', '💎', 'Prestige', chip || 'keine Stufe']);
+  if (rulesOn()) t.push(['rules', '🃏', 'Verrückte Regeln', `${masteredRules().length}/${CRAZY_RULES.length}`]);
+  t.push(['help', '❓', 'Hilfe', 'So geht’s']);
+  return t.map(([id, icon, name, sub]) => btn(`<i>${icon}</i><b>${name}</b><em>${esc(sub)}</em>`, () => {
+    if (id === 'random') { if (startRandomCareer()) render(); return; }
+    uiPage = id; render();
+  }, 'tile')).join('');
+}
 function renderStart() {
   return `
-  <section class="hero">
-    <div class="ball">⚽</div>
-    <h1>Fußballkarriere</h1>
-    <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
+  <section class="card start-new">
+    <h2>Neue Karriere</h2>
+    <div class="era-pick">
+      ${btn('<i>⚽</i><b>HEUTE</b><small>echte Vereine</small>', startModern, 'era-tile era-now')}
+      ${btn('<i>📼</i><b>1990</b><small>von damals</small>', () => { uiRetro = true; render(); }, 'era-tile era-1990')}
+      ${btn('<i>🚀</i><b>2100</b><small>die Zukunft</small>', () => { uiFuture = true; render(); }, 'era-tile era-2100')}
+    </div>
+    ${startMsg ? `<p class="note">${esc(startMsg)}</p>` : ''}
   </section>
   ${renderSlots()}
-  <section class="card">${btn('<span class="fb-title">🚀 2100-MODUS</span><span class="fb-sub">Fusionen, Robo-Schiri, Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</span>', () => { uiFuture = true; render(); }, 'future-btn')}</section>
-  <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
-  ${renderPrestige()}
-  <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
-  ${renderDailyCard()}
-  ${renderChallenges()}
+  <section class="card"><div class="tiles">${startTiles()}</div></section>`;
+}
+function renderStartPage(id) {
+  const back = `<section class="card"><div class="actions">${btn('← Zurück zum Hauptmenü', () => { uiPage = null; render(); })}</div></section>`;
+  const empty = (h, t) => `<section class="card"><h2>${h}</h2><p class="muted">${t}</p></section>`;
+  let body = '';
+  if (id === 'daily') body = renderDailyCard();
+  else if (id === 'challenges') body = renderChallenges();
+  else if (id === 'hof') body = renderHallOfFame() || empty('🏛️ Ruhmeshalle', 'Noch keine beendete Karriere. Wenn du eine Karriere beendest, landet dein Spieler hier.');
+  else if (id === 'records') body = renderRecords() || empty('📖 Rekordbuch', 'Noch keine Rekorde. Beende eine Karriere, um die ersten Rekorde aufzustellen.');
+  else if (id === 'collection') body = renderCollection();
+  else if (id === 'achievements') body = renderAchievements();
+  else if (id === 'prestige') body = renderPrestige();
+  else if (id === 'rules') body = renderRules();
+  else if (id === 'help') body = `
   <section class="card howto">
     <h2>So funktioniert's</h2>
     <ol class="steps">
@@ -1342,12 +1394,8 @@ function renderStart() {
       <li><b>Karriere machen</b><span>Wechsle zu großen Vereinen, gewinne Titel, verdiene Geld und lebe dein Leben.</span></li>
     </ol>
     <div class="actions">${btn('Ausführliche Hilfe', () => { uiHelp = true; render(); })}</div>
-  </section>
-  ${renderHallOfFame()}
-  ${renderRecords()}
-  ${renderCollection()}
-  ${renderRules()}
-  ${renderAchievements()}`;
+  </section>`;
+  return openDetails(body) + back;
 }
 
 function renderCreate() {

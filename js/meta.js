@@ -54,12 +54,12 @@ function renderSlots(era = null) {
       info = `<strong>${esc(d.player.name)}</strong><small>${d.player.age} Jahre · ${esc(what)} · Stärke ${Math.round(d.peak || d.player.rating)}${d.gen > 1 ? ` · Gen. ${d.gen}` : ''}${d.era ? ' · 📼 1990' : ''}</small>`;
     }
     const confirm = slotConfirm === n;
-    rows.push(`<div class="slot">
+    rows.push(`<div class="slot${d ? ' full' : ''}">
       <div class="slotnum">${n}</div>
       <div class="offer-info">${info}</div>
       <div class="shopbtns">
         ${d && d.player && d.phase !== 'create' ? btn('Weiter', () => { S = d; S.slot = n; render(); }, 'primary small') : ''}
-        ${btn(d ? 'Neu' : 'Neue Karriere', () => {
+        ${btn(d ? 'Neu' : 'Starten', () => {
           if (d && !confirm) { slotConfirm = n; render(true); return; }
           slotConfirm = null; clearSlot(n, era); pendingSlot = n; S = era ? { phase: 'create', era } : { phase: 'create' }; render();
         }, confirm ? 'small danger' : d ? 'small' : 'primary small')}

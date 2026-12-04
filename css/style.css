@@ -357,7 +357,7 @@ details.more { margin-top: 14px; border-top: 1px solid var(--line); padding-top:
 .rehabbar span { width: 32px; height: 32px; border-radius: 50%; background: var(--line); display: flex; align-items: center; justify-content: center; font-weight: 800; }
 .rehabbar span.done { background: var(--accent-dark); color: var(--on-accent); }
 .rehabbar span.now { box-shadow: 0 0 0 3px var(--accent); }
-@media (max-width: 420px) { .slot { grid-template-columns: 30px 1fr; } .slot .shopbtns { grid-column: 1 / -1; justify-content: flex-end; } .top > span:first-child { font-size: 15px; } .helpbtn { padding: 6px 10px; } .hl { display: none; } .hbtns { gap: 4px; } }
+@media (max-width: 420px) { .slot.full { grid-template-columns: 30px 1fr; } .slot.full .shopbtns { grid-column: 1 / -1; justify-content: flex-end; } .top > span:first-child { font-size: 15px; } .helpbtn { padding: 6px 10px; } .hl { display: none; } .hbtns { gap: 4px; } }
 
 /* Live-Finale, Schlagzeile, Rückblick */
 .card.final { border-color: var(--gold); }
@@ -1007,3 +1007,22 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
   background: radial-gradient(circle at 30% 38%, #2fa8ff 0 17%, transparent 18%), radial-gradient(circle at 70% 58%, #ffd200 0 17%, transparent 18%), #05030f; }
 .f-planets::after { content: ""; position: absolute; left: -8px; right: -8px; top: 34px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); transform: rotate(-20deg); pointer-events: none; }
 .f-planets b { text-shadow: 0 0 8px #000, 0 0 3px #000; }
+
+/* ---------- Hauptmenü: Zeitalter und Kacheln ---------- */
+.era-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn.era-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 104px; padding: 10px 4px; border-radius: 14px; color: #fff; border: 2px solid transparent; }
+.btn.era-tile i { font-style: normal; font-size: 30px; line-height: 1.1; }
+.btn.era-tile b { font-size: 17px; letter-spacing: .04em; }
+.btn.era-tile small { font-size: 11px; opacity: .85; font-weight: 600; color: inherit; }
+.btn.era-now { background: linear-gradient(160deg, #1f9d58, #0b5a2e); border-color: #3ddc84; }
+.btn.era-1990 { background: #1b2a6b; border-color: #ffd200; color: #ffe14a; }
+.btn.era-1990 b { font-family: 'VT323', monospace; font-size: 26px; letter-spacing: 0; }
+.btn.era-2100 { background: linear-gradient(160deg, #1a0b3a, #05030f); border-color: #a66bff; color: #5ff; }
+.btn.era-2100 b { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 15px; }
+.btn.era-tile:hover { filter: brightness(1.12); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn.tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); min-height: 92px; justify-content: center; }
+.btn.tile i { font-style: normal; font-size: 24px; line-height: 1.2; }
+.btn.tile b { font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.btn.tile em { font-style: normal; font-size: 11px; color: var(--accent); font-weight: 700; }
+.btn.tile:hover { border-color: var(--accent); }

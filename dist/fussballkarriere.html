@@ -362,7 +362,7 @@ details.more { margin-top: 14px; border-top: 1px solid var(--line); padding-top:
 .rehabbar span { width: 32px; height: 32px; border-radius: 50%; background: var(--line); display: flex; align-items: center; justify-content: center; font-weight: 800; }
 .rehabbar span.done { background: var(--accent-dark); color: var(--on-accent); }
 .rehabbar span.now { box-shadow: 0 0 0 3px var(--accent); }
-@media (max-width: 420px) { .slot { grid-template-columns: 30px 1fr; } .slot .shopbtns { grid-column: 1 / -1; justify-content: flex-end; } .top > span:first-child { font-size: 15px; } .helpbtn { padding: 6px 10px; } .hl { display: none; } .hbtns { gap: 4px; } }
+@media (max-width: 420px) { .slot.full { grid-template-columns: 30px 1fr; } .slot.full .shopbtns { grid-column: 1 / -1; justify-content: flex-end; } .top > span:first-child { font-size: 15px; } .helpbtn { padding: 6px 10px; } .hl { display: none; } .hbtns { gap: 4px; } }
 
 /* Live-Finale, Schlagzeile, Rückblick */
 .card.final { border-color: var(--gold); }
@@ -1012,6 +1012,25 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
   background: radial-gradient(circle at 30% 38%, #2fa8ff 0 17%, transparent 18%), radial-gradient(circle at 70% 58%, #ffd200 0 17%, transparent 18%), #05030f; }
 .f-planets::after { content: ""; position: absolute; left: -8px; right: -8px; top: 34px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); transform: rotate(-20deg); pointer-events: none; }
 .f-planets b { text-shadow: 0 0 8px #000, 0 0 3px #000; }
+
+/* ---------- Hauptmenü: Zeitalter und Kacheln ---------- */
+.era-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn.era-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 104px; padding: 10px 4px; border-radius: 14px; color: #fff; border: 2px solid transparent; }
+.btn.era-tile i { font-style: normal; font-size: 30px; line-height: 1.1; }
+.btn.era-tile b { font-size: 17px; letter-spacing: .04em; }
+.btn.era-tile small { font-size: 11px; opacity: .85; font-weight: 600; color: inherit; }
+.btn.era-now { background: linear-gradient(160deg, #1f9d58, #0b5a2e); border-color: #3ddc84; }
+.btn.era-1990 { background: #1b2a6b; border-color: #ffd200; color: #ffe14a; }
+.btn.era-1990 b { font-family: 'VT323', monospace; font-size: 26px; letter-spacing: 0; }
+.btn.era-2100 { background: linear-gradient(160deg, #1a0b3a, #05030f); border-color: #a66bff; color: #5ff; }
+.btn.era-2100 b { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 15px; }
+.btn.era-tile:hover { filter: brightness(1.12); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn.tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); min-height: 92px; justify-content: center; }
+.btn.tile i { font-style: normal; font-size: 24px; line-height: 1.2; }
+.btn.tile b { font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.btn.tile em { font-style: normal; font-size: 11px; color: var(--accent); font-weight: 700; }
+.btn.tile:hover { border-color: var(--accent); }
 
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
@@ -3509,10 +3528,11 @@ function retire(reason) {
 function render(keepScroll = false) {
   handlers = [];
   syncEra();
+  if (S) { uiPage = null; startMsg = ''; }
   const root = app();
   let html = '';
   if (uiHelp) html = renderHelp();
-  else if (!S) html = uiRetro ? renderRetroHome() : uiFuture ? renderFutureHome() : renderStart();
+  else if (!S) html = uiRetro ? renderRetroHome() : uiFuture ? renderFutureHome() : uiPage ? renderStartPage(uiPage) : renderStart();
   else if (S.phase === 'create') html = renderCreate();
   else if (S.phase === 'academy') html = renderAcademy();
   else if (['coachOffers', 'coach', 'coachEnd'].includes(S.phase)) html = renderCoach();
@@ -3545,20 +3565,71 @@ function render(keepScroll = false) {
   updateHumpty();
 }
 
+// Hauptmenü: Zeitalter, Spielstände und Kacheln, die eigene Seiten öffnen
+let uiPage = null;
+let startMsg = '';
+function startModern() {
+  migrateRetroSlots();
+  for (let n = 1; n <= SLOT_COUNT; n++) {
+    if (!readSlot(n)) { pendingSlot = n; startMsg = ''; S = { phase: 'create' }; render(); return; }
+  }
+  startMsg = 'Alle Spielstände sind belegt. Tippe bei einem Spielstand auf „Neu“, um ihn zu ersetzen.';
+  render(true);
+}
+const openDetails = html => html.replace(/<details(?![^>]*open)/g, '<details open');
+function startTiles() {
+  const doneCh = doneChallenges().length;
+  const hof = recoverHallOfFame().filter(e => !e.era).length;
+  const rec = loadRecords(null); seedRecordsFromHof(rec, null);
+  const recN = RECORDS.filter(([k]) => rec[k]).length;
+  checkCollection();
+  const col = loadCollection().goals.length;
+  const ach = unlockedAchievements().length;
+  const chip = prestigeOn() ? (prestigeChip() || '').replace(/<[^>]+>/g, '').trim() : '';
+  const t = [
+    ['daily', '🎯', 'Tages-Challenge', 'heute neu'],
+    ['challenges', '🏅', 'Heraus&shy;forderungen', `${doneCh}/${CHALLENGES.length}`],
+    ['random', '🎲', 'Zufalls-Karriere', 'sofort los'],
+    ['hof', '🏛️', 'Ruhmeshalle', hof ? `${hof}` : 'leer'],
+    ['records', '📖', 'Rekorde', recN ? `${recN}` : 'leer'],
+    ['collection', '🎴', 'Sammlung', `${col}/${COLLECTION_GOALS.length}`],
+    ['achievements', '🏆', 'Erfolge', `${ach}/${ACHIEVEMENTS.length}`],
+  ];
+  if (prestigeOn()) t.push(['prestige', '💎', 'Prestige', chip || 'keine Stufe']);
+  if (rulesOn()) t.push(['rules', '🃏', 'Verrückte Regeln', `${masteredRules().length}/${CRAZY_RULES.length}`]);
+  t.push(['help', '❓', 'Hilfe', 'So geht’s']);
+  return t.map(([id, icon, name, sub]) => btn(`<i>${icon}</i><b>${name}</b><em>${esc(sub)}</em>`, () => {
+    if (id === 'random') { if (startRandomCareer()) render(); return; }
+    uiPage = id; render();
+  }, 'tile')).join('');
+}
 function renderStart() {
   return `
-  <section class="hero">
-    <div class="ball">⚽</div>
-    <h1>Fußballkarriere</h1>
-    <p class="lead">Vom Nachwuchstalent zur Legende. Triff Entscheidungen, spiele Schlüsselszenen und gewinne Titel mit echten Vereinen aus ganz Europa.</p>
+  <section class="card start-new">
+    <h2>Neue Karriere</h2>
+    <div class="era-pick">
+      ${btn('<i>⚽</i><b>HEUTE</b><small>echte Vereine</small>', startModern, 'era-tile era-now')}
+      ${btn('<i>📼</i><b>1990</b><small>von damals</small>', () => { uiRetro = true; render(); }, 'era-tile era-1990')}
+      ${btn('<i>🚀</i><b>2100</b><small>die Zukunft</small>', () => { uiFuture = true; render(); }, 'era-tile era-2100')}
+    </div>
+    ${startMsg ? `<p class="note">${esc(startMsg)}</p>` : ''}
   </section>
   ${renderSlots()}
-  <section class="card">${btn('<span class="fb-title">🚀 2100-MODUS</span><span class="fb-sub">Fusionen, Robo-Schiri, Hologramm-Fans – mit eigener Ruhmeshalle, Herausforderungen und Rekordbuch</span>', () => { uiFuture = true; render(); }, 'future-btn')}</section>
-  <section class="card">${btn('<span class="tt-row"><span>P190</span><span>SPORT</span><span>15.06.90</span></span><span class="tt-bar">⚽ 1990-MODUS</span><span class="tt-c">Ligen, Vereine und Turniere</span><span class="tt-g">von damals ........ 190 ▶</span>', () => { uiRetro = true; render(); }, 'retro-btn')}</section>
-  ${renderPrestige()}
-  <section class="card"><div class="actions">${btn('🎲 Zufallskarriere starten<small>Land, Position und Startszenario per Zufall</small>', () => { if (startRandomCareer()) render(); }, 'primary')}</div></section>
-  ${renderDailyCard()}
-  ${renderChallenges()}
+  <section class="card"><div class="tiles">${startTiles()}</div></section>`;
+}
+function renderStartPage(id) {
+  const back = `<section class="card"><div class="actions">${btn('← Zurück zum Hauptmenü', () => { uiPage = null; render(); })}</div></section>`;
+  const empty = (h, t) => `<section class="card"><h2>${h}</h2><p class="muted">${t}</p></section>`;
+  let body = '';
+  if (id === 'daily') body = renderDailyCard();
+  else if (id === 'challenges') body = renderChallenges();
+  else if (id === 'hof') body = renderHallOfFame() || empty('🏛️ Ruhmeshalle', 'Noch keine beendete Karriere. Wenn du eine Karriere beendest, landet dein Spieler hier.');
+  else if (id === 'records') body = renderRecords() || empty('📖 Rekordbuch', 'Noch keine Rekorde. Beende eine Karriere, um die ersten Rekorde aufzustellen.');
+  else if (id === 'collection') body = renderCollection();
+  else if (id === 'achievements') body = renderAchievements();
+  else if (id === 'prestige') body = renderPrestige();
+  else if (id === 'rules') body = renderRules();
+  else if (id === 'help') body = `
   <section class="card howto">
     <h2>So funktioniert's</h2>
     <ol class="steps">
@@ -3567,12 +3638,8 @@ function renderStart() {
       <li><b>Karriere machen</b><span>Wechsle zu großen Vereinen, gewinne Titel, verdiene Geld und lebe dein Leben.</span></li>
     </ol>
     <div class="actions">${btn('Ausführliche Hilfe', () => { uiHelp = true; render(); })}</div>
-  </section>
-  ${renderHallOfFame()}
-  ${renderRecords()}
-  ${renderCollection()}
-  ${renderRules()}
-  ${renderAchievements()}`;
+  </section>`;
+  return openDetails(body) + back;
 }
 
 function renderCreate() {
@@ -6084,12 +6151,12 @@ function renderSlots(era = null) {
       info = `<strong>${esc(d.player.name)}</strong><small>${d.player.age} Jahre · ${esc(what)} · Stärke ${Math.round(d.peak || d.player.rating)}${d.gen > 1 ? ` · Gen. ${d.gen}` : ''}${d.era ? ' · 📼 1990' : ''}</small>`;
     }
     const confirm = slotConfirm === n;
-    rows.push(`<div class="slot">
+    rows.push(`<div class="slot${d ? ' full' : ''}">
       <div class="slotnum">${n}</div>
       <div class="offer-info">${info}</div>
       <div class="shopbtns">
         ${d && d.player && d.phase !== 'create' ? btn('Weiter', () => { S = d; S.slot = n; render(); }, 'primary small') : ''}
-        ${btn(d ? 'Neu' : 'Neue Karriere', () => {
+        ${btn(d ? 'Neu' : 'Starten', () => {
           if (d && !confirm) { slotConfirm = n; render(true); return; }
           slotConfirm = null; clearSlot(n, era); pendingSlot = n; S = era ? { phase: 'create', era } : { phase: 'create' }; render();
         }, confirm ? 'small danger' : d ? 'small' : 'primary small')}
