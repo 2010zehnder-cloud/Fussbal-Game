@@ -343,6 +343,9 @@ function moonOffer(offers, chosen, newOffer) {
 }
 
 // ---------- Weltraum-Champions-League: 8 Klubs, 2 Gruppen, Halbfinale und Finale ----------
+// Sie wird erst 2105 gegründet
+const SPACE_CL_YEAR = 2105;
+const spaceCLOpen = () => isFuture() && S && S.year >= SPACE_CL_YEAR;
 // Die besten 4 vom Mond und die besten 4 vom Mars (vor 2120 die besten 8 vom Mond)
 function spaceCLField(fresh = false) {
   const top = id => { const t = (!fresh && S.lastTables && S.lastTables[id]) || clubsIn(id).sort((a, b) => clubStr(b) - clubStr(a)); return t.filter(n => S.clubs[n] && S.clubs[n].league === id); };
@@ -388,8 +391,14 @@ function ensureMars() {
     toast('🔴 Die Mars-Liga ist gegründet!');
   }
 }
+// Nachricht, wenn die Weltraum-Champions-League startet
+function spaceCLNews() {
+  if (!isFuture() || !S || !S.player || S.year < SPACE_CL_YEAR || hasFlag('spaceCLNews')) return;
+  setFlag('spaceCLNews');
+  if (S.year <= SPACE_CL_YEAR + 1) sendMail('Neuro-Feed Sport', 'Neu ab dieser Saison: die Weltraum-Champions-League! Die besten Mondklubs spielen in zwei Gruppen, danach gibt es Halbfinale und Finale. Sobald es eine Mars-Liga gibt, sind auch die Marsklubs dabei. Alle vier Jahre spielt der Mond trotzdem in der Global Champions League.');
+}
 const syncEraBase = syncEra;
-syncEra = function () { syncEraBase(); ensureMars(); };
+syncEra = function () { syncEraBase(); ensureMars(); spaceCLNews(); };
 
 EVENTS.push(
   {

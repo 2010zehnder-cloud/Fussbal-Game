@@ -327,7 +327,7 @@ function europeFor(club) {
   const C = CLUB_COMPS[confOf(L)];
   // Mondliga: international nur alle 4 Jahre in der Global Champions League
   // Mond und Mars: Global Champions League alle 4 Jahre, sonst die Weltraum-Champions-League
-  if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L))) return isGlobalYear(S.year) ? (idx < L.cl ? 'cl' : null) : (spaceCLField().includes(club) ? 'ecl' : null);
+  if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L))) return isGlobalYear(S.year) ? (idx < L.cl ? 'cl' : null) : (spaceCLOpen() && spaceCLField().includes(club) ? 'ecl' : null);
   if (idx < L.cl) return 'cl';
   // 1990-Modus: Pokalsieger spielen im Europapokal der Pokalsieger
   if (retroCupWinner(club)) return 'ecl';
@@ -746,7 +746,7 @@ function endSeason() {
     if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
     if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
     else if (pos <= L.cl && !(typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
-    else if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1) && spaceCLField(true).includes(own)) res.lines.push('Qualifiziert für: Weltraum-Champions-League.');
+    else if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1) && S.year + 1 >= SPACE_CL_YEAR && spaceCLField(true).includes(own)) res.lines.push('Qualifiziert für: Weltraum-Champions-League.');
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
   if (cupRes) {
