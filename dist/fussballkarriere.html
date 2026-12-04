@@ -11329,9 +11329,9 @@ function renderSerumCard() {
   if (!serumOffer()) return '';
   return `<section class="card future-serum">
     <h2>💉 Das Langlebigkeits-Serum</h2>
-    <p>Ein Biotech-Labor bietet dir ein neues Serum an. Es verlangsamt das Altern deiner Muskeln und Gelenke. Mit dem Serum kannst du <b>bis 50 Profi bleiben</b>. Es ist erlaubt, kostet aber 2 Mio. Credits – und niemand weiß genau, was in 20 Jahren passiert.</p>
+    <p>Ein Biotech-Labor bietet dir ein neues Serum an. Es verlangsamt das Altern deiner Muskeln und Gelenke. Mit dem Serum kannst du <b>bis 50 Profi bleiben</b>. Es ist erlaubt, kostet aber 12 Mio. Credits – und niemand weiß genau, was in 20 Jahren passiert.</p>
     <div class="choices">
-      ${btn('Serum nehmen<small>Bis 50 spielen, Stärke sinkt viel langsamer</small>', () => { setFlag('serum'); serumMsg = '<p>Die Spritze piekst kurz. Schon nach ein paar Wochen fühlst du dich wie mit 26. Du kannst jetzt bis 50 spielen!</p>' + mod({ money: -2, form: 3, popularity: 3 }); render(true); }, 'primary')}
+      ${btn('Serum nehmen<small>Bis 50 spielen, Stärke sinkt viel langsamer</small>', () => { setFlag('serum'); serumMsg = '<p>Die Spritze piekst kurz. Schon nach ein paar Wochen fühlst du dich wie mit 26. Du kannst jetzt bis 50 spielen!</p>' + mod({ money: -12, form: 3, popularity: 3 }); render(true); }, 'primary')}
       ${btn('Ablehnen<small>Ich altere wie ein Mensch</small>', () => { setFlag('serumAbgelehnt'); serumMsg = '<p>Die Fans respektieren deine Entscheidung. Ein Fußballer, der in Würde altert.</p>' + mod({ popularity: 4, trust: 2 }); render(true); })}
     </div>
     <p class="muted small">Du kannst dich bis zu deinem 35. Geburtstag entscheiden.</p>
