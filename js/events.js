@@ -505,6 +505,43 @@ const EVENTS = [
     ],
   },
   {
+    id: 'rivalInjury', title: 'Dein Rivale ist verletzt', weight: () => 0.8,
+    cond: () => !S.youth && rivalActive() && S.rival.age >= 23 && !hasFlag('rivalInjury'),
+    text: () => `Schock: ${S.rival.name} hat sich das Kreuzband gerissen und fällt monatelang aus. Die Reporter fragen dich, was du dazu sagst.`,
+    options: [
+      { label: 'Ihn im Krankenhaus besuchen', run: () => { setFlag('rivalInjury'); S.rival.rating -= 3; S.rival.rel = (S.rival.rel || 0) + 35; return `${S.rival.name} kann es kaum glauben, dass du kommst. Ihr redet zwei Stunden – zum ersten Mal ohne Streit.` + mod({ popularity: 5 }); } },
+      { label: 'Gute Besserung wünschen', run: () => { setFlag('rivalInjury'); S.rival.rating -= 3; S.rival.rel = (S.rival.rel || 0) + 10; return 'Eine kurze Nachricht. Er antwortet mit einem Daumen.' + mod({ popularity: 1 }); } },
+      { label: 'Sich heimlich freuen', run: () => { setFlag('rivalInjury'); S.rival.rating -= 3; S.rival.rel = (S.rival.rel || 0) - 15; return 'Du sagst nichts – aber eine Kamera erwischt dein Grinsen. Das Video verbreitet sich.' + mod({ popularity: -4, form: 1 }); } },
+    ],
+  },
+  {
+    id: 'rivalTeammate', title: 'Dein Rivale wird dein Mitspieler', weight: () => 0.7,
+    cond: () => !S.youth && !S.loan && rivalActive() && S.rival.club !== S.clubId && S.rival.age <= 33 && Math.abs(S.rival.rating - clubStr(S.clubId)) <= 7 && !hasFlag('rivalMate'),
+    text: () => `Unglaublich: Dein Verein will ausgerechnet ${S.rival.name} verpflichten! Der Trainer fragt dich vorher, was du davon hältst.`,
+    options: [
+      { label: '„Holt ihn! Zusammen gewinnen wir alles.“', run: () => { setFlag('rivalMate'); S.rival.club = S.clubId; S.rival.rel = (S.rival.rel || 0) + 30; return `${S.rival.name} unterschreibt. Am ersten Trainingstag gebt ihr euch die Hand – die Fans können es kaum fassen.` + mod({ trust: 3, popularity: 4 }); } },
+      { label: '„Er oder ich!“', run: () => { setFlag('rivalMate'); S.rival.rel = (S.rival.rel || 0) - 20; return 'Der Verein verzichtet auf den Transfer. Die Rivalität ist heißer denn je.' + mod({ trust: -2, form: 2 }); } },
+    ],
+  },
+  {
+    id: 'rivalNation', title: 'Zusammen im Nationalteam', weight: () => 1,
+    cond: () => !S.youth && rivalActive() && S.rival.nation === S.player.nation && S.player.caps > 0 && !hasFlag(`rivalNat${S.year}`),
+    text: () => `Länderspiel: Ausgerechnet du und ${S.rival.name} steht zusammen in der Startelf. In der 80. Minute läufst du allein aufs Tor zu – und ${S.rival.name.split(' ')[0]} ist rechts völlig frei.`,
+    options: [
+      { label: 'Zu deinem Rivalen passen', run: () => { setFlag(`rivalNat${S.year}`); S.rival.rel = (S.rival.rel || 0) + 20; return `${S.rival.name.split(' ')[0]} schiebt ein und rennt jubelnd zu dir. Das Foto von euch beiden geht um die Welt.` + mod({ trust: 3, popularity: 4 }); } },
+      { label: 'Selbst schießen', run: () => { setFlag(`rivalNat${S.year}`); S.rival.rel = (S.rival.rel || 0) - 5; return chance(0.55) ? 'Tor! Du jubelst – dein Rivale schaut weg.' + mod({ popularity: 3, form: 1 }) : `Gehalten! ${S.rival.name.split(' ')[0]} schüttelt den Kopf.` + mod({ popularity: -2 }); } },
+    ],
+  },
+  {
+    id: 'rivalCharity', title: 'Ein Benefizspiel für Kinder', weight: () => 0.8,
+    cond: () => !S.youth && rivalActive() && S.player.popularity >= 50 && !hasFlag('rivalCharity'),
+    text: () => `Ein Kinderkrankenhaus organisiert ein Benefizspiel: Team ${S.player.name.split(' ')[0]} gegen Team ${S.rival.name.split(' ')[0]}. Alle Einnahmen gehen an die Kinder.`,
+    options: [
+      { label: 'Mitmachen und gewinnen wollen', run: () => { setFlag('rivalCharity'); const win = chance(0.5); if (win) S.rival.wins++; else S.rival.losses++; return (win ? 'Dein Team gewinnt 5:4!' : 'Knapp verloren, 4:5.') + ' Die Kinder jubeln trotzdem – und ihr beide spendet zusätzlich.' + mod({ popularity: 6, money: -0.05 }); } },
+      { label: 'Vorschlagen, gemischte Teams zu machen', run: () => { setFlag('rivalCharity'); S.rival.rel = (S.rival.rel || 0) + 25; return `Du und ${S.rival.name.split(' ')[0]} spielt im selben Team. Plötzlich versteht ihr euch richtig gut.` + mod({ popularity: 5 }); } },
+    ],
+  },
+  {
     id: 'parentsMoney', title: 'Deine Eltern fragen nach Geld',
     cond: () => family().parents.some(x => x.alive && x.role !== 'Elternteil') && S.money >= 0.1,
     text: () => `Deine Eltern wollen ihr Haus renovieren und fragen, ob du mit ${money(stake())} helfen kannst.`,

@@ -24,7 +24,13 @@ function rivalSeason(res) {
   const r = S.rival;
   if (!r || r.retired) return;
   const a = r.age;
+  // 2100-Modus: Nimmst du das Serum, versucht es dein Rivale vielleicht auch
+  if (typeof serumOn === 'function' && serumOn() && r.serum === undefined) {
+    r.serum = chance(0.5);
+    if (r.serum) res.lines.push(`💉 Dein Rivale ${r.name} nimmt auch das Langlebigkeits-Serum. Das Duell geht weiter – vielleicht bis 50!`);
+  }
   let g = a <= 19 ? 5 : a <= 22 ? 3.5 : a <= 25 ? 1.5 : a <= 28 ? 0.5 : a <= 30 ? -0.7 : a <= 32 ? -1.8 : -3.5;
+  if (r.serum && a >= 32) g = a <= 38 ? -0.8 : a <= 44 ? -1.6 : -2.8;
   if (g > 0 && r.rating >= r.potential) g *= 0.15;
   r.rating = clamp(r.rating + g + rand(-1.2, 1.5), 40, 99);
   const str = clubStr(r.club);
@@ -41,7 +47,7 @@ function rivalSeason(res) {
     const cands = Object.keys(S.clubs).filter(n => n !== r.club && n !== S.clubId && Math.abs(clubStr(n) - r.rating) <= 4);
     if (cands.length) { r.club = pick(cands); res.lines.push(`🆚 ${r.name} wechselt zu ${r.club}.`); }
   }
-  if ((r.age >= 35 && chance(0.4)) || r.age >= 38) { r.retired = true; res.lines.push(`👋 Dein ewiger Rivale ${r.name} beendet die Karriere.`); }
+  if (r.serum ? (r.age >= 46 && chance(0.4)) || r.age >= 50 : (r.age >= 35 && chance(0.4)) || r.age >= 38) { r.retired = true; res.lines.push(`👋 Dein ewiger Rivale ${r.name} beendet die Karriere.`); }
 }
 
 // Wertung des Rivalen für den Ballon d'Or
@@ -195,4 +201,29 @@ function pBtn(k, label, sub, fn) {
   const used = actUsed(k);
   return btn(`${label}<small>${used ? 'diese Saison schon gemacht' : sub}</small>`,
     used ? () => {} : () => { useAct(k); S.peopleMsg = fn(); S.lifeMsg = null; render(true); }, used ? 'small disabled' : 'small');
+}
+
+// ---------- Rivale fürs Leben: Vergleich auf einen Blick ----------
+function rivalRelLabel(v = 0) { return v <= -30 ? ['😠', 'Erzfeinde'] : v < 10 ? ['⚔️', 'Rivalen'] : v < 40 ? ['🤝', 'Respekt'] : ['🫂', 'Freunde']; }
+function renderRivalCard() {
+  const r = S.rival;
+  if (!r || S.youth && !r.games) return '';
+  const me = { rating: Math.round(S.player.rating), goals: totals().goals, titles: S.titles.length, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length, duels: r.wins };
+  const him = { rating: Math.round(r.rating), goals: r.goals, titles: r.titles, ballon: r.ballon, duels: r.losses };
+  const rows = [['Stärke', 'rating'], ['Tore', 'goals'], ['Titel', 'titles'], ["Ballon d'Or", 'ballon'], ['Duelle gewonnen', 'duels']];
+  let lead = 0;
+  const html = rows.map(([label, k]) => {
+    const a = me[k], b = him[k], pa = a + b ? Math.round(a / (a + b) * 100) : 50;
+    lead += a > b ? 1 : a < b ? -1 : 0;
+    return `<div class="rv-row"><b class="${a >= b ? 'win' : ''}">${a}</b><div class="rv-bar${a + b ? '' : ' empty'}"><span style="width:${pa}%"></span><i style="width:${100 - pa}%"></i></div><b class="${b >= a ? 'win' : ''}">${b}</b><small>${label}</small></div>`;
+  }).join('');
+  const [icon, rel] = rivalRelLabel(r.rel);
+  const verdict = lead > 0 ? `Du liegst ${lead >= 3 ? 'klar' : 'knapp'} vorne!` : lead < 0 ? `${esc(r.name.split(' ')[0])} liegt ${lead <= -3 ? 'klar' : 'knapp'} vorne – noch ist nichts entschieden!` : 'Ein Duell auf Augenhöhe!';
+  return `<section class="card rival-card">
+    <h2>🆚 Rivale fürs Leben</h2>
+    <div class="rv-head"><span>${esc(S.player.name)}</span><span class="rv-rel">${icon} ${rel}</span><span>${esc(r.name)}</span></div>
+    <p class="muted small rv-sub">${esc(r.nation)} · ${r.retired ? 'Karriere beendet' : `${esc(r.club)} · ${r.age} Jahre`}${r.serum ? ' · 💉 Serum' : ''}</p>
+    ${html}
+    <p class="rv-verdict">${verdict}</p>
+  </section>`;
 }

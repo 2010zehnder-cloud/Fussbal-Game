@@ -1026,3 +1026,18 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .btn.now-btn .nb-sub { font-size: 13px; font-weight: 600; opacity: .9; }
 /* 2100-Trophäen schweben vor dunklem Weltraum */
 .trophy .cup:has(.ft-svg) { background: radial-gradient(circle at 50% 35%, #2a1b5e, #07041a 70%); border-bottom-color: #3a2a6a; }
+/* Rivale fürs Leben */
+.rival-card .rv-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; font-weight: 700; }
+.rival-card .rv-head span:last-child { text-align: right; }
+.rival-card .rv-rel { font-size: 12px; background: var(--card2); border: 1px solid var(--line); border-radius: 20px; padding: 2px 10px; white-space: nowrap; }
+.rival-card .rv-sub { text-align: right; margin: 2px 0 10px; }
+.rv-row { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rv-row b { font-family: var(--font-display); font-size: 18px; color: var(--muted); }
+.rv-row b:last-of-type { text-align: right; }
+.rv-row b.win { color: var(--text); }
+.rv-row small { grid-column: 1 / -1; text-align: center; margin-top: -6px; color: var(--muted); font-size: 11px; }
+.rv-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--line); }
+.rv-bar span { background: var(--accent); }
+.rv-bar i { background: var(--red); }
+.rv-verdict { font-weight: 700; text-align: center; margin: 6px 0 0; }
+.rv-bar.empty span, .rv-bar.empty i { background: var(--line); }

@@ -107,6 +107,17 @@ const FUTURE_LEAGUES = [
   },
 ];
 
+// Die Mars-Liga wird erst 2120 gegründet und kommt dann zu den Ligen dazu
+const MARS_YEAR = 2120;
+const MARS_LEAGUE = {
+  id: 'mars', name: 'Mars-Liga', country: 'mars', conf: 'MARS', cup: 'Mars-Pokal', champion: 'Mars-Meister',
+  cl: 2, el: 0, topScorer: 'Torschützenkönig der Mars-Liga', scorerBase: 25, top5: false,
+  clubs: [
+    ['Olympus Mons FC', 86], ['Ares City', 84], ['Valles Marineris United', 82], ['Red Dust Rovers', 80], ['Phobos FC', 79],
+    ['Deimos Athletic', 77], ['Gale Crater SC', 76], ['Elysium Planitia', 75], ['Tharsis Titans', 74], ['Jezero Pioneers', 72],
+  ],
+};
+
 // Fusionen, neue und verschwundene Vereine (für Texte und Wappen)
 const FUTURE_MERGERS = {
   'Rio Galáctico': ['Fluminense', 'Botafogo', 'Vasco da Gama'], 'Porto Alegre Unidos': ['Grêmio Porto Alegre', 'Internacional Porto Alegre'],
@@ -143,10 +154,13 @@ function futureComps() {
   Object.assign(CLUB_COMPS.CONMEBOL, { cl: 'Copa Galáctica', el: 'Copa Cóndor', clMin: 76, elMin: 70, elMax: 82 });
   // Die Mondliga hat keinen eigenen internationalen Wettbewerb, nur alle 4 Jahre die Global Champions League
   CLUB_COMPS.LUNAR = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
+  CLUB_COMPS.MARS = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
   EXTRA_OPPONENTS.CONMEBOL = [['Cerro Porteño', 76], ['Independiente del Valle', 78], ['Bolívar', 72], ['Barcelona SC', 74], ['Sporting Cristal', 72], ['Deportivo Cali', 71]];
 }
 // Alle 4 Jahre spielen Europa, Südamerika und der Mond statt ihrer Champions Leagues eine gemeinsame Global Champions League
-const GLOBAL_CONFS = ['UEFA', 'CONMEBOL', 'LUNAR'];
+const GLOBAL_CONFS = ['UEFA', 'CONMEBOL', 'LUNAR', 'MARS'];
+// Ligen ohne eigenen Europapokal: Sie spielen nur alle 4 Jahre in der Global Champions League
+const SPACE_CONFS = ['LUNAR', 'MARS'];
 const isGlobalYear = y => isFuture() && (y - FUTURE_YEAR) % 4 === 3;
 const globalCL = (conf, comp, y = S.year) => comp === 'cl' && GLOBAL_CONFS.includes(conf) && isGlobalYear(y);
 

@@ -1031,6 +1031,21 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .btn.now-btn .nb-sub { font-size: 13px; font-weight: 600; opacity: .9; }
 /* 2100-Trophäen schweben vor dunklem Weltraum */
 .trophy .cup:has(.ft-svg) { background: radial-gradient(circle at 50% 35%, #2a1b5e, #07041a 70%); border-bottom-color: #3a2a6a; }
+/* Rivale fürs Leben */
+.rival-card .rv-head { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; font-weight: 700; }
+.rival-card .rv-head span:last-child { text-align: right; }
+.rival-card .rv-rel { font-size: 12px; background: var(--card2); border: 1px solid var(--line); border-radius: 20px; padding: 2px 10px; white-space: nowrap; }
+.rival-card .rv-sub { text-align: right; margin: 2px 0 10px; }
+.rv-row { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rv-row b { font-family: var(--font-display); font-size: 18px; color: var(--muted); }
+.rv-row b:last-of-type { text-align: right; }
+.rv-row b.win { color: var(--text); }
+.rv-row small { grid-column: 1 / -1; text-align: center; margin-top: -6px; color: var(--muted); font-size: 11px; }
+.rv-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--line); }
+.rv-bar span { background: var(--accent); }
+.rv-bar i { background: var(--red); }
+.rv-verdict { font-weight: 700; text-align: center; margin: 6px 0 0; }
+.rv-bar.empty span, .rv-bar.empty i { background: var(--line); }
 
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
@@ -1277,7 +1292,7 @@ const NATIONS = [
 
 // Gehaltsniveau pro Liga (Faktor auf das Grundgehalt)
 const LEAGUE_WAGE = {
-  sud: 1.4, mond: 1.8, pl: 1.6, laliga: 1.3, bl: 1.2, seriea: 1.1, ligue1: 1.0, sa: 2.4, tr: 0.8, mls: 0.9, port: 0.6, ered: 0.6,
+  sud: 1.4, mond: 1.8, mars: 2.2, pl: 1.6, laliga: 1.3, bl: 1.2, seriea: 1.1, ligue1: 1.0, sa: 2.4, tr: 0.8, mls: 0.9, port: 0.6, ered: 0.6,
   be: 0.5, sco: 0.45, aut: 0.45, sui: 0.5, bl2: 0.4, br: 0.5, ar: 0.3,
 };
 
@@ -1935,6 +1950,17 @@ const FUTURE_LEAGUES = [
   },
 ];
 
+// Die Mars-Liga wird erst 2120 gegründet und kommt dann zu den Ligen dazu
+const MARS_YEAR = 2120;
+const MARS_LEAGUE = {
+  id: 'mars', name: 'Mars-Liga', country: 'mars', conf: 'MARS', cup: 'Mars-Pokal', champion: 'Mars-Meister',
+  cl: 2, el: 0, topScorer: 'Torschützenkönig der Mars-Liga', scorerBase: 25, top5: false,
+  clubs: [
+    ['Olympus Mons FC', 86], ['Ares City', 84], ['Valles Marineris United', 82], ['Red Dust Rovers', 80], ['Phobos FC', 79],
+    ['Deimos Athletic', 77], ['Gale Crater SC', 76], ['Elysium Planitia', 75], ['Tharsis Titans', 74], ['Jezero Pioneers', 72],
+  ],
+};
+
 // Fusionen, neue und verschwundene Vereine (für Texte und Wappen)
 const FUTURE_MERGERS = {
   'Rio Galáctico': ['Fluminense', 'Botafogo', 'Vasco da Gama'], 'Porto Alegre Unidos': ['Grêmio Porto Alegre', 'Internacional Porto Alegre'],
@@ -1971,10 +1997,13 @@ function futureComps() {
   Object.assign(CLUB_COMPS.CONMEBOL, { cl: 'Copa Galáctica', el: 'Copa Cóndor', clMin: 76, elMin: 70, elMax: 82 });
   // Die Mondliga hat keinen eigenen internationalen Wettbewerb, nur alle 4 Jahre die Global Champions League
   CLUB_COMPS.LUNAR = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
+  CLUB_COMPS.MARS = { cl: 'Global Champions League', el: null, clMin: 76, elMin: 0, elMax: 0 };
   EXTRA_OPPONENTS.CONMEBOL = [['Cerro Porteño', 76], ['Independiente del Valle', 78], ['Bolívar', 72], ['Barcelona SC', 74], ['Sporting Cristal', 72], ['Deportivo Cali', 71]];
 }
 // Alle 4 Jahre spielen Europa, Südamerika und der Mond statt ihrer Champions Leagues eine gemeinsame Global Champions League
-const GLOBAL_CONFS = ['UEFA', 'CONMEBOL', 'LUNAR'];
+const GLOBAL_CONFS = ['UEFA', 'CONMEBOL', 'LUNAR', 'MARS'];
+// Ligen ohne eigenen Europapokal: Sie spielen nur alle 4 Jahre in der Global Champions League
+const SPACE_CONFS = ['LUNAR', 'MARS'];
 const isGlobalYear = y => isFuture() && (y - FUTURE_YEAR) % 4 === 3;
 const globalCL = (conf, comp, y = S.year) => comp === 'cl' && GLOBAL_CONFS.includes(conf) && isGlobalYear(y);
 
@@ -2589,7 +2618,7 @@ function europeFor(club) {
   if (idx < 0) return null;
   const C = CLUB_COMPS[confOf(L)];
   // Mondliga: international nur alle 4 Jahre in der Global Champions League
-  if (confOf(L) === 'LUNAR' && !isGlobalYear(S.year)) return null;
+  if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year)) return null;
   if (idx < L.cl) return 'cl';
   // 1990-Modus: Pokalsieger spielen im Europapokal der Pokalsieger
   if (retroCupWinner(club)) return 'ecl';
@@ -3007,7 +3036,7 @@ function endSeason() {
     if (L.id === PROMOTION.lower && pos <= PROMOTION.count) res.lines.push('⬆️ Aufstieg in die Bundesliga!');
     if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
     if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
-    else if (pos <= L.cl && !(confOf(L) === 'LUNAR' && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
+    else if (pos <= L.cl && !(typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
   if (cupRes) {
@@ -3927,7 +3956,7 @@ function renderTransfer() {
     const role = roleFor(p.rating, str, 45);
     const tags = [];
     if (of.superclub) tags.push(['good', '✨ Das Angebot deines Lebens']);
-    if (of.moon) tags.push(['good', '🌙 Mond-Zulage: 30 % mehr Gehalt']);
+    if (of.spaceTag) tags.push(['good', of.spaceTag]);
     if (of.dream) tags.push(['good', '⭐ Traumverein!']);
     if (of.loan) tags.push(['good', '🔁 Leihe: Spielpraxis sammeln']);
     if (of.medNote) tags.push(['bad', '🩺 Nach Medizincheck nachverhandelt']);
@@ -4845,6 +4874,43 @@ const EVENTS = [
     ],
   },
   {
+    id: 'rivalInjury', title: 'Dein Rivale ist verletzt', weight: () => 0.8,
+    cond: () => !S.youth && rivalActive() && S.rival.age >= 23 && !hasFlag('rivalInjury'),
+    text: () => `Schock: ${S.rival.name} hat sich das Kreuzband gerissen und fällt monatelang aus. Die Reporter fragen dich, was du dazu sagst.`,
+    options: [
+      { label: 'Ihn im Krankenhaus besuchen', run: () => { setFlag('rivalInjury'); S.rival.rating -= 3; S.rival.rel = (S.rival.rel || 0) + 35; return `${S.rival.name} kann es kaum glauben, dass du kommst. Ihr redet zwei Stunden – zum ersten Mal ohne Streit.` + mod({ popularity: 5 }); } },
+      { label: 'Gute Besserung wünschen', run: () => { setFlag('rivalInjury'); S.rival.rating -= 3; S.rival.rel = (S.rival.rel || 0) + 10; return 'Eine kurze Nachricht. Er antwortet mit einem Daumen.' + mod({ popularity: 1 }); } },
+      { label: 'Sich heimlich freuen', run: () => { setFlag('rivalInjury'); S.rival.rating -= 3; S.rival.rel = (S.rival.rel || 0) - 15; return 'Du sagst nichts – aber eine Kamera erwischt dein Grinsen. Das Video verbreitet sich.' + mod({ popularity: -4, form: 1 }); } },
+    ],
+  },
+  {
+    id: 'rivalTeammate', title: 'Dein Rivale wird dein Mitspieler', weight: () => 0.7,
+    cond: () => !S.youth && !S.loan && rivalActive() && S.rival.club !== S.clubId && S.rival.age <= 33 && Math.abs(S.rival.rating - clubStr(S.clubId)) <= 7 && !hasFlag('rivalMate'),
+    text: () => `Unglaublich: Dein Verein will ausgerechnet ${S.rival.name} verpflichten! Der Trainer fragt dich vorher, was du davon hältst.`,
+    options: [
+      { label: '„Holt ihn! Zusammen gewinnen wir alles.“', run: () => { setFlag('rivalMate'); S.rival.club = S.clubId; S.rival.rel = (S.rival.rel || 0) + 30; return `${S.rival.name} unterschreibt. Am ersten Trainingstag gebt ihr euch die Hand – die Fans können es kaum fassen.` + mod({ trust: 3, popularity: 4 }); } },
+      { label: '„Er oder ich!“', run: () => { setFlag('rivalMate'); S.rival.rel = (S.rival.rel || 0) - 20; return 'Der Verein verzichtet auf den Transfer. Die Rivalität ist heißer denn je.' + mod({ trust: -2, form: 2 }); } },
+    ],
+  },
+  {
+    id: 'rivalNation', title: 'Zusammen im Nationalteam', weight: () => 1,
+    cond: () => !S.youth && rivalActive() && S.rival.nation === S.player.nation && S.player.caps > 0 && !hasFlag(`rivalNat${S.year}`),
+    text: () => `Länderspiel: Ausgerechnet du und ${S.rival.name} steht zusammen in der Startelf. In der 80. Minute läufst du allein aufs Tor zu – und ${S.rival.name.split(' ')[0]} ist rechts völlig frei.`,
+    options: [
+      { label: 'Zu deinem Rivalen passen', run: () => { setFlag(`rivalNat${S.year}`); S.rival.rel = (S.rival.rel || 0) + 20; return `${S.rival.name.split(' ')[0]} schiebt ein und rennt jubelnd zu dir. Das Foto von euch beiden geht um die Welt.` + mod({ trust: 3, popularity: 4 }); } },
+      { label: 'Selbst schießen', run: () => { setFlag(`rivalNat${S.year}`); S.rival.rel = (S.rival.rel || 0) - 5; return chance(0.55) ? 'Tor! Du jubelst – dein Rivale schaut weg.' + mod({ popularity: 3, form: 1 }) : `Gehalten! ${S.rival.name.split(' ')[0]} schüttelt den Kopf.` + mod({ popularity: -2 }); } },
+    ],
+  },
+  {
+    id: 'rivalCharity', title: 'Ein Benefizspiel für Kinder', weight: () => 0.8,
+    cond: () => !S.youth && rivalActive() && S.player.popularity >= 50 && !hasFlag('rivalCharity'),
+    text: () => `Ein Kinderkrankenhaus organisiert ein Benefizspiel: Team ${S.player.name.split(' ')[0]} gegen Team ${S.rival.name.split(' ')[0]}. Alle Einnahmen gehen an die Kinder.`,
+    options: [
+      { label: 'Mitmachen und gewinnen wollen', run: () => { setFlag('rivalCharity'); const win = chance(0.5); if (win) S.rival.wins++; else S.rival.losses++; return (win ? 'Dein Team gewinnt 5:4!' : 'Knapp verloren, 4:5.') + ' Die Kinder jubeln trotzdem – und ihr beide spendet zusätzlich.' + mod({ popularity: 6, money: -0.05 }); } },
+      { label: 'Vorschlagen, gemischte Teams zu machen', run: () => { setFlag('rivalCharity'); S.rival.rel = (S.rival.rel || 0) + 25; return `Du und ${S.rival.name.split(' ')[0]} spielt im selben Team. Plötzlich versteht ihr euch richtig gut.` + mod({ popularity: 5 }); } },
+    ],
+  },
+  {
     id: 'parentsMoney', title: 'Deine Eltern fragen nach Geld',
     cond: () => family().parents.some(x => x.alive && x.role !== 'Elternteil') && S.money >= 0.1,
     text: () => `Deine Eltern wollen ihr Haus renovieren und fragen, ob du mit ${money(stake())} helfen kannst.`,
@@ -5048,7 +5114,13 @@ function rivalSeason(res) {
   const r = S.rival;
   if (!r || r.retired) return;
   const a = r.age;
+  // 2100-Modus: Nimmst du das Serum, versucht es dein Rivale vielleicht auch
+  if (typeof serumOn === 'function' && serumOn() && r.serum === undefined) {
+    r.serum = chance(0.5);
+    if (r.serum) res.lines.push(`💉 Dein Rivale ${r.name} nimmt auch das Langlebigkeits-Serum. Das Duell geht weiter – vielleicht bis 50!`);
+  }
   let g = a <= 19 ? 5 : a <= 22 ? 3.5 : a <= 25 ? 1.5 : a <= 28 ? 0.5 : a <= 30 ? -0.7 : a <= 32 ? -1.8 : -3.5;
+  if (r.serum && a >= 32) g = a <= 38 ? -0.8 : a <= 44 ? -1.6 : -2.8;
   if (g > 0 && r.rating >= r.potential) g *= 0.15;
   r.rating = clamp(r.rating + g + rand(-1.2, 1.5), 40, 99);
   const str = clubStr(r.club);
@@ -5065,7 +5137,7 @@ function rivalSeason(res) {
     const cands = Object.keys(S.clubs).filter(n => n !== r.club && n !== S.clubId && Math.abs(clubStr(n) - r.rating) <= 4);
     if (cands.length) { r.club = pick(cands); res.lines.push(`🆚 ${r.name} wechselt zu ${r.club}.`); }
   }
-  if ((r.age >= 35 && chance(0.4)) || r.age >= 38) { r.retired = true; res.lines.push(`👋 Dein ewiger Rivale ${r.name} beendet die Karriere.`); }
+  if (r.serum ? (r.age >= 46 && chance(0.4)) || r.age >= 50 : (r.age >= 35 && chance(0.4)) || r.age >= 38) { r.retired = true; res.lines.push(`👋 Dein ewiger Rivale ${r.name} beendet die Karriere.`); }
 }
 
 // Wertung des Rivalen für den Ballon d'Or
@@ -5219,6 +5291,31 @@ function pBtn(k, label, sub, fn) {
   const used = actUsed(k);
   return btn(`${label}<small>${used ? 'diese Saison schon gemacht' : sub}</small>`,
     used ? () => {} : () => { useAct(k); S.peopleMsg = fn(); S.lifeMsg = null; render(true); }, used ? 'small disabled' : 'small');
+}
+
+// ---------- Rivale fürs Leben: Vergleich auf einen Blick ----------
+function rivalRelLabel(v = 0) { return v <= -30 ? ['😠', 'Erzfeinde'] : v < 10 ? ['⚔️', 'Rivalen'] : v < 40 ? ['🤝', 'Respekt'] : ['🫂', 'Freunde']; }
+function renderRivalCard() {
+  const r = S.rival;
+  if (!r || S.youth && !r.games) return '';
+  const me = { rating: Math.round(S.player.rating), goals: totals().goals, titles: S.titles.length, ballon: S.awards.filter(a => a.startsWith("Ballon d'Or")).length, duels: r.wins };
+  const him = { rating: Math.round(r.rating), goals: r.goals, titles: r.titles, ballon: r.ballon, duels: r.losses };
+  const rows = [['Stärke', 'rating'], ['Tore', 'goals'], ['Titel', 'titles'], ["Ballon d'Or", 'ballon'], ['Duelle gewonnen', 'duels']];
+  let lead = 0;
+  const html = rows.map(([label, k]) => {
+    const a = me[k], b = him[k], pa = a + b ? Math.round(a / (a + b) * 100) : 50;
+    lead += a > b ? 1 : a < b ? -1 : 0;
+    return `<div class="rv-row"><b class="${a >= b ? 'win' : ''}">${a}</b><div class="rv-bar${a + b ? '' : ' empty'}"><span style="width:${pa}%"></span><i style="width:${100 - pa}%"></i></div><b class="${b >= a ? 'win' : ''}">${b}</b><small>${label}</small></div>`;
+  }).join('');
+  const [icon, rel] = rivalRelLabel(r.rel);
+  const verdict = lead > 0 ? `Du liegst ${lead >= 3 ? 'klar' : 'knapp'} vorne!` : lead < 0 ? `${esc(r.name.split(' ')[0])} liegt ${lead <= -3 ? 'klar' : 'knapp'} vorne – noch ist nichts entschieden!` : 'Ein Duell auf Augenhöhe!';
+  return `<section class="card rival-card">
+    <h2>🆚 Rivale fürs Leben</h2>
+    <div class="rv-head"><span>${esc(S.player.name)}</span><span class="rv-rel">${icon} ${rel}</span><span>${esc(r.name)}</span></div>
+    <p class="muted small rv-sub">${esc(r.nation)} · ${r.retired ? 'Karriere beendet' : `${esc(r.club)} · ${r.age} Jahre`}${r.serum ? ' · 💉 Serum' : ''}</p>
+    ${html}
+    <p class="rv-verdict">${verdict}</p>
+  </section>`;
 }
 
 'use strict';
@@ -6040,7 +6137,7 @@ function renderHub() {
   else if (uiTab === 'people') content = renderPeople() + `<section class="card"><h3>Bester Freund</h3><div class="people">${renderBuddy()}</div></section>`;
   else if (uiTab === 'money') content = renderMoneyOverview() + renderBusiness() + renderShop();
   else if (uiTab === 'mail') content = renderInbox();
-  else if (uiTab === 'career') content = renderPerks() + renderCareerCard() + renderCardAlbum() + renderBallonRace() + renderChant() + renderTrophyCabinet() + renderAlbum() + renderShirts() + renderDiary() + (renderCareerChart() + renderHistory() || '<section class="card"><p class="muted">Dein Karriereverlauf erscheint hier nach der ersten Saison.</p></section>') + renderDreamClub() + renderShare();
+  else if (uiTab === 'career') content = renderPerks() + renderCareerCard() + renderRivalCard() + renderCardAlbum() + renderBallonRace() + renderChant() + renderTrophyCabinet() + renderAlbum() + renderShirts() + renderDiary() + (renderCareerChart() + renderHistory() || '<section class="card"><p class="muted">Dein Karriereverlauf erscheint hier nach der ersten Saison.</p></section>') + renderDreamClub() + renderShare();
   else content = S.phase === 'preseason' ? renderPreseason() : renderTransfer();
   return `<nav class="tabs" aria-label="Bereiche">${tabs}</nav>${uiTab === 'main' ? tip(S.phase) : ''}${openAll(content)}`;
 }
@@ -11059,6 +11156,65 @@ function renderAlbum() {
   </details></section>`;
 }
 
+// ---------- Wende-Geschichte 1990/91: Deutschland wächst zusammen ----------
+const EAST_CLUBS = () => [...RETRO_EAST.bl, ...RETRO_EAST.bl2, ...RETRO_EAST.rl].map(c => c[0]);
+const atEastClub = () => S && S.clubId && EAST_CLUBS().includes(S.clubId);
+const germanClub = () => S && S.clubId && clubLeague(S.clubId).country === 'de';
+EVENTS.push(
+  {
+    id: 'rWendeTransfer', title: 'Ein Neuer aus dem Osten', weight: () => 6,
+    cond: () => isRetro() && S.year === 1990 && germanClub() && !hasFlag('wendeTransfer'),
+    text: () => 'Die Mauer ist gefallen. Dein Verein holt einen jungen Spieler aus der DDR-Oberliga, der auf deiner Position spielt. Er kennt niemanden in der Stadt und spricht im Training kaum ein Wort.',
+    options: [
+      { label: 'Ihn herzlich aufnehmen und die Stadt zeigen', run: () => { setFlag('wendeTransfer'); return 'Ihr werdet beste Freunde. Er zeigt dir Tricks, die man im Osten gelernt hat.' + mod({ trust: 3, devBonus: 0.5, popularity: 2 }); } },
+      { label: 'Ihn als Konkurrenten sehen', run: () => { setFlag('wendeTransfer'); return 'Ihr kämpft im Training um jeden Ball. Das macht euch beide besser, aber die Stimmung ist frostig.' + mod({ form: 2, trust: -1 }); } },
+      { label: 'Ihm bei Wohnung und Papieren helfen', run: () => { setFlag('wendeTransfer'); return 'Ohne dich hätte er nie eine Wohnung gefunden. Die Zeitung schreibt über deine Hilfe.' + mod({ popularity: 4 }); } },
+    ],
+  },
+  {
+    id: 'rEinheit', title: 'Tag der Deutschen Einheit', weight: () => 20,
+    cond: () => isRetro() && S.year === 1990 && (germanClub() || S.player.nation === 'Deutschland') && !hasFlag('einheit'),
+    text: () => '3. Oktober 1990: Deutschland ist wiedervereint. Im Stadion schwenken Fans aus Ost und West zusammen ihre Fahnen. Viele weinen vor Freude.',
+    options: [
+      { label: 'Eine Ehrenrunde mit den Fans drehen', run: () => { setFlag('einheit'); return 'Das Bild von dir mit einer schwarz-rot-goldenen Fahne ist am nächsten Tag in allen Zeitungen.' + mod({ popularity: 6, form: 1 }); } },
+      { label: 'Freikarten für Fans aus dem Osten spenden', run: () => { setFlag('einheit'); return 'Hunderte Fans aus Sachsen und Thüringen sehen zum ersten Mal ein Bundesligaspiel. Sie werden dich nie vergessen.' + mod({ popularity: 8, money: -0.02 }); } },
+    ],
+  },
+  {
+    id: 'rDDRAbschied', title: 'Das letzte Spiel der DDR', weight: () => 8,
+    cond: () => isRetro() && S.year === 1990 && S.player.nation === 'Deutschland' && !hasFlag('ddrAbschied'),
+    text: () => 'Im September 1990 bestreitet die DDR-Auswahl ihr allerletztes Länderspiel. Bald gibt es nur noch eine deutsche Nationalmannschaft – und damit viele neue Konkurrenten um deinen Platz.',
+    options: [
+      { label: 'Das Spiel im Fernsehen anschauen', run: () => { setFlag('ddrAbschied'); return 'Die DDR gewinnt ihr letztes Spiel. Du merkst: Da kommen richtig gute Spieler dazu.' + mod({ form: 1 }); } },
+      { label: 'Noch härter trainieren – der Kampf um den Platz beginnt', run: () => { setFlag('ddrAbschied'); return 'Du bleibst jeden Tag länger auf dem Platz.' + mod({ devBonus: 0.8, form: -1 }); } },
+    ],
+  },
+  {
+    id: 'rOstAuswaerts', title: 'Auswärts im Osten', weight: () => 2,
+    cond: () => isRetro() && S.year >= 1991 && S.year <= 1994 && !S.youth && !atEastClub() && ['bl', 'bl2'].includes(clubLeague(S.clubId).id)
+      && EAST_CLUBS().some(n => S.clubs[n] && S.clubs[n].league === clubLeague(S.clubId).id),
+    text: () => {
+      const opp = EAST_CLUBS().filter(n => S.clubs[n] && S.clubs[n].league === clubLeague(S.clubId).id);
+      S.season.eastOpp = pick(opp);
+      return `Auswärtsspiel bei ${S.season.eastOpp}. Das Stadion ist alt, die Kabinen sind kalt und die Duschen tröpfeln – aber die Stimmung ist unglaublich. Die Fans haben jahrelang auf Bundesliga-Fußball gewartet.`;
+    },
+    options: [
+      { label: 'Die Stimmung genießen', run: () => `Du spielst befreit auf. Nach dem Spiel applaudieren dir sogar die Fans von ${S.season.eastOpp}.` + mod({ form: 2, popularity: 2 }) },
+      { label: 'Sich über die Kabine beschweren', run: () => 'Die Zeitung im Osten druckt deine Beschwerde. Beim nächsten Besuch wirst du ausgepfiffen.' + mod({ popularity: -4 }) },
+      { label: 'Nach dem Spiel Autogramme geben', run: () => 'Eine Stunde lang schreibst du Autogramme. Viele Kinder sehen zum ersten Mal einen Bundesliga-Profi.' + mod({ popularity: 5, form: -1 }) },
+    ],
+  },
+  {
+    id: 'rOstGeld', title: 'Geldsorgen im Osten', weight: () => 3,
+    cond: () => isRetro() && S.year >= 1991 && S.year <= 1997 && !S.youth && atEastClub() && !hasFlag(`ostGeld${S.year}`),
+    text: () => `${S.clubId} hat kaum Geld. Die alten Betriebe, die den Verein früher bezahlt haben, gibt es nicht mehr. Ein Sponsor aus dem Westen will helfen – aber nur, wenn die besten Spieler auf einen Teil ihres Gehalts verzichten.`,
+    options: [
+      { label: 'Auf Gehalt verzichten – für den Verein', run: () => { setFlag(`ostGeld${S.year}`); return 'Die Fans feiern dich als einen von ihnen. Der Verein ist gerettet.' + mod({ money: -0.1, popularity: 8, trust: 4 }); } },
+      { label: 'Ablehnen – ich habe einen Vertrag', run: () => { setFlag(`ostGeld${S.year}`); return 'Der Sponsor springt ab. Der Verein muss zwei Spieler verkaufen.' + mod({ trust: -4, popularity: -3 }); } },
+    ],
+  },
+);
+
 'use strict';
 
 // 2100-Modus: Spielszenen und Ereignisse der Zukunft (wird als letzte Datei geladen)
@@ -11290,10 +11446,11 @@ EVENTS.push(
     text: () => {
       const conf = clubLeague(S.clubId).conf;
       if (conf === 'LUNAR') return 'Endlich ist es so weit: Alle vier Jahre dürfen die Mondklubs mitspielen! In der Global Champions League trefft ihr auf die besten Vereine aus Europa und Südamerika. Euer Raumschiff zur Erde ist schon gebucht.';
+      if (conf === 'MARS') return 'Endlich ist es so weit: Die Mars-Klubs dürfen in der Global Champions League mitspielen! Euer Raumschiff ist sechs Monate unterwegs – ihr trainiert unterwegs in der Schwerelosigkeit.';
       return `In dieser Saison gibt es keine ${conf === 'CONMEBOL' ? 'Copa Galáctica' : 'Ultra Champions League'}: Die besten Klubs aus Europa, Südamerika und sogar vom Mond spielen gemeinsam die Global Champions League. Die Auslosung läuft live in allen Neuro-Feeds.`;
     },
     options: [
-      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); const conf = clubLeague(S.clubId).conf; return `Ihr bekommt ${pick(conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100', 'Luna City FC'] : conf === 'LUNAR' ? ['FC Bayern München', 'Real Madrid', 'Flamengo', 'Boca Juniors'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras', 'Luna City FC'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
+      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); const conf = clubLeague(S.clubId).conf; return `Ihr bekommt ${pick(conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100', 'Luna City FC'] : SPACE_CONFS.includes(conf) ? ['FC Bayern München', 'Real Madrid', 'Flamengo', 'Boca Juniors'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras', 'Luna City FC'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
       { label: 'Ruhig bleiben – erst kommt die Liga', run: () => { setFlag(`global${S.year}`); return 'Dein Trainer mag deine Einstellung.' + mod({ trust: 2 }); } },
     ],
   },
@@ -11384,17 +11541,115 @@ EVENTS.push(
   },
 );
 
-// Mondvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Mond-Zulage
-function moonOffer(offers, chosen, newOffer) {
-  if (!isFuture() || S.youth || onMoon() || S.player.age < 19 || !chance(0.7)) return;
+// Mond- und Marsvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Zulage
+const onMars = () => isFuture() && S && S.clubId && clubLeague(S.clubId).id === 'mars';
+function spaceOffer(league, offers, chosen, newOffer, bonus, tag) {
   const p = S.player;
-  // Passende Mondklubs: nicht viel stärker als du, die besten zuerst
-  const list = clubsIn('mond').filter(n => !chosen.includes(n) && clubStr(n) <= p.rating + 6).sort((a, b) => clubStr(b) - clubStr(a));
+  const list = clubsIn(league).filter(n => n !== S.clubId && !chosen.includes(n) && !offers.some(o => o.club === n) && clubStr(n) <= p.rating + 6).sort((a, b) => clubStr(b) - clubStr(a));
   const n = pick(list.slice(0, 5));
   if (!n) return;
   const o = newOffer(n);
-  o.salary *= 1.3; o.signing *= 1.5; o.moon = true;
+  o.salary *= bonus; o.signing *= 1.5; o.spaceTag = tag;
   offers.push(o);
+}
+function moonOffer(offers, chosen, newOffer) {
+  if (!isFuture() || S.youth || S.player.age < 19) return;
+  if (!onMoon() && chance(0.7)) spaceOffer('mond', offers, chosen, newOffer, 1.3, '🌙 Mond-Zulage: 30 % mehr Gehalt');
+  if (marsOpen() && !onMars() && chance(0.55)) spaceOffer('mars', offers, chosen, newOffer, 1.5, '🔴 Mars-Zulage: 50 % mehr Gehalt');
+}
+
+// ---------- Mars-Liga (ab 2120) ----------
+const marsOpen = () => isFuture() && S && S.year >= MARS_YEAR && !!leagueById('mars');
+function ensureMars() {
+  if (!isFuture() || !S || !S.player || S.year < MARS_YEAR) return;
+  if (!leagueById('mars')) LEAGUES.push(clone(MARS_LEAGUE));
+  if (!S.clubs['Olympus Mons FC']) {
+    for (const [n, str] of MARS_LEAGUE.clubs) if (!S.clubs[n]) S.clubs[n] = { league: 'mars', base: str, drift: 0 };
+    sendMail('Neuro-Feed Sport', 'Historischer Tag: Auf dem Mars wurde die Mars-Liga gegründet! Zehn Vereine aus den Marsstädten spielen um den Titel. Alle vier Jahre dürfen die besten zwei in der Global Champions League mitspielen. Die Mars-Klubs zahlen riesige Zulagen, denn der Flug dauert sechs Monate.');
+    toast('🔴 Die Mars-Liga ist gegründet!');
+  }
+}
+const syncEraBase = syncEra;
+syncEra = function () { syncEraBase(); ensureMars(); };
+
+EVENTS.push(
+  {
+    id: 'fMarsStaub', title: 'Staubsturm auf dem Mars', weight: () => 2,
+    cond: () => onMars() && !S.youth,
+    text: () => 'Ein Staubsturm, so groß wie ein ganzer Kontinent, zieht über die Marsstadt. Wochenlang ist der Himmel dunkelrot, die Solaranlagen liefern kaum Strom. Das Stadion darf nur mit halbem Licht spielen.',
+    options: [
+      { label: 'Im Halbdunkel trainieren, um besser zu sehen', run: () => 'Deine Augen gewöhnen sich an das schwache Licht. Im Spiel siehst du jetzt Dinge, die andere übersehen.' + mod({ devBonus: 1, form: 1 }) },
+      { label: 'Strom sparen helfen und Generatoren tragen', run: () => 'Die ganze Stadt sieht, wie du mit anpackst. Die Marsfans lieben dich.' + mod({ popularity: 6, form: -1 }) },
+    ],
+  },
+  {
+    id: 'fMarsFunk', title: '20 Minuten Verspätung', weight: () => 1.5,
+    cond: () => onMars() && !S.youth,
+    text: () => 'Ein Live-Interview mit einem Sender auf der Erde: Jede Frage braucht 20 Minuten bis zum Mars und deine Antwort wieder 20 Minuten zurück. Das Interview dauert den ganzen Tag.',
+    options: [
+      { label: 'Geduldig alle Fragen beantworten', run: () => 'Am Abend bist du müde, aber die Fans auf der Erde sind begeistert von deinen Geschichten vom Mars.' + mod({ popularity: 5, form: -1 }) },
+      { label: 'Alle Antworten vorher aufnehmen', run: () => chance(0.5) ? 'Clever! Deine Antworten passen sogar zu den Fragen.' + mod({ popularity: 3 }) : 'Peinlich: Auf die Frage nach deiner Familie antwortest du „Ich liebe Marskartoffeln“.' + mod({ popularity: -2 }) },
+    ],
+  },
+  {
+    id: 'fMarsKartoffel', title: 'Die Marskartoffel-Diät', weight: () => 1.2,
+    cond: () => onMars() && !S.youth,
+    text: () => 'Auf dem Mars wächst fast alles im Gewächshaus. Der Ernährungsberater des Vereins will, dass alle Spieler nur noch Marskartoffeln, Algen und Insektenburger essen.',
+    options: [
+      { label: 'Mitmachen', run: () => 'Schmeckt komisch, aber du bist so fit wie nie.' + mod({ form: 2, injuryProne: -2 }) },
+      { label: 'Heimlich Schokolade von der Erde bestellen', run: () => 'Die Lieferung kostet ein Vermögen – aber sie ist es wert.' + mod({ form: 1, money: -0.3 }) },
+    ],
+  },
+  {
+    id: 'fMarsRekord', title: 'Der erste Mars-Hattrick', weight: () => 1,
+    cond: () => onMars() && !S.youth && !hasFlag('marsHattrick') && POSITIONS[S.player.pos].group === 'att',
+    text: () => 'Noch nie hat jemand in der Mars-Liga einen Hattrick geschossen. Du hast heute schon zwei Tore gemacht – und es sind noch zehn Minuten.',
+    options: [
+      { label: 'Alles auf das dritte Tor', run: () => { setFlag('marsHattrick'); return chance(0.45) ? 'In der 89. Minute triffst du! Der erste Hattrick in der Geschichte des Mars! Dein Name steht jetzt in jedem Mars-Schulbuch.' + mod({ goals: 1, popularity: 8 }) : 'Der Ball knallt an den Pfosten. So knapp!' + mod({ form: 1 }); } },
+      { label: 'Für die Mannschaft spielen', run: () => { setFlag('marsHattrick'); return 'Du legst quer, dein Mitspieler trifft. Der Trainer umarmt dich.' + mod({ trust: 3 }); } },
+    ],
+  },
+);
+
+// ---------- Holo-Trainingshalle: einmal pro Saison gegen eine Legende antreten ----------
+const HOLO_DEFAULTS = [
+  { name: 'Holo-Stürmer X1', peak: 90, title: 'Trainingsprogramm' },
+  { name: 'Holo-Spielmacher Z7', peak: 93, title: 'Trainingsprogramm' },
+  { name: 'Holo-Abwehrmauer V9', peak: 96, title: 'Trainingsprogramm' },
+];
+let holoMsg = '';
+function holoOpponents() {
+  const hof = (typeof recoverHallOfFame === 'function' ? recoverHallOfFame() : []).filter(e => e.name !== S.player.name && e.peak)
+    .sort((a, b) => b.peak - a.peak).slice(0, 5)
+    .map(e => ({ name: e.name, peak: e.peak, title: `${e.era ? `${ERA_ICON[e.era] || ''} ` : ''}${e.title || 'Ruhmeshalle'}` }));
+  return hof.length >= 3 ? hof : hof.concat(HOLO_DEFAULTS.slice(0, 3 - hof.length));
+}
+function holoDuel(o) {
+  const p = S.player;
+  S.season.holoDone = true;
+  S.holoDuels = S.holoDuels || { w: 0, l: 0 };
+  const win = chance(sigmoid((p.rating - o.peak + 6) / 4));
+  if (win) {
+    S.holoDuels.w++;
+    holoMsg = `<p>🏆 Du schlägst das Hologramm von <b>${esc(o.name)}</b> im Eins-gegen-eins! Die Legende nickt dir zu: „Nicht schlecht, Kleiner.“</p>` + mod({ devBonus: 1.2, form: 2, popularity: 1 });
+  } else {
+    S.holoDuels.l++;
+    holoMsg = `<p>Das Hologramm von <b>${esc(o.name)}</b> ist zu stark und lässt dich alt aussehen. Aber du lernst viel dabei.</p>` + mod({ devBonus: 0.6 });
+  }
+  render(true);
+}
+function renderHoloHall() {
+  if (!isFuture() || S.youth) return '';
+  const d = S.holoDuels || { w: 0, l: 0 };
+  if (holoMsg) { const m = holoMsg; holoMsg = ''; return `<section class="card holo-hall"><h2>🌀 Holo-Trainingshalle</h2>${m}<p class="muted small">Deine Bilanz gegen Hologramme: ${d.w} Siege, ${d.l} Niederlagen.</p></section>`; }
+  if (S.season.holoDone) return '';
+  const list = holoOpponents();
+  return `<section class="card holo-hall">
+    <h2>🌀 Holo-Trainingshalle</h2>
+    <p>Wähle eine Legende als Hologramm und tritt im Eins-gegen-eins an. Ein Sieg bringt mehr Entwicklung – aber auch eine Niederlage macht dich besser. Einmal pro Saison.</p>
+    <div class="choices">${list.map(o => btn(`${esc(o.name)}<small>${esc(o.title)} · Stärke ${o.peak} · Siegchance ${Math.round(sigmoid((S.player.rating - o.peak + 6) / 4) * 100)} %</small>`, () => holoDuel(o))).join('')}</div>
+    ${d.w + d.l ? `<p class="muted small">Bilanz: ${d.w} Siege, ${d.l} Niederlagen.</p>` : ''}
+  </section>`;
 }
 
 // ---------- Langlebigkeits-Serum: mit 32 die Chance, bis 50 zu spielen ----------
@@ -11417,7 +11672,7 @@ function renderSerumCard() {
   </section>`;
 }
 const renderPreseasonBase = renderPreseason;
-renderPreseason = function () { return renderSerumCard() + renderPreseasonBase(); };
+renderPreseason = function () { return renderSerumCard() + renderHoloHall() + renderPreseasonBase(); };
 
 // ---------- 2100-Trophäen: Hologramm (A), Chrom & Neon (B) und Kristall (C) ----------
 const F_TROPHY_STYLES = {

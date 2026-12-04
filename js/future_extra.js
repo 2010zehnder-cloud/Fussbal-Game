@@ -229,10 +229,11 @@ EVENTS.push(
     text: () => {
       const conf = clubLeague(S.clubId).conf;
       if (conf === 'LUNAR') return 'Endlich ist es so weit: Alle vier Jahre dürfen die Mondklubs mitspielen! In der Global Champions League trefft ihr auf die besten Vereine aus Europa und Südamerika. Euer Raumschiff zur Erde ist schon gebucht.';
+      if (conf === 'MARS') return 'Endlich ist es so weit: Die Mars-Klubs dürfen in der Global Champions League mitspielen! Euer Raumschiff ist sechs Monate unterwegs – ihr trainiert unterwegs in der Schwerelosigkeit.';
       return `In dieser Saison gibt es keine ${conf === 'CONMEBOL' ? 'Copa Galáctica' : 'Ultra Champions League'}: Die besten Klubs aus Europa, Südamerika und sogar vom Mond spielen gemeinsam die Global Champions League. Die Auslosung läuft live in allen Neuro-Feeds.`;
     },
     options: [
-      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); const conf = clubLeague(S.clubId).conf; return `Ihr bekommt ${pick(conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100', 'Luna City FC'] : conf === 'LUNAR' ? ['FC Bayern München', 'Real Madrid', 'Flamengo', 'Boca Juniors'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras', 'Luna City FC'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
+      { label: 'Auf einen Kracher hoffen', run: () => { setFlag(`global${S.year}`); const conf = clubLeague(S.clubId).conf; return `Ihr bekommt ${pick(conf === 'CONMEBOL' ? ['FC Bayern München', 'Real Madrid', 'Manchester City', 'Paris 2100', 'Luna City FC'] : SPACE_CONFS.includes(conf) ? ['FC Bayern München', 'Real Madrid', 'Flamengo', 'Boca Juniors'] : ['Flamengo', 'Boca Juniors', 'River Plate', 'Palmeiras', 'Luna City FC'])} in der Ligaphase. Die ganze Welt schaut zu.` + mod({ form: 2, popularity: 2 }); } },
       { label: 'Ruhig bleiben – erst kommt die Liga', run: () => { setFlag(`global${S.year}`); return 'Dein Trainer mag deine Einstellung.' + mod({ trust: 2 }); } },
     ],
   },
@@ -323,17 +324,115 @@ EVENTS.push(
   },
 );
 
-// Mondvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Mond-Zulage
-function moonOffer(offers, chosen, newOffer) {
-  if (!isFuture() || S.youth || onMoon() || S.player.age < 19 || !chance(0.7)) return;
+// Mond- und Marsvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Zulage
+const onMars = () => isFuture() && S && S.clubId && clubLeague(S.clubId).id === 'mars';
+function spaceOffer(league, offers, chosen, newOffer, bonus, tag) {
   const p = S.player;
-  // Passende Mondklubs: nicht viel stärker als du, die besten zuerst
-  const list = clubsIn('mond').filter(n => !chosen.includes(n) && clubStr(n) <= p.rating + 6).sort((a, b) => clubStr(b) - clubStr(a));
+  const list = clubsIn(league).filter(n => n !== S.clubId && !chosen.includes(n) && !offers.some(o => o.club === n) && clubStr(n) <= p.rating + 6).sort((a, b) => clubStr(b) - clubStr(a));
   const n = pick(list.slice(0, 5));
   if (!n) return;
   const o = newOffer(n);
-  o.salary *= 1.3; o.signing *= 1.5; o.moon = true;
+  o.salary *= bonus; o.signing *= 1.5; o.spaceTag = tag;
   offers.push(o);
+}
+function moonOffer(offers, chosen, newOffer) {
+  if (!isFuture() || S.youth || S.player.age < 19) return;
+  if (!onMoon() && chance(0.7)) spaceOffer('mond', offers, chosen, newOffer, 1.3, '🌙 Mond-Zulage: 30 % mehr Gehalt');
+  if (marsOpen() && !onMars() && chance(0.55)) spaceOffer('mars', offers, chosen, newOffer, 1.5, '🔴 Mars-Zulage: 50 % mehr Gehalt');
+}
+
+// ---------- Mars-Liga (ab 2120) ----------
+const marsOpen = () => isFuture() && S && S.year >= MARS_YEAR && !!leagueById('mars');
+function ensureMars() {
+  if (!isFuture() || !S || !S.player || S.year < MARS_YEAR) return;
+  if (!leagueById('mars')) LEAGUES.push(clone(MARS_LEAGUE));
+  if (!S.clubs['Olympus Mons FC']) {
+    for (const [n, str] of MARS_LEAGUE.clubs) if (!S.clubs[n]) S.clubs[n] = { league: 'mars', base: str, drift: 0 };
+    sendMail('Neuro-Feed Sport', 'Historischer Tag: Auf dem Mars wurde die Mars-Liga gegründet! Zehn Vereine aus den Marsstädten spielen um den Titel. Alle vier Jahre dürfen die besten zwei in der Global Champions League mitspielen. Die Mars-Klubs zahlen riesige Zulagen, denn der Flug dauert sechs Monate.');
+    toast('🔴 Die Mars-Liga ist gegründet!');
+  }
+}
+const syncEraBase = syncEra;
+syncEra = function () { syncEraBase(); ensureMars(); };
+
+EVENTS.push(
+  {
+    id: 'fMarsStaub', title: 'Staubsturm auf dem Mars', weight: () => 2,
+    cond: () => onMars() && !S.youth,
+    text: () => 'Ein Staubsturm, so groß wie ein ganzer Kontinent, zieht über die Marsstadt. Wochenlang ist der Himmel dunkelrot, die Solaranlagen liefern kaum Strom. Das Stadion darf nur mit halbem Licht spielen.',
+    options: [
+      { label: 'Im Halbdunkel trainieren, um besser zu sehen', run: () => 'Deine Augen gewöhnen sich an das schwache Licht. Im Spiel siehst du jetzt Dinge, die andere übersehen.' + mod({ devBonus: 1, form: 1 }) },
+      { label: 'Strom sparen helfen und Generatoren tragen', run: () => 'Die ganze Stadt sieht, wie du mit anpackst. Die Marsfans lieben dich.' + mod({ popularity: 6, form: -1 }) },
+    ],
+  },
+  {
+    id: 'fMarsFunk', title: '20 Minuten Verspätung', weight: () => 1.5,
+    cond: () => onMars() && !S.youth,
+    text: () => 'Ein Live-Interview mit einem Sender auf der Erde: Jede Frage braucht 20 Minuten bis zum Mars und deine Antwort wieder 20 Minuten zurück. Das Interview dauert den ganzen Tag.',
+    options: [
+      { label: 'Geduldig alle Fragen beantworten', run: () => 'Am Abend bist du müde, aber die Fans auf der Erde sind begeistert von deinen Geschichten vom Mars.' + mod({ popularity: 5, form: -1 }) },
+      { label: 'Alle Antworten vorher aufnehmen', run: () => chance(0.5) ? 'Clever! Deine Antworten passen sogar zu den Fragen.' + mod({ popularity: 3 }) : 'Peinlich: Auf die Frage nach deiner Familie antwortest du „Ich liebe Marskartoffeln“.' + mod({ popularity: -2 }) },
+    ],
+  },
+  {
+    id: 'fMarsKartoffel', title: 'Die Marskartoffel-Diät', weight: () => 1.2,
+    cond: () => onMars() && !S.youth,
+    text: () => 'Auf dem Mars wächst fast alles im Gewächshaus. Der Ernährungsberater des Vereins will, dass alle Spieler nur noch Marskartoffeln, Algen und Insektenburger essen.',
+    options: [
+      { label: 'Mitmachen', run: () => 'Schmeckt komisch, aber du bist so fit wie nie.' + mod({ form: 2, injuryProne: -2 }) },
+      { label: 'Heimlich Schokolade von der Erde bestellen', run: () => 'Die Lieferung kostet ein Vermögen – aber sie ist es wert.' + mod({ form: 1, money: -0.3 }) },
+    ],
+  },
+  {
+    id: 'fMarsRekord', title: 'Der erste Mars-Hattrick', weight: () => 1,
+    cond: () => onMars() && !S.youth && !hasFlag('marsHattrick') && POSITIONS[S.player.pos].group === 'att',
+    text: () => 'Noch nie hat jemand in der Mars-Liga einen Hattrick geschossen. Du hast heute schon zwei Tore gemacht – und es sind noch zehn Minuten.',
+    options: [
+      { label: 'Alles auf das dritte Tor', run: () => { setFlag('marsHattrick'); return chance(0.45) ? 'In der 89. Minute triffst du! Der erste Hattrick in der Geschichte des Mars! Dein Name steht jetzt in jedem Mars-Schulbuch.' + mod({ goals: 1, popularity: 8 }) : 'Der Ball knallt an den Pfosten. So knapp!' + mod({ form: 1 }); } },
+      { label: 'Für die Mannschaft spielen', run: () => { setFlag('marsHattrick'); return 'Du legst quer, dein Mitspieler trifft. Der Trainer umarmt dich.' + mod({ trust: 3 }); } },
+    ],
+  },
+);
+
+// ---------- Holo-Trainingshalle: einmal pro Saison gegen eine Legende antreten ----------
+const HOLO_DEFAULTS = [
+  { name: 'Holo-Stürmer X1', peak: 90, title: 'Trainingsprogramm' },
+  { name: 'Holo-Spielmacher Z7', peak: 93, title: 'Trainingsprogramm' },
+  { name: 'Holo-Abwehrmauer V9', peak: 96, title: 'Trainingsprogramm' },
+];
+let holoMsg = '';
+function holoOpponents() {
+  const hof = (typeof recoverHallOfFame === 'function' ? recoverHallOfFame() : []).filter(e => e.name !== S.player.name && e.peak)
+    .sort((a, b) => b.peak - a.peak).slice(0, 5)
+    .map(e => ({ name: e.name, peak: e.peak, title: `${e.era ? `${ERA_ICON[e.era] || ''} ` : ''}${e.title || 'Ruhmeshalle'}` }));
+  return hof.length >= 3 ? hof : hof.concat(HOLO_DEFAULTS.slice(0, 3 - hof.length));
+}
+function holoDuel(o) {
+  const p = S.player;
+  S.season.holoDone = true;
+  S.holoDuels = S.holoDuels || { w: 0, l: 0 };
+  const win = chance(sigmoid((p.rating - o.peak + 6) / 4));
+  if (win) {
+    S.holoDuels.w++;
+    holoMsg = `<p>🏆 Du schlägst das Hologramm von <b>${esc(o.name)}</b> im Eins-gegen-eins! Die Legende nickt dir zu: „Nicht schlecht, Kleiner.“</p>` + mod({ devBonus: 1.2, form: 2, popularity: 1 });
+  } else {
+    S.holoDuels.l++;
+    holoMsg = `<p>Das Hologramm von <b>${esc(o.name)}</b> ist zu stark und lässt dich alt aussehen. Aber du lernst viel dabei.</p>` + mod({ devBonus: 0.6 });
+  }
+  render(true);
+}
+function renderHoloHall() {
+  if (!isFuture() || S.youth) return '';
+  const d = S.holoDuels || { w: 0, l: 0 };
+  if (holoMsg) { const m = holoMsg; holoMsg = ''; return `<section class="card holo-hall"><h2>🌀 Holo-Trainingshalle</h2>${m}<p class="muted small">Deine Bilanz gegen Hologramme: ${d.w} Siege, ${d.l} Niederlagen.</p></section>`; }
+  if (S.season.holoDone) return '';
+  const list = holoOpponents();
+  return `<section class="card holo-hall">
+    <h2>🌀 Holo-Trainingshalle</h2>
+    <p>Wähle eine Legende als Hologramm und tritt im Eins-gegen-eins an. Ein Sieg bringt mehr Entwicklung – aber auch eine Niederlage macht dich besser. Einmal pro Saison.</p>
+    <div class="choices">${list.map(o => btn(`${esc(o.name)}<small>${esc(o.title)} · Stärke ${o.peak} · Siegchance ${Math.round(sigmoid((S.player.rating - o.peak + 6) / 4) * 100)} %</small>`, () => holoDuel(o))).join('')}</div>
+    ${d.w + d.l ? `<p class="muted small">Bilanz: ${d.w} Siege, ${d.l} Niederlagen.</p>` : ''}
+  </section>`;
 }
 
 // ---------- Langlebigkeits-Serum: mit 32 die Chance, bis 50 zu spielen ----------
@@ -356,7 +455,7 @@ function renderSerumCard() {
   </section>`;
 }
 const renderPreseasonBase = renderPreseason;
-renderPreseason = function () { return renderSerumCard() + renderPreseasonBase(); };
+renderPreseason = function () { return renderSerumCard() + renderHoloHall() + renderPreseasonBase(); };
 
 // ---------- 2100-Trophäen: Hologramm (A), Chrom & Neon (B) und Kristall (C) ----------
 const F_TROPHY_STYLES = {

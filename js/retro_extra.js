@@ -229,3 +229,62 @@ function renderAlbum() {
     ${dbl >= 3 && have < all.length ? `<div class="actions">${btn('🔄 3 doppelte gegen 1 fehlenden tauschen', albumTrade)}</div>` : ''}
   </details></section>`;
 }
+
+// ---------- Wende-Geschichte 1990/91: Deutschland wächst zusammen ----------
+const EAST_CLUBS = () => [...RETRO_EAST.bl, ...RETRO_EAST.bl2, ...RETRO_EAST.rl].map(c => c[0]);
+const atEastClub = () => S && S.clubId && EAST_CLUBS().includes(S.clubId);
+const germanClub = () => S && S.clubId && clubLeague(S.clubId).country === 'de';
+EVENTS.push(
+  {
+    id: 'rWendeTransfer', title: 'Ein Neuer aus dem Osten', weight: () => 6,
+    cond: () => isRetro() && S.year === 1990 && germanClub() && !hasFlag('wendeTransfer'),
+    text: () => 'Die Mauer ist gefallen. Dein Verein holt einen jungen Spieler aus der DDR-Oberliga, der auf deiner Position spielt. Er kennt niemanden in der Stadt und spricht im Training kaum ein Wort.',
+    options: [
+      { label: 'Ihn herzlich aufnehmen und die Stadt zeigen', run: () => { setFlag('wendeTransfer'); return 'Ihr werdet beste Freunde. Er zeigt dir Tricks, die man im Osten gelernt hat.' + mod({ trust: 3, devBonus: 0.5, popularity: 2 }); } },
+      { label: 'Ihn als Konkurrenten sehen', run: () => { setFlag('wendeTransfer'); return 'Ihr kämpft im Training um jeden Ball. Das macht euch beide besser, aber die Stimmung ist frostig.' + mod({ form: 2, trust: -1 }); } },
+      { label: 'Ihm bei Wohnung und Papieren helfen', run: () => { setFlag('wendeTransfer'); return 'Ohne dich hätte er nie eine Wohnung gefunden. Die Zeitung schreibt über deine Hilfe.' + mod({ popularity: 4 }); } },
+    ],
+  },
+  {
+    id: 'rEinheit', title: 'Tag der Deutschen Einheit', weight: () => 20,
+    cond: () => isRetro() && S.year === 1990 && (germanClub() || S.player.nation === 'Deutschland') && !hasFlag('einheit'),
+    text: () => '3. Oktober 1990: Deutschland ist wiedervereint. Im Stadion schwenken Fans aus Ost und West zusammen ihre Fahnen. Viele weinen vor Freude.',
+    options: [
+      { label: 'Eine Ehrenrunde mit den Fans drehen', run: () => { setFlag('einheit'); return 'Das Bild von dir mit einer schwarz-rot-goldenen Fahne ist am nächsten Tag in allen Zeitungen.' + mod({ popularity: 6, form: 1 }); } },
+      { label: 'Freikarten für Fans aus dem Osten spenden', run: () => { setFlag('einheit'); return 'Hunderte Fans aus Sachsen und Thüringen sehen zum ersten Mal ein Bundesligaspiel. Sie werden dich nie vergessen.' + mod({ popularity: 8, money: -0.02 }); } },
+    ],
+  },
+  {
+    id: 'rDDRAbschied', title: 'Das letzte Spiel der DDR', weight: () => 8,
+    cond: () => isRetro() && S.year === 1990 && S.player.nation === 'Deutschland' && !hasFlag('ddrAbschied'),
+    text: () => 'Im September 1990 bestreitet die DDR-Auswahl ihr allerletztes Länderspiel. Bald gibt es nur noch eine deutsche Nationalmannschaft – und damit viele neue Konkurrenten um deinen Platz.',
+    options: [
+      { label: 'Das Spiel im Fernsehen anschauen', run: () => { setFlag('ddrAbschied'); return 'Die DDR gewinnt ihr letztes Spiel. Du merkst: Da kommen richtig gute Spieler dazu.' + mod({ form: 1 }); } },
+      { label: 'Noch härter trainieren – der Kampf um den Platz beginnt', run: () => { setFlag('ddrAbschied'); return 'Du bleibst jeden Tag länger auf dem Platz.' + mod({ devBonus: 0.8, form: -1 }); } },
+    ],
+  },
+  {
+    id: 'rOstAuswaerts', title: 'Auswärts im Osten', weight: () => 2,
+    cond: () => isRetro() && S.year >= 1991 && S.year <= 1994 && !S.youth && !atEastClub() && ['bl', 'bl2'].includes(clubLeague(S.clubId).id)
+      && EAST_CLUBS().some(n => S.clubs[n] && S.clubs[n].league === clubLeague(S.clubId).id),
+    text: () => {
+      const opp = EAST_CLUBS().filter(n => S.clubs[n] && S.clubs[n].league === clubLeague(S.clubId).id);
+      S.season.eastOpp = pick(opp);
+      return `Auswärtsspiel bei ${S.season.eastOpp}. Das Stadion ist alt, die Kabinen sind kalt und die Duschen tröpfeln – aber die Stimmung ist unglaublich. Die Fans haben jahrelang auf Bundesliga-Fußball gewartet.`;
+    },
+    options: [
+      { label: 'Die Stimmung genießen', run: () => `Du spielst befreit auf. Nach dem Spiel applaudieren dir sogar die Fans von ${S.season.eastOpp}.` + mod({ form: 2, popularity: 2 }) },
+      { label: 'Sich über die Kabine beschweren', run: () => 'Die Zeitung im Osten druckt deine Beschwerde. Beim nächsten Besuch wirst du ausgepfiffen.' + mod({ popularity: -4 }) },
+      { label: 'Nach dem Spiel Autogramme geben', run: () => 'Eine Stunde lang schreibst du Autogramme. Viele Kinder sehen zum ersten Mal einen Bundesliga-Profi.' + mod({ popularity: 5, form: -1 }) },
+    ],
+  },
+  {
+    id: 'rOstGeld', title: 'Geldsorgen im Osten', weight: () => 3,
+    cond: () => isRetro() && S.year >= 1991 && S.year <= 1997 && !S.youth && atEastClub() && !hasFlag(`ostGeld${S.year}`),
+    text: () => `${S.clubId} hat kaum Geld. Die alten Betriebe, die den Verein früher bezahlt haben, gibt es nicht mehr. Ein Sponsor aus dem Westen will helfen – aber nur, wenn die besten Spieler auf einen Teil ihres Gehalts verzichten.`,
+    options: [
+      { label: 'Auf Gehalt verzichten – für den Verein', run: () => { setFlag(`ostGeld${S.year}`); return 'Die Fans feiern dich als einen von ihnen. Der Verein ist gerettet.' + mod({ money: -0.1, popularity: 8, trust: 4 }); } },
+      { label: 'Ablehnen – ich habe einen Vertrag', run: () => { setFlag(`ostGeld${S.year}`); return 'Der Sponsor springt ab. Der Verein muss zwei Spieler verkaufen.' + mod({ trust: -4, popularity: -3 }); } },
+    ],
+  },
+);

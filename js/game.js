@@ -326,7 +326,7 @@ function europeFor(club) {
   if (idx < 0) return null;
   const C = CLUB_COMPS[confOf(L)];
   // Mondliga: international nur alle 4 Jahre in der Global Champions League
-  if (confOf(L) === 'LUNAR' && !isGlobalYear(S.year)) return null;
+  if (typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year)) return null;
   if (idx < L.cl) return 'cl';
   // 1990-Modus: Pokalsieger spielen im Europapokal der Pokalsieger
   if (retroCupWinner(club)) return 'ecl';
@@ -744,7 +744,7 @@ function endSeason() {
     if (L.id === PROMOTION.lower && pos <= PROMOTION.count) res.lines.push('⬆️ Aufstieg in die Bundesliga!');
     if (isRetro() && L.id === 'bl2' && pos > myTable.rows.length - 2) res.lines.push(`⬇️ Abstieg in die ${leagueById('rl').name}!`);
     if (isRetro() && L.id === 'rl' && pos <= 2) res.lines.push('⬆️ Aufstieg in die 2. Bundesliga!');
-    else if (pos <= L.cl && !(confOf(L) === 'LUNAR' && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
+    else if (pos <= L.cl && !(typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(confOf(L)) && !isGlobalYear(S.year + 1))) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].cl}.`);
     else if (CLUB_COMPS[confOf(L)].el && pos <= L.cl + L.el) res.lines.push(`Qualifiziert für: ${CLUB_COMPS[confOf(L)].el}.`);
   }
   if (cupRes) {
@@ -1664,7 +1664,7 @@ function renderTransfer() {
     const role = roleFor(p.rating, str, 45);
     const tags = [];
     if (of.superclub) tags.push(['good', '✨ Das Angebot deines Lebens']);
-    if (of.moon) tags.push(['good', '🌙 Mond-Zulage: 30 % mehr Gehalt']);
+    if (of.spaceTag) tags.push(['good', of.spaceTag]);
     if (of.dream) tags.push(['good', '⭐ Traumverein!']);
     if (of.loan) tags.push(['good', '🔁 Leihe: Spielpraxis sammeln']);
     if (of.medNote) tags.push(['bad', '🩺 Nach Medizincheck nachverhandelt']);
