@@ -1106,6 +1106,9 @@ function openTransfer() {
     if (sa) { const o = newOffer(sa); o.salary *= 1.4; o.signing *= 2; offers.push(o); }
   }
 
+  // 2100-Modus: Mondvereine melden sich extra (sonst gehen sie zwischen den großen Klubs unter)
+  if (typeof moonOffer === 'function') moonOffer(offers, chosen, newOffer);
+
   // Leihangebote für junge Ergänzungsspieler
   const wasBench = res.role === 'Ergänzungsspieler' || (res.role === 'Rotation' && res.games < 18) || res.role === 'U19';
   if (!released && p.age <= 22 && wasBench) {
@@ -1661,6 +1664,7 @@ function renderTransfer() {
     const role = roleFor(p.rating, str, 45);
     const tags = [];
     if (of.superclub) tags.push(['good', '✨ Das Angebot deines Lebens']);
+    if (of.moon) tags.push(['good', '🌙 Mond-Zulage: 30 % mehr Gehalt']);
     if (of.dream) tags.push(['good', '⭐ Traumverein!']);
     if (of.loan) tags.push(['good', '🔁 Leihe: Spielpraxis sammeln']);
     if (of.medNote) tags.push(['bad', '🩺 Nach Medizincheck nachverhandelt']);

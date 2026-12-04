@@ -3369,6 +3369,9 @@ function openTransfer() {
     if (sa) { const o = newOffer(sa); o.salary *= 1.4; o.signing *= 2; offers.push(o); }
   }
 
+  // 2100-Modus: Mondvereine melden sich extra (sonst gehen sie zwischen den großen Klubs unter)
+  if (typeof moonOffer === 'function') moonOffer(offers, chosen, newOffer);
+
   // Leihangebote für junge Ergänzungsspieler
   const wasBench = res.role === 'Ergänzungsspieler' || (res.role === 'Rotation' && res.games < 18) || res.role === 'U19';
   if (!released && p.age <= 22 && wasBench) {
@@ -3924,6 +3927,7 @@ function renderTransfer() {
     const role = roleFor(p.rating, str, 45);
     const tags = [];
     if (of.superclub) tags.push(['good', '✨ Das Angebot deines Lebens']);
+    if (of.moon) tags.push(['good', '🌙 Mond-Zulage: 30 % mehr Gehalt']);
     if (of.dream) tags.push(['good', '⭐ Traumverein!']);
     if (of.loan) tags.push(['good', '🔁 Leihe: Spielpraxis sammeln']);
     if (of.medNote) tags.push(['bad', '🩺 Nach Medizincheck nachverhandelt']);
@@ -11317,6 +11321,19 @@ EVENTS.push(
     ],
   },
 );
+
+// Mondvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Mond-Zulage
+function moonOffer(offers, chosen, newOffer) {
+  if (!isFuture() || S.youth || onMoon() || S.player.age < 19 || !chance(0.7)) return;
+  const p = S.player;
+  // Passende Mondklubs: nicht viel stärker als du, die besten zuerst
+  const list = clubsIn('mond').filter(n => !chosen.includes(n) && clubStr(n) <= p.rating + 6).sort((a, b) => clubStr(b) - clubStr(a));
+  const n = pick(list.slice(0, 5));
+  if (!n) return;
+  const o = newOffer(n);
+  o.salary *= 1.3; o.signing *= 1.5; o.moon = true;
+  offers.push(o);
+}
 
 // ---------- Langlebigkeits-Serum: mit 32 die Chance, bis 50 zu spielen ----------
 const serumOn = () => isFuture() && hasFlag('serum');

@@ -261,6 +261,19 @@ EVENTS.push(
   },
 );
 
+// Mondvereine machen im 2100-Modus regelmäßig ein eigenes Angebot mit Mond-Zulage
+function moonOffer(offers, chosen, newOffer) {
+  if (!isFuture() || S.youth || onMoon() || S.player.age < 19 || !chance(0.7)) return;
+  const p = S.player;
+  // Passende Mondklubs: nicht viel stärker als du, die besten zuerst
+  const list = clubsIn('mond').filter(n => !chosen.includes(n) && clubStr(n) <= p.rating + 6).sort((a, b) => clubStr(b) - clubStr(a));
+  const n = pick(list.slice(0, 5));
+  if (!n) return;
+  const o = newOffer(n);
+  o.salary *= 1.3; o.signing *= 1.5; o.moon = true;
+  offers.push(o);
+}
+
 // ---------- Langlebigkeits-Serum: mit 32 die Chance, bis 50 zu spielen ----------
 const serumOn = () => isFuture() && hasFlag('serum');
 const maxPlayAge = () => (serumOn() ? 51 : 41);
