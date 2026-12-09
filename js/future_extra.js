@@ -567,3 +567,40 @@ trophyIcon = function (name, cls = 'ti-svg') {
   const shape = isFuture() ? futureTrophyShape(name) : null;
   return shape ? futureTrophySVG(shape, cls) : trophyIconBase(name, cls);
 };
+
+// ---------- Weltraum-Derby: Mond gegen Mars ----------
+const planetOf = n => (S.clubs[n] ? ({ mond: 'Mond', mars: 'Mars' })[clubLeague(n).id] || 'Erde' : 'Erde');
+const flavorMatchBase = flavorMatch;
+flavorMatch = function (c, L) {
+  flavorMatchBase(c, L);
+  if (!isFuture() || S.youth || !SPACE_CONFS.includes(L.conf) || !marsOpen() || c.comp !== euroName() || !chance(0.6)) return;
+  const other = L.id === 'mond' ? 'mars' : 'mond';
+  const opp = pick(clubsIn(other).sort((a, b) => clubStr(b) - clubStr(a)).slice(0, 4));
+  if (!opp) return;
+  c.opp = opp;
+  c.spaceDerby = true;
+  c.situation = `🌍 WELTRAUM-DERBY! ${L.id === 'mond' ? 'Mond gegen Mars' : 'Mars gegen Mond'} – das größte Duell des Sonnensystems. Die Fans auf dem Mars sehen jede Szene mit 12 Minuten Verspätung, trotzdem singen alle mit. ` + c.situation;
+};
+const derbyResultBase = derbyResult;
+derbyResult = function (c, us, them) {
+  let text = derbyResultBase(c, us, them);
+  if (!c.spaceDerby) return text;
+  S.spaceDerby = S.spaceDerby || { w: 0, d: 0, l: 0 };
+  const p = S.player;
+  if (us > them) { S.spaceDerby.w++; p.popularity = clamp(p.popularity + 4, 0, 100); text += ` 🌍 Weltraum-Derby gewonnen! Auf deinem Planeten wird die ganze Nacht gefeiert.`; queueFx('fanfare'); }
+  else if (us < them) { S.spaceDerby.l++; p.popularity = clamp(p.popularity - 2, 0, 100); text += ` 🌍 Weltraum-Derby verloren. Die Fans vom anderen Planeten schicken hämische Funksprüche.`; }
+  else { S.spaceDerby.d++; text += ' 🌍 Unentschieden im Weltraum-Derby.'; }
+  return text;
+};
+
+// ---------- Erfolge für Mond, Mars und Serum ----------
+ACHIEVEMENTS.push(
+  { id: 'planets', name: 'Auf allen Planeten', desc: 'Spiele in einer Karriere auf der Erde, auf dem Mond und auf dem Mars.',
+    test: () => { const w = new Set(S.history.filter(h => !h.youth && !h.banned && S.clubs[h.club]).map(h => planetOf(h.club))); return w.has('Erde') && w.has('Mond') && w.has('Mars'); } },
+  { id: 'mondking', name: 'Mondkönig', desc: 'Werde Mondliga-Meister.', test: () => S.titles.some(t => t.startsWith('Mondliga-Meister')) },
+  { id: 'marsking', name: 'Herrscher des roten Planeten', desc: 'Werde Mars-Meister.', test: () => S.titles.some(t => t.startsWith('Mars-Meister')) },
+  { id: 'spacecl', name: 'Weltraum-Sieger', desc: 'Gewinne die Weltraum-Champions-League.', test: () => S.titles.some(t => t.startsWith('Weltraum-Champions-League-Sieger')) },
+  { id: 'spacederby', name: 'Weltraum-Derbykönig', desc: 'Gewinne 3 Weltraum-Derbys zwischen Mond und Mars.', test: () => !!S.spaceDerby && S.spaceDerby.w >= 3 },
+  { id: 'goal50', name: 'Tor mit 50', desc: 'Schieße mit 50 Jahren noch ein Tor (geht nur mit dem Serum).', test: () => S.history.some(h => !h.youth && h.age >= 50 && h.goals >= 1) },
+  { id: 'holo10', name: 'Hologramm-Jäger', desc: 'Gewinne 10 Duelle in der Holo-Trainingshalle.', test: () => !!S.holoDuels && S.holoDuels.w >= 10 },
+);

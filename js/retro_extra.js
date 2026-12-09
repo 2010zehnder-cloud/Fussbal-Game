@@ -288,3 +288,34 @@ EVENTS.push(
     ],
   },
 );
+
+// ---------- WM 1994 in den USA ----------
+// Hitze-Spiele zur Mittagszeit: Wer sich vorbereitet hat, ist im Vorteil
+function wm94(out, wm, summer) {
+  if (!isRetro() || !wm || summer !== 1994) return 0;
+  out.lines.push('🇺🇸 WM 1994 in den USA: Viele Spiele beginnen um 12 Uhr mittags, damit Europa abends zuschauen kann – bei bis zu 40 Grad in Dallas und Orlando.');
+  if (hasFlag('hitze94')) { out.lines.push('🌡️ Dein Hitzetraining zahlt sich aus: Während andere in der Mittagssonne einbrechen, läufst du bis zur letzten Minute.'); return 1.5; }
+  if (hasFlag('hitze94nein')) { out.lines.push('🥵 Die Hitze macht dir zu schaffen. Nach 60 Minuten brennen deine Beine.'); return -1; }
+  return 0;
+}
+EVENTS.push(
+  {
+    id: 'rWM94Hitze', title: 'Vorbereitung auf die Hitze-WM', weight: () => 15,
+    cond: () => isRetro() && S.year === 1993 && !S.youth && S.player.caps > 0 && !hasFlag('hitze94') && !hasFlag('hitze94nein'),
+    text: () => 'Im Sommer ist die WM in den USA. Die Ärzte warnen: Viele Spiele finden mittags bei über 35 Grad statt. Dein Nationaltrainer schlägt ein spezielles Hitzetraining vor.',
+    options: [
+      { label: 'Im Trainingsanzug in der Sauna laufen', run: () => { setFlag('hitze94'); return 'Es ist die Hölle – aber dein Körper gewöhnt sich an die Hitze.' + mod({ form: -1, devBonus: 0.3 }); } },
+      { label: 'Ein Trainingslager in Florida buchen', run: () => { setFlag('hitze94'); return 'Zwei Wochen Sonne, Hitze und Training. Du kommst braun gebrannt und topfit zurück.' + mod({ money: -0.05, form: 2 }); } },
+      { label: '„Hitze? Das schaffe ich schon“', run: () => { setFlag('hitze94nein'); return 'Du trainierst ganz normal weiter. Mal sehen, ob das gut geht …' + mod({ form: 1 }); } },
+    ],
+  },
+  {
+    id: 'rWM94Soccer', title: 'Amerika entdeckt „Soccer“', weight: () => 3,
+    cond: () => isRetro() && S.year >= 1994 && S.year <= 1995 && !S.youth && S.player.popularity >= 45 && !hasFlag('soccerUSA'),
+    text: () => 'Nach der WM ist Fußball in den USA plötzlich beliebt. 1996 soll dort eine neue Profiliga starten. Ein Sportartikel-Hersteller will, dass du auf einer Werbetour durch Amerika „Soccer“ erklärst.',
+    options: [
+      { label: 'Die Werbetour machen', run: () => { setFlag('soccerUSA'); return 'Du zeigst in Talkshows, wie man einen Ball jongliert. Die Amerikaner sind begeistert.' + mod({ money: 0.1, popularity: 4, form: -1 }); } },
+      { label: 'Lieber Urlaub machen', run: () => { setFlag('soccerUSA'); return 'Du erholst dich am See. Perfekt für die neue Saison.' + mod({ form: 2 }); } },
+    ],
+  },
+);

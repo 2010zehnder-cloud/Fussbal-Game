@@ -925,7 +925,9 @@ function euroPool(club, comp) {
   const min = comp === 'cl' ? C.clMin : comp === 'ecl' ? C.eclMin : C.elMin, maxS = comp === 'cl' ? 99 : comp === 'ecl' ? C.eclMax : C.elMax;
   // In Europa trifft man keine Klubs aus der eigenen Liga; anderswo gibt es zu wenige spielbare Ligen dafür
   // Global Champions League (2100-Modus): Klubs aus Europa und Südamerika gemeinsam
-  const confs = typeof globalCL === 'function' && globalCL(conf, comp) ? GLOBAL_CONFS : [conf];
+  // Weltraum-Champions-League: Gegner von Mond und Mars
+  const confs = typeof globalCL === 'function' && globalCL(conf, comp) ? GLOBAL_CONFS
+    : comp === 'ecl' && typeof SPACE_CONFS !== 'undefined' && SPACE_CONFS.includes(conf) ? SPACE_CONFS : [conf];
   const pool = Object.keys(S.clubs).filter(n => n !== club && confs.includes(confOf(clubLeague(n)))
     && (conf !== 'UEFA' || S.clubs[n].league !== L.id) && clubStr(n) >= min && clubStr(n) <= maxS)
     .map(n => ({ name: n, str: clubStr(n) }));
@@ -1031,7 +1033,9 @@ function tournament(res) {
   const starPull = 0.15 + 0.15 * clamp((86 - nat.str) / 6, 0, 1);
   const host = isHost(wm, summer, nat.name);
   if (host) out.lines.push(`🏠 Heimturnier! ${nat.name} ist Gastgeber – das ganze Land steht hinter euch.`);
-  const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0) + (host ? 3 : 0);
+  // 1990-Modus: Besonderheiten der WM 1994 in den USA
+  const extra = typeof wm94 === 'function' ? wm94(out, wm, summer) : 0;
+  const ownStr = nat.str + (starter ? (p.rating - nat.str) * starPull : 0) + (host ? 3 : 0) + extra;
   // Turnierbaum: Gruppenphase und frühe K.-o.-Runden werden simuliert, Halbfinale und Finale live gespielt
   const br = simTournament(ownStr, nat.name, pool, rounds);
   out.bracket = br;
@@ -1349,7 +1353,9 @@ function startModern() {
 }
 const openDetails = html => html.replace(/<details(?![^>]*open)/g, '<details open');
 function startTiles() {
-  const doneCh = doneChallenges().length;
+  // Herausforderungen aller drei Modi zusammen
+  const doneCh = doneChallenges().length + doneRetroChallenges().length + doneFutureChallenges().length;
+  const allCh = CHALLENGES.length + RETRO_CHALLENGES.length + FUTURE_CHALLENGES.length;
   const hof = recoverHallOfFame().filter(e => !e.era).length;
   const rec = loadRecords(null); seedRecordsFromHof(rec, null);
   const recN = RECORDS.filter(([k]) => rec[k]).length;
@@ -1359,7 +1365,7 @@ function startTiles() {
   const chip = prestigeOn() ? (prestigeChip() || '').replace(/<[^>]+>/g, '').trim() : '';
   const t = [
     ['daily', '🎯', 'Tages-Challenge', 'heute neu'],
-    ['challenges', '🏅', 'Heraus&shy;forderungen', `${doneCh}/${CHALLENGES.length}`],
+    ['challenges', '🏅', 'Heraus&shy;forderungen', `${doneCh}/${allCh}`],
     ['random', '🎲', 'Zufalls-Karriere', 'sofort los'],
     ['hof', '🏛️', 'Ruhmeshalle', hof ? `${hof}` : 'leer'],
     ['records', '📖', 'Rekorde', recN ? `${recN}` : 'leer'],
@@ -1391,7 +1397,7 @@ function renderStartPage(id) {
   const empty = (h, t) => `<section class="card"><h2>${h}</h2><p class="muted">${t}</p></section>`;
   let body = '';
   if (id === 'daily') body = renderDailyCard();
-  else if (id === 'challenges') body = renderChallenges();
+  else if (id === 'challenges') body = renderChallenges() + renderChallenges('1990') + renderChallenges('2100');
   else if (id === 'hof') body = renderHallOfFame() || empty('🏛️ Ruhmeshalle', 'Noch keine beendete Karriere. Wenn du eine Karriere beendest, landet dein Spieler hier.');
   else if (id === 'records') body = renderRecords() || empty('📖 Rekordbuch', 'Noch keine Rekorde. Beende eine Karriere, um die ersten Rekorde aufzustellen.');
   else if (id === 'collection') body = renderCollection();
