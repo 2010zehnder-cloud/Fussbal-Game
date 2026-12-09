@@ -604,3 +604,60 @@ ACHIEVEMENTS.push(
   { id: 'goal50', name: 'Tor mit 50', desc: 'Schieße mit 50 Jahren noch ein Tor (geht nur mit dem Serum).', test: () => S.history.some(h => !h.youth && h.age >= 50 && h.goals >= 1) },
   { id: 'holo10', name: 'Hologramm-Jäger', desc: 'Gewinne 10 Duelle in der Holo-Trainingshalle.', test: () => !!S.holoDuels && S.holoDuels.w >= 10 },
 );
+
+// ---------- Mein Sonnensystem: Flugroute (Karte) und Reise-Logbuch ----------
+const SOLAR_POS = { Erde: [70, 112, 34, 'e', '🌍'], Mond: [165, 52, 16, 'm', '🌙'], Mars: [268, 120, 24, 'r', '🔴'] };
+// Kurzer Titelname für das Logbuch
+const shortTitle = t => t.replace(/ \(.*\)$/, '').replace(/-Sieger$/, '').replace(/-Champions-League$/, ' CL').replace(/-League$/, ' League').replace(/^Europa-Star /, 'Europa Star ');
+function solarStations() {
+  const list = [];
+  for (const h of S.history.filter(x => !x.youth && !x.banned && S.clubs[x.club])) {
+    const titles = S.titles.filter(t => t.endsWith(`(${seasonLabel(h.year)})`) && (S.titleLog || []).some(l => l.club === h.club && t.startsWith(l.title)));
+    const last = list[list.length - 1];
+    if (last && last.club === h.club) { last.seasons++; last.titles.push(...titles); continue; }
+    list.push({ year: h.year, club: h.club, planet: planetOf(h.club), seasons: 1, titles });
+  }
+  return list;
+}
+function renderSolarCard() {
+  if (!isFuture() || !S.history) return '';
+  const st = solarStations();
+  if (!st.length) return '';
+  const per = {};
+  for (const s of st) { const p = per[s.planet] = per[s.planet] || { seasons: 0, titles: 0 }; p.seasons += s.seasons; p.titles += s.titles.length; }
+  // Reihenfolge der besuchten Planeten für die Flugbahn
+  const order = st.map(s => s.planet).filter((p, i, a) => i === 0 || a[i - 1] !== p);
+  const path = order.slice(1).map((to, i) => {
+    const [x1, y1] = SOLAR_POS[order[i]], [x2, y2] = SOLAR_POS[to];
+    const bend = 38 + (i % 2) * 18;
+    return `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.min(y1, y2) - bend} ${x2} ${y2}" fill="none" stroke="#7df9ff" stroke-width="2.5" stroke-dasharray="6 5" filter="url(#sgl)"/>`;
+  }).join('');
+  const now = order[order.length - 1];
+  const planets = Object.entries(SOLAR_POS).map(([name, [x, y, r, g]]) => {
+    const p = per[name];
+    const labelY = name === 'Mond' ? y + r + 18 : y + r + 20;
+    return `<g opacity="${p ? 1 : 0.3}"><circle cx="${x}" cy="${y}" r="${r}" fill="url(#s${g})"/>
+      <text x="${x}" y="${labelY}" fill="#fff" font-weight="700" font-size="13" text-anchor="middle">${name}</text>
+      <text x="${x}" y="${labelY + 13}" fill="#9ab" font-size="10.5" text-anchor="middle">${p ? `${p.seasons} ${p.seasons === 1 ? 'Saison' : 'Saisons'} · ${p.titles} ${p.titles === 1 ? 'Titel' : 'Titel'}` : 'noch nicht besucht'}</text></g>`;
+  }).join('');
+  const [rx, ry, rr] = SOLAR_POS[now];
+  const svg = `<svg viewBox="0 0 330 186" class="solar-map" role="img" aria-label="Karte deiner Reise durchs Sonnensystem">
+    <defs><radialGradient id="se" cx=".35" cy=".3"><stop offset="0" stop-color="#7ec8ff"/><stop offset=".5" stop-color="#2f7de1"/><stop offset="1" stop-color="#0b3a8a"/></radialGradient>
+    <radialGradient id="sm" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ccd4"/><stop offset="1" stop-color="#6c707c"/></radialGradient>
+    <radialGradient id="sr" cx=".35" cy=".3"><stop offset="0" stop-color="#ffb38a"/><stop offset=".5" stop-color="#e2542a"/><stop offset="1" stop-color="#7a1f0b"/></radialGradient>
+    <filter id="sgl"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${path}${planets}<text x="${rx + rr - 4}" y="${ry - rr + 2}" font-size="16">🚀</text></svg>`;
+  const shown = st.slice(-8);
+  const log = shown.map(s => {
+    const cnt = {};
+    s.titles.map(shortTitle).forEach(t => { cnt[t] = (cnt[t] || 0) + 1; });
+    const ts = Object.entries(cnt).map(([t, n]) => (n > 1 ? `${n}× ${t}` : t));
+    return `<li><i>${SOLAR_POS[s.planet][4]}</i><b>${s.year}</b><span>${esc(s.club)}</span><small>${s.planet}${ts.length ? ` · 🏆 ${esc(ts.slice(0, 2).join(', '))}${ts.length > 2 ? ` +${ts.length - 2}` : ''}` : ''}</small></li>`;
+  }).join('');
+  const worlds = Object.keys(per).length;
+  return `<section class="card solar-card"><div class="solar-stars"></div>
+    <h2>MEIN SONNENSYSTEM</h2>${svg}
+    <ul class="solar-log">${st.length > shown.length ? '<li class="more">…</li>' : ''}${log}</ul>
+    <p class="solar-foot"><span class="solar-badge">${worlds} von 3 Welten</span> ${order.length - 1} ${order.length - 1 === 1 ? 'Planetenwechsel' : 'Planetenwechsel'}</p>
+  </section>`;
+}

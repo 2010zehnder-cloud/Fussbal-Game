@@ -1046,6 +1046,20 @@ img.crest.logo { border-radius: 0; background: none; object-fit: contain; paddin
 .rv-bar i { background: var(--red); }
 .rv-verdict { font-weight: 700; text-align: center; margin: 6px 0 0; }
 .rv-bar.empty span, .rv-bar.empty i { background: var(--line); }
+/* Mein Sonnensystem (2100-Modus) */
+.solar-card { position: relative; overflow: hidden; color: #e8f0ff; border-color: #3a2a6a; background: radial-gradient(circle at 30% 0%, #1c1550, #070418 70%); }
+.solar-card h2 { font: 900 15px "Orbitron", sans-serif; letter-spacing: .5px; color: #7df9ff; margin-bottom: 4px; position: relative; }
+.solar-stars { position: absolute; inset: 0; pointer-events: none; opacity: .7;
+  background-image: radial-gradient(1px 1px at 10% 20%, #fff, transparent), radial-gradient(1px 1px at 70% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 80%, #cdf, transparent),
+    radial-gradient(1px 1px at 85% 60%, #fff, transparent), radial-gradient(1px 1px at 25% 55%, #fff, transparent), radial-gradient(1px 1px at 55% 40%, #cdf, transparent); }
+.solar-map { width: 100%; height: auto; display: block; position: relative; font-family: var(--font-body); }
+.solar-log { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13px; position: relative; }
+.solar-log li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.solar-log li.more { color: #9ab; justify-content: center; }
+.solar-log i { font-style: normal; width: 18px; text-align: center; }
+.solar-log small { color: #9ab; font-size: 11.5px; }
+.solar-foot { margin: 8px 0 0; font-size: 12px; position: relative; color: #e8f0ff; }
+.solar-badge { display: inline-block; background: rgba(125,249,255,.14); color: #7df9ff; border-radius: 8px; padding: 0 6px; font-weight: 700; margin-right: 6px; }
 
 </style>
 <header class="top"><span>⚽ Fußballkarriere</span><span class="hbtns"><button id="home-btn" class="helpbtn" type="button" aria-label="Zum Hauptmenü" title="Zum Hauptmenü" hidden>🏠<span class="hl"> Menü</span></button><button id="settings-btn" class="helpbtn" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button><button id="help-btn" class="helpbtn" type="button" aria-label="Hilfe">?<span class="hl"> Hilfe</span></button></span></header>
@@ -6151,7 +6165,7 @@ function renderHub() {
   else if (uiTab === 'people') content = renderPeople() + `<section class="card"><h3>Bester Freund</h3><div class="people">${renderBuddy()}</div></section>`;
   else if (uiTab === 'money') content = renderMoneyOverview() + renderBusiness() + renderShop();
   else if (uiTab === 'mail') content = renderInbox();
-  else if (uiTab === 'career') content = renderPerks() + renderCareerCard() + renderRivalCard() + renderCardAlbum() + renderBallonRace() + renderChant() + renderTrophyCabinet() + renderAlbum() + renderShirts() + renderDiary() + (renderCareerChart() + renderHistory() || '<section class="card"><p class="muted">Dein Karriereverlauf erscheint hier nach der ersten Saison.</p></section>') + renderDreamClub() + renderShare();
+  else if (uiTab === 'career') content = renderPerks() + renderCareerCard() + renderRivalCard() + (typeof renderSolarCard === 'function' ? renderSolarCard() : '') + renderCardAlbum() + renderBallonRace() + renderChant() + renderTrophyCabinet() + renderAlbum() + renderShirts() + renderDiary() + (renderCareerChart() + renderHistory() || '<section class="card"><p class="muted">Dein Karriereverlauf erscheint hier nach der ersten Saison.</p></section>') + renderDreamClub() + renderShare();
   else content = S.phase === 'preseason' ? renderPreseason() : renderTransfer();
   return `<nav class="tabs" aria-label="Bereiche">${tabs}</nav>${uiTab === 'main' ? tip(S.phase) : ''}${openAll(content)}`;
 }
@@ -11874,5 +11888,62 @@ ACHIEVEMENTS.push(
   { id: 'goal50', name: 'Tor mit 50', desc: 'Schieße mit 50 Jahren noch ein Tor (geht nur mit dem Serum).', test: () => S.history.some(h => !h.youth && h.age >= 50 && h.goals >= 1) },
   { id: 'holo10', name: 'Hologramm-Jäger', desc: 'Gewinne 10 Duelle in der Holo-Trainingshalle.', test: () => !!S.holoDuels && S.holoDuels.w >= 10 },
 );
+
+// ---------- Mein Sonnensystem: Flugroute (Karte) und Reise-Logbuch ----------
+const SOLAR_POS = { Erde: [70, 112, 34, 'e', '🌍'], Mond: [165, 52, 16, 'm', '🌙'], Mars: [268, 120, 24, 'r', '🔴'] };
+// Kurzer Titelname für das Logbuch
+const shortTitle = t => t.replace(/ \(.*\)$/, '').replace(/-Sieger$/, '').replace(/-Champions-League$/, ' CL').replace(/-League$/, ' League').replace(/^Europa-Star /, 'Europa Star ');
+function solarStations() {
+  const list = [];
+  for (const h of S.history.filter(x => !x.youth && !x.banned && S.clubs[x.club])) {
+    const titles = S.titles.filter(t => t.endsWith(`(${seasonLabel(h.year)})`) && (S.titleLog || []).some(l => l.club === h.club && t.startsWith(l.title)));
+    const last = list[list.length - 1];
+    if (last && last.club === h.club) { last.seasons++; last.titles.push(...titles); continue; }
+    list.push({ year: h.year, club: h.club, planet: planetOf(h.club), seasons: 1, titles });
+  }
+  return list;
+}
+function renderSolarCard() {
+  if (!isFuture() || !S.history) return '';
+  const st = solarStations();
+  if (!st.length) return '';
+  const per = {};
+  for (const s of st) { const p = per[s.planet] = per[s.planet] || { seasons: 0, titles: 0 }; p.seasons += s.seasons; p.titles += s.titles.length; }
+  // Reihenfolge der besuchten Planeten für die Flugbahn
+  const order = st.map(s => s.planet).filter((p, i, a) => i === 0 || a[i - 1] !== p);
+  const path = order.slice(1).map((to, i) => {
+    const [x1, y1] = SOLAR_POS[order[i]], [x2, y2] = SOLAR_POS[to];
+    const bend = 38 + (i % 2) * 18;
+    return `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${Math.min(y1, y2) - bend} ${x2} ${y2}" fill="none" stroke="#7df9ff" stroke-width="2.5" stroke-dasharray="6 5" filter="url(#sgl)"/>`;
+  }).join('');
+  const now = order[order.length - 1];
+  const planets = Object.entries(SOLAR_POS).map(([name, [x, y, r, g]]) => {
+    const p = per[name];
+    const labelY = name === 'Mond' ? y + r + 18 : y + r + 20;
+    return `<g opacity="${p ? 1 : 0.3}"><circle cx="${x}" cy="${y}" r="${r}" fill="url(#s${g})"/>
+      <text x="${x}" y="${labelY}" fill="#fff" font-weight="700" font-size="13" text-anchor="middle">${name}</text>
+      <text x="${x}" y="${labelY + 13}" fill="#9ab" font-size="10.5" text-anchor="middle">${p ? `${p.seasons} ${p.seasons === 1 ? 'Saison' : 'Saisons'} · ${p.titles} ${p.titles === 1 ? 'Titel' : 'Titel'}` : 'noch nicht besucht'}</text></g>`;
+  }).join('');
+  const [rx, ry, rr] = SOLAR_POS[now];
+  const svg = `<svg viewBox="0 0 330 186" class="solar-map" role="img" aria-label="Karte deiner Reise durchs Sonnensystem">
+    <defs><radialGradient id="se" cx=".35" cy=".3"><stop offset="0" stop-color="#7ec8ff"/><stop offset=".5" stop-color="#2f7de1"/><stop offset="1" stop-color="#0b3a8a"/></radialGradient>
+    <radialGradient id="sm" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c9ccd4"/><stop offset="1" stop-color="#6c707c"/></radialGradient>
+    <radialGradient id="sr" cx=".35" cy=".3"><stop offset="0" stop-color="#ffb38a"/><stop offset=".5" stop-color="#e2542a"/><stop offset="1" stop-color="#7a1f0b"/></radialGradient>
+    <filter id="sgl"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${path}${planets}<text x="${rx + rr - 4}" y="${ry - rr + 2}" font-size="16">🚀</text></svg>`;
+  const shown = st.slice(-8);
+  const log = shown.map(s => {
+    const cnt = {};
+    s.titles.map(shortTitle).forEach(t => { cnt[t] = (cnt[t] || 0) + 1; });
+    const ts = Object.entries(cnt).map(([t, n]) => (n > 1 ? `${n}× ${t}` : t));
+    return `<li><i>${SOLAR_POS[s.planet][4]}</i><b>${s.year}</b><span>${esc(s.club)}</span><small>${s.planet}${ts.length ? ` · 🏆 ${esc(ts.slice(0, 2).join(', '))}${ts.length > 2 ? ` +${ts.length - 2}` : ''}` : ''}</small></li>`;
+  }).join('');
+  const worlds = Object.keys(per).length;
+  return `<section class="card solar-card"><div class="solar-stars"></div>
+    <h2>MEIN SONNENSYSTEM</h2>${svg}
+    <ul class="solar-log">${st.length > shown.length ? '<li class="more">…</li>' : ''}${log}</ul>
+    <p class="solar-foot"><span class="solar-badge">${worlds} von 3 Welten</span> ${order.length - 1} ${order.length - 1 === 1 ? 'Planetenwechsel' : 'Planetenwechsel'}</p>
+  </section>`;
+}
 
 </script>
