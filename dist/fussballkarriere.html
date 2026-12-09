@@ -5152,6 +5152,14 @@ function rivalSeason(res) {
   if (r.serum && a >= 32) g = a <= 36 ? -0.6 : a <= 39 ? -1.2 : a <= 44 ? -2.2 : -2.7;
   if (g > 0 && r.rating >= r.potential) g *= 0.15;
   r.rating = clamp(r.rating + g + rand(-1.2, 1.5), 40, 99);
+  // Der Rivale bleibt meist ungefähr so stark wie du: mal knapp vorne, mal knapp hinten
+  if (r.edge === undefined) r.edge = rand(-2, 2.5);
+  if (chance(0.25)) r.edge = clamp(r.edge + rand(-1.5, 1.5), -3, 3.5);
+  // Junge Spieler wachsen noch in dieser Saison: das Wachstum gleich mit einrechnen
+  const pa = S.player.age, grow = pa <= 19 ? 4 : pa <= 22 ? 3 : pa <= 25 ? 1.2 : 0;
+  const target = S.player.rating + grow + r.edge;
+  r.rating = clamp(r.rating + (target - r.rating) * 0.65, 40, 99);
+  r.potential = Math.max(r.potential, Math.round(r.rating));
   const str = clubStr(r.club);
   const games = r.age < 18 ? 0 : randInt(26, 48);
   const q = clamp(0.5 + (r.rating - 72) * 0.035 + (r.rating - str) * 0.02, 0.15, 1.8);
