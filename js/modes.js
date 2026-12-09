@@ -396,8 +396,8 @@ function applyChallenge(id) {
   S.peak = ch.rating;
   // Manche Herausforderungen brauchen ein sicheres Riesentalent
   if (ch.potential) { S.player.potential = Math.max(S.player.potential, ch.potential); S.scoutGuess = clamp(S.player.potential + randInt(-3, 3), 60, 99); }
-  // Retro-Herausforderung mit späterem Start (z. B. Hansa Rostock ab 1991)
-  if (ch.year) { S.year = ch.year; S.academyOffers = academyOffers(); }
+  // Herausforderung mit späterem Start (z. B. Hansa Rostock ab 1991 oder die Mars-Liga ab 2110)
+  if (ch.year) { S.year = ch.year; if (typeof ensureMars === 'function') ensureMars(); S.academyOffers = academyOffers(); }
   if (isRetro()) eraEvents(S.year);
   if (ch.club && !ch.academy) {
     S.player.age = ch.age;
