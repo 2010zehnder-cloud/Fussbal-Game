@@ -56,6 +56,7 @@ function finalStat(f, key) {
 
 function playFinalOption(i) {
   const f = S.finals[0], c = f.current, o = c.options[i];
+  if (c.golden) { playGoldenGoal(f, o); return; }
   const q = quality();
   let text, ok;
   const minute = FINAL_MINUTES[f.scene];
@@ -91,25 +92,65 @@ function playFinalOption(i) {
 
 function continueFinal() {
   const f = S.finals[0];
+  // Nach der live gespielten Golden-Goal-Szene geht es direkt zum Abpfiff
+  if (f.goldenLive) { f.goldenLive = false; f.current = null; endFinal(f); return; }
   f.scene++;
   f.current = null;
   if (f.scene < FINAL_MINUTES.length) { nextFinalScene(); return; }
   simChunk(f, FINAL_MINUTES[FINAL_MINUTES.length - 1], 90);
+  // 1990-Modus: Zwischen 1996 und 2004 entscheidet in der Verlängerung das erste Tor (Golden Goal)
+  const gy = f.kind === 'nation' ? parseInt(String(f.title).slice(-4), 10) : S.year + 1;
+  if (goldenGoalYear(gy)) {
+    // Spannende Schlussminuten: Bei einem Tor Unterschied gleicht der Gegner oder ihr manchmal noch aus
+    if (Math.abs(f.us - f.them) === 1 && chance(0.3)) {
+      const weBehind = f.us < f.them;
+      if (weBehind) f.us++; else f.them++;
+      f.log.push(`${randInt(88, 90)}'. ${weBehind ? 'AUSGLEICH in letzter Minute' : `Ausgleich für ${f.opp} in letzter Minute`}! (${f.us}:${f.them}) Es geht in die Verlängerung.`);
+    }
+    if (f.us === f.them) { startGoldenGoal(f); return; }
+  }
+  endFinal(f);
+}
+// Golden Goal: eine eigene Live-Szene in der Verlängerung
+function startGoldenGoal(f) {
+  const q = quality();
+  f.goldenLive = true;
+  f.current = {
+    golden: true, result: null,
+    situation: 'Verlängerung! Golden Goal: Das nächste Tor beendet das Spiel sofort. In der 104. Minute bekommst du den Ball am Strafraum.',
+    options: [
+      { label: 'Selbst abschließen', kind: 'goal', p: clamp(0.38 + q * 0.2, 0.15, 0.75) },
+      { label: 'Den freien Mitspieler bedienen', kind: 'assist', p: clamp(0.45 + q * 0.15, 0.15, 0.8) },
+      { label: 'Ball sichern und aufs Elfmeterschießen hoffen', kind: 'safe' },
+    ],
+  };
+}
+function playGoldenGoal(f, o) {
+  const minute = randInt(95, 118);
+  let text;
+  if (o.kind !== 'safe' && chance(o.p)) {
+    f.us++;
+    S.goldenGoalsMine = (S.goldenGoalsMine || 0) + 1;
+    if (o.kind === 'goal') { finalStat(f, 'goals'); text = `${goalCry()} GOLDEN GOAL! Du triffst in der ${minute}. Minute – das Spiel ist sofort aus!${celebrationText()}`; }
+    else { finalStat(f, 'assists'); text = `GOLDEN GOAL! Dein Pass in der ${minute}. Minute – dein Mitspieler trifft, das Spiel ist sofort aus!`; }
+    f.log.push(`${minute}'. ⚽ GOLDEN GOAL – ${o.kind === 'goal' ? 'durch dich' : 'nach deiner Vorlage'}! (${f.us}:${f.them})`);
+    queueFx('goal');
+  } else {
+    text = o.kind === 'safe' ? 'Du sicherst den Ball. Die Verlängerung läuft weiter …' : 'Knapp! Die Chance ist vorbei, die Verlängerung läuft weiter …';
+    // Danach fällt vielleicht noch ein Golden Goal – oder es gibt Elfmeterschießen
+    if (chance(0.55)) {
+      const m = randInt(minute + 1, 119);
+      if (chance(sigmoid((f.ownStr - f.oppStr) / 8))) { f.us++; f.log.push(`${m}'. ⚽ Golden Goal durch einen Mitspieler! (${f.us}:${f.them})`); text += ` In der ${m}. Minute trifft ein Mitspieler – Golden Goal!`; }
+      else { f.them++; f.log.push(`${m}'. Golden Goal für ${f.opp}. (${f.us}:${f.them})`); text += ` In der ${m}. Minute trifft ${f.opp} – das Spiel ist aus.`; }
+    }
+  }
+  f.golden = f.us !== f.them;
+  f.current.result = text;
+}
+function endFinal(f) {
   f.done = true;
   if (!f.semi && (f.mine || 0) >= 3) { S.finalHattricks = (S.finalHattricks || 0) + 1; f.log.push('🎩 Hattrick im Finale!'); }
   const res = S.seasonEnd;
-  // 1990-Modus: Zwischen 1996 und 2004 entscheidet in der Verlängerung das erste Tor (Golden Goal)
-  const gy = f.kind === 'nation' ? parseInt(String(f.title).slice(-4), 10) : S.year + 1;
-  if (f.us === f.them && goldenGoalYear(gy) && chance(0.6)) {
-    const minute = randInt(93, 118);
-    if (chance(sigmoid((f.ownStr - f.oppStr) / 8))) {
-      f.us++;
-      const mine = chance(0.35);
-      if (mine) { finalStat(f, 'goals'); S.goldenGoalsMine = (S.goldenGoalsMine || 0) + 1; }
-      f.log.push(`${minute}'. ⚽ GOLDEN GOAL${mine ? ' – durch dich!' : '!'} Das Spiel ist sofort aus. (${f.us}:${f.them})`);
-    } else { f.them++; f.log.push(`${minute}'. Golden Goal für ${f.opp} – das Spiel ist sofort aus. (${f.us}:${f.them})`); }
-    f.golden = true;
-  }
   if (f.semi) { semiDone(f); return; }
   if (f.kind === 'nation') bracketResult('Finale', f.us > f.them ? true : f.us < f.them ? false : null, f.us, f.them);
   if (f.us > f.them) {
@@ -147,7 +188,7 @@ function renderFinal() {
       <div class="comp">${esc(f.comp)} · Finale · LIVE</div>
       <div class="teams">
         <div class="team">${crestOf(home)}<span>${esc(home)}</span></div>
-        <div class="score">${f.us}:${f.them}<small>${f.done ? 'Abpfiff' : `${FINAL_MINUTES[f.scene]}. Minute`}</small></div>
+        <div class="score">${f.us}:${f.them}<small>${f.done ? 'Abpfiff' : f.current && f.current.golden ? 'Verlängerung' : `${FINAL_MINUTES[f.scene]}. Minute`}</small></div>
         <div class="team">${crestOf(f.opp)}<span>${esc(f.opp)}</span></div>
       </div>
     </div>
@@ -157,7 +198,7 @@ function renderFinal() {
       ? `<div class="result"><p><b>${esc(f.verdict)}</b></p></div><div class="actions">${btn('Weiter', () => { finishFinal(); render(); }, 'primary')}</div>`
       : f.current.result
         ? `<div class="result"><p>${f.current.result}</p></div><div class="actions">${btn(f.scene < FINAL_MINUTES.length - 1 ? 'Weiterspielen' : 'Zum Abpfiff', () => { continueFinal(); render(); }, 'primary')}</div>`
-        : `<p class="situation">Szene ${f.scene + 1} von ${FINAL_MINUTES.length}: ${esc(f.current.situation)}</p>
+        : `<p class="situation">${f.current.golden ? '⚡ ' : `Szene ${f.scene + 1} von ${FINAL_MINUTES.length}: `}${esc(f.current.situation)}</p>
            <div class="choices">${f.current.options.map((o, i) => btn(`${esc(o.label)}${o.p !== undefined ? `<small>${Math.round(o.p * 100)} % Erfolg</small>` : ''}`, () => { playFinalOption(i); render(true); })).join('')}</div>`}
   </section>`;
 }
