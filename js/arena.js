@@ -28,7 +28,8 @@ function ballonContest() {
     if (chance(0.15)) s.club = pick(Object.keys(S.clubs).filter(n => clubStr(n) >= 84));
     if (s.age >= 35 || s.rating < 82) stars[i] = newStar(true);
   });
-  stars.forEach(s => { s.score = s.rating + rand(0, 4) + (S.diff === 'world' ? 1.5 : 0); });
+  // Auch die Stars haben Tore, Titel und eine Champions League – wie du
+  stars.forEach(s => { s.score = s.rating + rand(1, 7) + (chance(0.4) ? 3.5 : 0) + (chance(0.45) ? 1.5 : 0) + (chance(0.15) ? 3 : 0) + (S.diff === 'world' ? 1.5 : 0); });
   return stars.slice().sort((a, b) => b.score - a.score)[0];
 }
 

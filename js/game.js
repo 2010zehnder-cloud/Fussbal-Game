@@ -968,18 +968,23 @@ function awards(res, L, leagueGoals) {
   // Spieler der Saison
   if (res.note !== null && res.note <= 2.2 && stamm && chance(0.5)) { res.awards.push(`Spieler der Saison (${L.name})`); res.lines.push(`⭐ Spieler der Saison in der ${L.name}!`); }
   // Ballon d'Or
-  let perf = grp === 'att' ? Math.min(6, (res.goals + res.assists * 0.5) / 8)
-    : grp === 'mid' ? Math.min(6, (res.goals + res.assists) / 6)
-      : clamp((3 - (res.note || 4)) * 3, 0, 5);
-  let score = p.rating + p.form * 0.3 + perf + (grp === 'def' ? -1.5 : grp === 'gk' ? -3 : 0);
+  // Leistung der Saison (gleiche Größenordnung wie bei den anderen Weltstars)
+  let perf = grp === 'att' ? Math.min(4.5, (res.goals + res.assists * 0.5) / 10)
+    : grp === 'mid' ? Math.min(4.5, (res.goals + res.assists) / 8)
+      : clamp((3 - (res.note || 4)) * 2.2, 0, 4);
+  let score = p.rating + p.form * 0.2 + perf + (grp === 'def' ? -1.5 : grp === 'gk' ? -3 : 0);
   const uefa = confOf(L) === 'UEFA' || (typeof globalCL === 'function' && globalCL(confOf(L), 'cl'));
-  if (res.euroRes && res.euroRes.won && S.europe === 'cl') score += uefa ? 4 : 1.5;
+  if (res.euroRes && res.euroRes.won && S.europe === 'cl') score += uefa ? 3 : 1.5;
   else if (res.euroRes && S.europe === 'cl' && uefa && ['Halbfinale', 'Finale'].includes(res.euroRes.reached)) score += 1.5;
   if (res.titles.includes(L.champion)) score += 1.5;
   if (!stamm) score -= 6;
   // Junge Überflieger begeistern die Wähler: Bonus bis 21 Jahre
   if (p.age <= 21 && stamm) score += 4;
   score -= diff().ballon || 0;
+  // Wähler-Müdigkeit: Wer schon mehrere Jahre hintereinander gewonnen hat, bekommt etwas weniger Stimmen
+  let streak = 0;
+  for (let y = S.year - 1; S.awards.includes(`Ballon d'Or (${seasonLabel(y)})`); y--) streak++;
+  score -= Math.min(3.6, streak * 1.2);
   res.bdScore = score;
   const rivalScore = rivalBallonScore();
   // Die größten Stars der Welt kämpfen mit um den Ballon d'Or

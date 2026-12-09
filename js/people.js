@@ -61,7 +61,7 @@ function rivalSeason(res) {
 // Wertung des Rivalen für den Ballon d'Or
 function rivalBallonScore() {
   if (!rivalActive() || !S.rival.last || !S.rival.last.games) return 0;
-  return S.rival.rating + rand(-1, 4) + (S.rival.last.title ? 1.5 : 0);
+  return S.rival.rating + rand(1, 7) + (S.rival.last.title ? 3.5 : 0) + (chance(0.4) ? 1.5 : 0);
 }
 
 // ---------- Familie ----------
