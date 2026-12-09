@@ -815,7 +815,8 @@ function endSeason() {
   const a = p.age;
   let g = a <= 19 ? 5 : a <= 22 ? 3.5 : a <= 25 ? 1.5 : a <= 28 ? 0.5 : a <= 30 ? -0.7 : a <= 32 ? -1.8 : a <= 34 ? -3 : -4.5;
   // 2100-Modus: Das Serum bremst das Altern deutlich
-  if (typeof serumOn === 'function' && serumOn() && a >= 32) g = a <= 38 ? -0.8 : a <= 44 ? -1.6 : a <= 47 ? -2.4 : -3.2;
+  // Ab etwa 40 lässt auch das Serum spürbar nach: Mit 50 ist man eher bei 75 bis 80
+  if (typeof serumOn === 'function' && serumOn() && a >= 32) g = a <= 36 ? -0.6 : a <= 39 ? -1.2 : a <= 44 ? -2.2 : -2.7;
   if (g > 0) {
     g *= diff().growth;
     const play = { 'Stammspieler': 1.25, 'Rotation': 1, 'Ergänzungsspieler': 0.55, 'U19': 1 }[se.role];

@@ -535,8 +535,10 @@ const F_TROPHY_SHAPES = {
   mondpokal: ['Mond-Pokal', m => `<path d="M20 9 H44 C44 26 39 35 32 37 C25 35 20 26 20 9 Z" fill="${m}"/><circle cx="27" cy="18" r="2.6" fill="none" stroke="#fff" opacity=".5"/><circle cx="36" cy="24" r="3.4" fill="none" stroke="#fff" opacity=".5"/><circle cx="31" cy="30" r="1.6" fill="none" stroke="#fff" opacity=".5"/><ellipse cx="32" cy="9" rx="12" ry="2.2" fill="#fff" opacity=".6"/><path d="M20 13 C13 13 13 24 22 25 M44 13 C51 13 51 24 42 25" fill="none" stroke="${m}" stroke-width="2.5"/><path d="M29 37 L30 47 H34 L35 37" fill="${m}"/>`],
 };
 F_TROPHY_SHAPES.spacecl = ['Weltraum-Champions-League', m => `<path d="M21 20 H43 C43 33 38 40 32 41 C26 40 21 33 21 20 Z" fill="${m}"/><path d="M21 24 C14 24 14 33 22 34 M43 24 C50 24 50 33 42 34" fill="none" stroke="${m}" stroke-width="2.5"/><circle cx="32" cy="11" r="7" fill="${m}"/><ellipse cx="32" cy="11" rx="13" ry="3.5" transform="rotate(-15 32 11)" fill="none" stroke="EDGE" stroke-width="1.8"/><circle cx="46" cy="4" r="1.6" fill="EDGE"/><path d="M29 41 L30 47 H34 L35 41" fill="${m}"/>`];
+// Kontinentaltitel (EM, Copa América, Afrika-Cup …): schlanker Pokal mit Sternenband und Stern obendrauf
+F_TROPHY_SHAPES.cont = ['Kontinentaltitel', m => `<path d="M32 2 L34.2 7.2 L39.8 7.6 L35.5 11.2 L36.9 16.6 L32 13.7 L27.1 16.6 L28.5 11.2 L24.2 7.6 L29.8 7.2 Z" fill="EDGE"/><path d="M22 18 H42 L40 24 C40 33 37 39 32 41 C27 39 24 33 24 24 Z" fill="${m}"/><path d="M24 23 C17 23 17 32 25 33 M40 23 C47 23 47 32 39 33" fill="none" stroke="${m}" stroke-width="2.4"/><path d="M26 27 h1.6 M31.2 27 h1.6 M36.4 27 h1.6" stroke="EDGE" stroke-width="2.4" stroke-linecap="round"/><path d="M29.5 41 L30.5 47 H33.5 L34.5 41" fill="${m}"/>`];
 // Welcher Pokal welchen Stil bekommt: jeder Stil kommt mindestens 4-mal vor
-const F_TROPHY_STYLE_OF = { spacecl: 'B', ultra: 'A', orbit: 'A', meister: 'A', boot: 'A', mondpokal: 'A', star: 'B', condor: 'B', pokal: 'B', ballon: 'B', global: 'C', galactica: 'C', wm: 'C', mond: 'C' };
+const F_TROPHY_STYLE_OF = { cont: 'C', spacecl: 'B', ultra: 'A', orbit: 'A', meister: 'A', boot: 'A', mondpokal: 'A', star: 'B', condor: 'B', pokal: 'B', ballon: 'B', global: 'C', galactica: 'C', wm: 'C', mond: 'C' };
 function futureTrophyShape(name) {
   if (/^Ultra-Champions/.test(name)) return 'ultra';
   if (/^Global-Champions/.test(name)) return 'global';
@@ -548,6 +550,7 @@ function futureTrophyShape(name) {
   if (/^Mondliga-Meister/.test(name)) return 'mond';
   if (/^Mond-Pokal/.test(name)) return 'mondpokal';
   if (/^(Weltmeister|Klub-WM)/.test(name)) return 'wm';
+  if (/^(Europameister|Copa-América|Afrikameister|Asienmeister|Gold-Cup|CONCACAF-Meister)/.test(name)) return 'cont';
   if (/^Ballon d'Or/.test(name)) return 'ballon';
   if (/Schuh|Torschützenkönig|Torjäger|Pichichi|Capocannoniere|Boot/i.test(name)) return 'boot';
   if (/Meister$/.test(name)) return 'meister';

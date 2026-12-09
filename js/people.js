@@ -30,7 +30,7 @@ function rivalSeason(res) {
     if (r.serum) res.lines.push(`💉 Dein Rivale ${r.name} nimmt auch das Langlebigkeits-Serum. Das Duell geht weiter – vielleicht bis 50!`);
   }
   let g = a <= 19 ? 5 : a <= 22 ? 3.5 : a <= 25 ? 1.5 : a <= 28 ? 0.5 : a <= 30 ? -0.7 : a <= 32 ? -1.8 : -3.5;
-  if (r.serum && a >= 32) g = a <= 38 ? -0.8 : a <= 44 ? -1.6 : -2.8;
+  if (r.serum && a >= 32) g = a <= 36 ? -0.6 : a <= 39 ? -1.2 : a <= 44 ? -2.2 : -2.7;
   if (g > 0 && r.rating >= r.potential) g *= 0.15;
   r.rating = clamp(r.rating + g + rand(-1.2, 1.5), 40, 99);
   const str = clubStr(r.club);
